@@ -64,6 +64,30 @@ interface RetrievalEnvelope {
 
 **存储注意：** 基线 `chunk_bge_m3.metadata` 是 TEXT，不是 JSONB；`ChunkBgeM3DTO.MetaData` 当前为空。03 可以存受控的 JSON 字符串，或增量迁移成 JSONB，但必须同步 mapper 类型/CAST，并用真实 PostgreSQL 验证。只测 mock 不能验证此处兼容性。
 
+### 任务 09 增量字段（草稿）
+
+以下为任务 09 的拟新增协议，尚未实现或发布，`schemaVersion` 仍为 1。
+
+~~~typescript
+interface RetrievalRanking {       // 只在重排开启时出现；任务 10 的混合检索开启时也会出现
+  pipeline: "vector";              // 实际召回路，任务 10 增加 "hybrid"
+  reranker: "APPLIED" | "FALLBACK" | "OFF";
+  candidates: number;              // 参与排序的候选条数
+  latencyMs?: number;              // 重排调用耗时（单调时钟）
+  topScore?: number;               // reranker = APPLIED 时的 top1 重排分
+  reason?: "TIMEOUT" | "PROVIDER_ERROR" | "INVALID_RESPONSE" | "UNSUPPORTED_PROTOCOL";
+}
+// RetrievalEnvelope.ranking?: RetrievalRanking
+// RetrievalHit.rerankScore?: number   只在 reranker = APPLIED 时出现；服务商返回的相关性分，不是概率
+~~~
+
+- 关闭重排时信封 JSON 与现在逐字节相同：新字段为 null 时不输出；旧字段、顺序、source 中的 null 保持不变。
+- `distance` 与 `metric = "l2"` 含义不变，仍是该片段的向量距离；rerankScore 不替代 distance，也不解释或展示为概率。
+- 按重排分拒答的 `NO_MATCH` 信封带 `ranking`，hits 仍为空；`topScore` 取实际重排 top1 分数。
+- `APPLIED` 表示全批重排校验成功，hits 中才有 rerankScore；`FALLBACK` 表示整批作废并采用向量顺序，带固定 reason，不带 topScore/rerankScore；`OFF` 用于开关开启但候选为空的阶段，candidates=0，不伪造耗时或分数。模型/索引等前置阶段未到排序就失败的信封继续不带 ranking。
+- candidates 是截取最终 top-k 之前的实际候选数。latencyMs 若存在即为非负整数毫秒；无网络调用时可以省略。成功排序不由服务商返回顺序或 score 概率假设决定，同分沿用原向量名次。
+- 新字段不含 URL、密钥或服务地址。`DemoCatalogService` 已获准工具结果中携带这些固定类别/数值字段可以接受，保留既有来源授权、引用投影和撤下策略；具体结论及回归计划见 `deliveries/09.md` 第 2.d。
+
 ## 3. 来源位置与索引版本：03 / 04 / 06 共用
 
 - 来源哈希针对原文件经 UTF-8 解码、移除首个可选 BOM、将 CRLF/CR 统一为 LF 后的文本，再以 UTF-8 编码计算 SHA-256。**只用于比对，不改变原文接口展示的原始换行。**

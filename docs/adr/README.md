@@ -12,6 +12,7 @@
 | 0005 | 真实执行追踪（运行摘要、事件顺序、幂等终态与测量边界） | **已实现**（任务 05） | [0005-run-tracing.md](0005-run-tracing.md) |
 | 0006 | 持久化文档导入（任务化导入、失败重试、重启恢复、删除竞态） | **已实现**（任务 06） | [0006-durable-ingestion.md](0006-durable-ingestion.md) |
 | 0007 | 持久化对话任务（提交与入队原子化、幂等键、领取与租约、中断语义） | **已实现**（任务 07；故障与重启场景缺少自动化测试，见交付记录） | [0007-durable-conversation-runs.md](0007-durable-conversation-runs.md) |
+| 0008 | 交叉编码器重排与校准拒答 | **草稿** | [0008-rerank-and-refusal.md](0008-rerank-and-refusal.md) |
 
 说明：
 
