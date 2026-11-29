@@ -12,3 +12,6 @@ __pycache__/
 
 # Playwright traces and screenshots written while checking the UI by hand.
 /output/
+
+# Local secrets (integration tests, evaluation)
+.env
