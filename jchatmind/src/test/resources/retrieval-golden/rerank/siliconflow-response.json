@@ -1,0 +1,33 @@
+{
+  "results": [
+    {
+      "index": 1,
+      "document": null,
+      "relevance_score": 0.9962695837020874
+    },
+    {
+      "index": 0,
+      "document": null,
+      "relevance_score": 1.667284050199669e-05
+    },
+    {
+      "index": 2,
+      "document": null,
+      "relevance_score": 1.6040854461607523e-05
+    }
+  ],
+  "meta": {
+    "tokens": {
+      "input_tokens": 152,
+      "output_tokens": 0,
+      "image_tokens": 0
+    },
+    "billed_units": {
+      "input_tokens": 152,
+      "output_tokens": 0,
+      "image_tokens": 0,
+      "search_units": 0,
+      "classifications": 0
+    }
+  }
+}
