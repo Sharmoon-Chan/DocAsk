@@ -4,10 +4,13 @@ import com.kama.jchatmind.mapper.ChunkBgeM3Mapper;
 import com.kama.jchatmind.models.ModelCatalogService;
 import com.kama.jchatmind.models.ModelDefinition;
 import com.kama.jchatmind.models.ModelRuntimeService;
+import com.kama.jchatmind.models.RerankException;
+import com.kama.jchatmind.models.RerankResult;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -56,8 +59,8 @@ public class RetrievalServiceImpl implements RetrievalService {
         String retrievalId = UUID.randomUUID().toString();
         QueryOutcome outcome = query(kbId, query, maySearchKb);
         return switch (outcome.status()) {
-            case OK -> RetrievalEnvelope.ok(retrievalId, hits(retrievalId, outcome));
-            case NO_MATCH -> RetrievalEnvelope.noMatch(retrievalId, outcome.errorCode());
+            case OK -> RetrievalEnvelope.ok(retrievalId, hits(retrievalId, outcome), outcome.ranking());
+            case NO_MATCH -> RetrievalEnvelope.noMatch(retrievalId, outcome.errorCode(), outcome.ranking());
             case UNAVAILABLE -> RetrievalEnvelope.unavailable(retrievalId, outcome.errorCode());
         };
     }
@@ -106,9 +109,13 @@ public class RetrievalServiceImpl implements RetrievalService {
             return QueryOutcome.unavailable(RetrievalErrorCode.EMBEDDING_UNAVAILABLE, unavailable);
         }
         // 6) 向量查询：KB + 活动版本限定在 SQL 里，排序/limit 之后才回到 Java。
+        RetrievalSettings.Rerank rerank = settings.getRerank();
+        boolean rerankEnabled = rerank.isEnabled();
+        int topK = settings.getTopK();
+        int limit = rerankEnabled ? Math.max(rerank.getCandidateK(), topK) : topK;
         List<ScoredChunk> rows;
         try {
-            rows = chunks.searchScoped(canonicalKb, scope.revisionId(), toPgVector(vector), settings.getTopK());
+            rows = chunks.searchScoped(canonicalKb, scope.revisionId(), toPgVector(vector), limit);
         } catch (RuntimeException unreadable) {
             return QueryOutcome.unavailable(RetrievalErrorCode.INDEX_UNAVAILABLE, unreadable);
         }
@@ -126,20 +133,68 @@ public class RetrievalServiceImpl implements RetrievalService {
             // legacy 库有旧行、已发布版本至少有 1 个 chunk：查询没命中就是 NO_MATCH；
             // 只有“这个 KB 还没有任何已发布正文索引”才是 NO_INDEXED_CONTENT。
             return QueryOutcome.noMatch(scope.hasPublishedRevision() || scope.legacyScope()
-                    ? RetrievalErrorCode.NO_MATCH : RetrievalErrorCode.NO_INDEXED_CONTENT);
+                    ? RetrievalErrorCode.NO_MATCH : RetrievalErrorCode.NO_INDEXED_CONTENT,
+                    rerankEnabled ? RetrievalRanking.off(0) : null);
         }
-        List<ScoredChunk> ranked = new ArrayList<>(rows);
-        Double maxDistance = settings.getMaxDistance();
-        if (maxDistance != null && ranked.get(0).getDistance() > maxDistance) {
-            // 已校准的拒绝阈值：宁可返回 NO_MATCH，也不返回一段无关资料。
-            return QueryOutcome.noMatch(RetrievalErrorCode.NO_MATCH);
+        List<RankedChunk> ranked = vectorOrder(rows);
+        RetrievalRanking ranking = null;
+        if (rerankEnabled) {
+            try {
+                RerankResult result = runtime.rerank(model, rerank.getModel(), query.strip(),
+                        rerankDocuments(rows), rerank.getTimeoutMs());
+                ranked = rerankOrder(rows, result);
+                ranking = RetrievalRanking.applied(rows.size(), result.latencyMs(), ranked.get(0).rerankScore());
+            } catch (RerankException failure) {
+                // Entire batch discarded: preserve exactly the same vector candidates and their order.
+                ranked = vectorOrder(rows);
+                ranking = RetrievalRanking.fallback(rows.size(), failure.latencyMs(), failure.reason());
+            }
         }
-        return new QueryOutcome(RetrievalStatus.OK, null, scope, canonicalKb, ranked, null);
+        if (ranking != null && "APPLIED".equals(ranking.reranker())) {
+            Double minScore = rerank.getMinScore();
+            if (minScore != null && ranking.topScore() < minScore) {
+                return QueryOutcome.noMatch(RetrievalErrorCode.NO_MATCH, ranking);
+            }
+        } else {
+            Double maxDistance = settings.getMaxDistance();
+            if (maxDistance != null && ranked.get(0).row().getDistance() > maxDistance) {
+                // 已校准的拒绝阈值：宁可返回 NO_MATCH，也不返回一段无关资料。
+                return QueryOutcome.noMatch(RetrievalErrorCode.NO_MATCH, ranking);
+            }
+        }
+        return new QueryOutcome(RetrievalStatus.OK, null, scope, canonicalKb,
+                List.copyOf(ranked.subList(0, Math.min(topK, ranked.size()))), null, ranking);
+    }
+
+    private List<RankedChunk> vectorOrder(List<ScoredChunk> rows) {
+        List<RankedChunk> result = new ArrayList<>();
+        for (int i = 0; i < rows.size(); i++) result.add(new RankedChunk(rows.get(i), i, null));
+        return result;
+    }
+
+    private List<RankedChunk> rerankOrder(List<ScoredChunk> rows, RerankResult result) {
+        if (result == null || result.scores().size() != rows.size()) {
+            throw new RerankException(RerankException.Reason.INVALID_RESPONSE, null,
+                    result == null ? 0 : result.latencyMs());
+        }
+        List<RankedChunk> ranked = new ArrayList<>();
+        for (RerankResult.RerankScore score : result.scores()) {
+            ranked.add(new RankedChunk(rows.get(score.index()), score.index(), score.relevanceScore()));
+        }
+        ranked.sort(Comparator.comparingDouble((RankedChunk row) -> row.rerankScore()).reversed()
+                .thenComparingInt(RankedChunk::vectorRank));
+        return ranked;
+    }
+
+    private List<String> rerankDocuments(List<ScoredChunk> rows) {
+        return rows.stream().map(row -> BodyChunker.embeddingText(ChunkMetadata.decode(row.getMetadata()).headingPath(),
+                row.getContent() == null ? "" : row.getContent())).toList();
     }
 
     private List<RetrievalHit> hits(String retrievalId, QueryOutcome outcome) {
         Set<String> documentIds = new LinkedHashSet<>();
-        for (ScoredChunk row : outcome.rows()) {
+        for (RankedChunk ranked : outcome.rows()) {
+            ScoredChunk row = ranked.row();
             documentIds.add(row.getDocId().toLowerCase(Locale.ROOT));
         }
         Map<String, String> names;
@@ -149,7 +204,8 @@ public class RetrievalServiceImpl implements RetrievalService {
             names = Map.of();
         }
         List<RetrievalHit> hits = new ArrayList<>();
-        for (ScoredChunk row : outcome.rows()) {
+        for (RankedChunk ranked : outcome.rows()) {
+            ScoredChunk row = ranked.row();
             ChunkMetadata metadata = ChunkMetadata.decode(row.getMetadata());
             String documentId = row.getDocId().toLowerCase(Locale.ROOT);
             String documentName = names.getOrDefault(documentId, metadata.documentName());
@@ -161,7 +217,7 @@ public class RetrievalServiceImpl implements RetrievalService {
             hits.add(new RetrievalHit(retrievalId + ":" + (hits.size() + 1), row.getId(), outcome.kbId(),
                     hits.size() + 1, row.getContent() == null ? "" : row.getContent(), source,
                     row.getIndexVersion() == null ? outcome.scope().indexVersion().wire() : row.getIndexVersion(),
-                    outcome.scope().indexRevision(), RetrievalHit.METRIC_L2, row.getDistance()));
+                    outcome.scope().indexRevision(), RetrievalHit.METRIC_L2, row.getDistance(), ranked.rerankScore()));
         }
         return hits;
     }
@@ -187,15 +243,21 @@ public class RetrievalServiceImpl implements RetrievalService {
     }
 
     /** 内部结果：状态 + 安全错误码 + 原始异常（给过渡适配重新抛出，不对外暴露）。 */
+    private record RankedChunk(ScoredChunk row, int vectorRank, Double rerankScore) { }
+
     private record QueryOutcome(RetrievalStatus status, String errorCode, IndexScope scope, String kbId,
-                                List<ScoredChunk> rows, RuntimeException cause) {
+                                List<RankedChunk> rows, RuntimeException cause, RetrievalRanking ranking) {
 
         static QueryOutcome noMatch(String errorCode) {
-            return new QueryOutcome(RetrievalStatus.NO_MATCH, errorCode, null, null, List.of(), null);
+            return noMatch(errorCode, null);
+        }
+
+        static QueryOutcome noMatch(String errorCode, RetrievalRanking ranking) {
+            return new QueryOutcome(RetrievalStatus.NO_MATCH, errorCode, null, null, List.of(), null, ranking);
         }
 
         static QueryOutcome unavailable(String errorCode, RuntimeException cause) {
-            return new QueryOutcome(RetrievalStatus.UNAVAILABLE, errorCode, null, null, List.of(), cause);
+            return new QueryOutcome(RetrievalStatus.UNAVAILABLE, errorCode, null, null, List.of(), cause, null);
         }
     }
 }

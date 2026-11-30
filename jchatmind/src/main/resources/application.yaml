@@ -60,11 +60,18 @@ app:
   # top-k：每次检索返回的片段数，默认 3，范围 1–10（超出会被夹取）。
   # max-distance：可选的 L2 拒绝阈值，默认留空 = 未启用；没有用开发集校准前不要填值，
   #               未校准时不使用任何“相似度百分比”，也不用 1 - distance 冒充置信度。
+  #               只在重排关闭或 FALLBACK 时生效；APPLIED 只看 min-score，空时不按分数拒答。
   # chunk-*：正文切块预算，单位是 estimated token（保守字符估算：CJK 1 字符≈1，其余 2 字符≈1），
   #          目标 512–800、重叠 64–100，另有 max-chunk-characters 字符硬上限。
   retrieval:
     top-k: 3
     max-distance:
+    rerank:
+      enabled: false
+      model: BAAI/bge-reranker-v2-m3
+      candidate-k: 20                    # 范围 3–50；实际 LIMIT 至少为 top-k
+      min-score:                        # 只能填任务 09 校准出的值，空 = 不按重排分拒答
+      timeout-ms: 3000                  # 单次调用总上限；失败整批退回向量顺序
     chunk-target-estimated-tokens: 640
     chunk-overlap-estimated-tokens: 80
     max-chunk-characters: 4096

@@ -175,20 +175,15 @@ class PostgresBaselineIntegrationTest {
 
     @Test
     @DisplayName("baseline schema installs the pgvector column and the L2 operator index")
-    void baselineSchemaInstallsVectorColumnAndL2Index() throws SQLException {
+    void baselineSchemaInstallsVectorColumnAndTask09RemovesApproximateIndex() throws SQLException {
         assertTrue(serverMajorVersion() >= 13, "gen_random_uuid() requires PostgreSQL 13 or newer");
         assertEquals("vector(1024)", scalar(owner,
                 "SELECT format_type(atttypid, atttypmod) FROM pg_attribute WHERE attrelid = '"
                         + SCHEMA + ".chunk_bge_m3'::regclass AND attname = 'embedding'"));
         assertNotNull(scalar(owner, "SELECT extversion FROM pg_extension WHERE extname = 'vector'"));
 
-        String indexDefinition = scalar(owner,
-                "SELECT pg_get_indexdef('" + SCHEMA + ".idx_chunk_bge_m3_embedding'::regclass)");
-        assertTrue(indexDefinition.contains("ivfflat"), indexDefinition);
-        assertEquals("vector_l2_ops", scalar(owner, "SELECT opc.opcname FROM pg_index i "
-                        + "JOIN pg_opclass opc ON opc.oid = i.indclass[0] WHERE i.indexrelid = '"
-                        + SCHEMA + ".idx_chunk_bge_m3_embedding'::regclass"),
-                "similaritySearch orders by <->, so the index needs the matching L2 operator class");
+        org.junit.jupiter.api.Assertions.assertNull(scalar(owner, "SELECT to_regclass('" + SCHEMA + ".idx_chunk_bge_m3_embedding')"),
+                "task 09 removes approximate ivfflat so all candidate rows remain eligible");
 
         for (String table : List.of("agent", "chat_session", "chat_message", "knowledge_base", "document",
                 "chunk_bge_m3", "exobrain_user", "exobrain_login_session", "exobrain_resource_acl",

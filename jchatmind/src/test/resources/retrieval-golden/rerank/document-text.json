@@ -1,0 +1,7 @@
+[
+  {"headingPath":["部署","数据库"],"content":"跳过锁定行。\n多个消费者领取任务。","expected":"部署 > 数据库\n跳过锁定行。\n多个消费者领取任务。"},
+  {"headingPath":[],"content":"旧索引正文\n保留原文。","expected":"旧索引正文\n保留原文。"},
+  {"headingPath":null,"content":"没有标题","expected":"没有标题"},
+  {"headingPath":["English","参数"],"content":"  keep spaces\r\nsecond line  ","expected":"English > 参数\n  keep spaces\r\nsecond line  "},
+  {"headingPath":["空正文"],"content":"","expected":"空正文\n"}
+]

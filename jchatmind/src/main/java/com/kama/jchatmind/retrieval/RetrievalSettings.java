@@ -27,6 +27,35 @@ public class RetrievalSettings {
     private Integer chunkTargetEstimatedTokens = ChunkBudget.DEFAULT_TARGET_TOKENS;
     private Integer chunkOverlapEstimatedTokens = ChunkBudget.DEFAULT_OVERLAP_TOKENS;
     private Integer maxChunkCharacters = ChunkBudget.DEFAULT_MAX_CHARACTERS;
+    private final Rerank rerank = new Rerank();
+
+    public Rerank getRerank() {
+        return rerank;
+    }
+
+    /** Optional provider ranking; scores remain raw relevance values, not probabilities. */
+    public static final class Rerank {
+        private boolean enabled;
+        private String model = "BAAI/bge-reranker-v2-m3";
+        private int candidateK = 20;
+        private Double minScore;
+        private int timeoutMs = 3000;
+
+        public boolean isEnabled() { return enabled; }
+        public void setEnabled(boolean enabled) { this.enabled = enabled; }
+        public String getModel() {
+            return model == null || model.isBlank() ? "BAAI/bge-reranker-v2-m3" : model.strip();
+        }
+        public void setModel(String model) { this.model = model; }
+        public int getCandidateK() { return Math.min(50, Math.max(3, candidateK)); }
+        public void setCandidateK(int candidateK) { this.candidateK = candidateK; }
+        public Double getMinScore() {
+            return minScore != null && Double.isFinite(minScore) ? minScore : null;
+        }
+        public void setMinScore(Double minScore) { this.minScore = minScore; }
+        public int getTimeoutMs() { return timeoutMs > 0 ? timeoutMs : 3000; }
+        public void setTimeoutMs(int timeoutMs) { this.timeoutMs = timeoutMs; }
+    }
 
     public int getTopK() {
         return Math.min(MAX_TOP_K, Math.max(MIN_TOP_K, topK));

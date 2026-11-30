@@ -1,6 +1,9 @@
 package com.kama.jchatmind.models;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import org.springframework.core.codec.DecodingException;
+import org.springframework.core.io.buffer.DataBufferLimitException;
 import jakarta.annotation.PreDestroy;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.ai.chat.client.ChatClient;
@@ -19,6 +22,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
+import org.springframework.http.MediaType;
 import org.springframework.http.client.ClientHttpResponse;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.retry.support.RetryTemplate;
@@ -33,7 +37,11 @@ import reactor.core.publisher.Mono;
 import java.io.IOException;
 import java.net.URI;
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
+import java.util.concurrent.TimeoutException;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /** Builds real provider clients from catalog snapshots; there is no static-provider fallback. */
 @Service
@@ -126,6 +134,103 @@ public class ModelRuntimeService implements AutoCloseable {
             // Provider errors can contain echoed headers or URLs; neither are returned or logged.
             throw embeddingUnavailable();
         }
+    }
+
+    /** One bounded request for the complete candidate batch. No provider/framework retry. */
+    public RerankResult rerank(ModelDefinition embeddingModel, String rerankModel, String query,
+                               List<String> documents, int timeoutMs) {
+        long started = System.nanoTime();
+        AtomicInteger httpStatus = new AtomicInteger();
+        try {
+            if (documents != null && documents.isEmpty()) return new RerankResult(List.of(), 0);
+            if (!"openai".equals(embeddingModel.protocol())) {
+                throw new RerankException(RerankException.Reason.UNSUPPORTED_PROTOCOL, null, 0);
+            }
+            Map<String, Object> body = Map.of("model", rerankModel, "query", query,
+                    "documents", List.copyOf(documents), "return_documents", false);
+            String apiKey = cipher.decrypt(embeddingModel.id(), embeddingModel.encryptedApiKey());
+            WebClient client = webClientBuilder.clone().baseUrl(embeddingModel.baseUrl())
+                    .codecs(codecs -> codecs.defaultCodecs().maxInMemorySize(1024 * 1024)).build();
+            WebClient.RequestBodySpec request = client.post().uri("/rerank")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .header(HttpHeaders.USER_AGENT, "ExoBrain-Rerank/0.1");
+            if (StringUtils.hasText(apiKey)) request.header(HttpHeaders.AUTHORIZATION, "Bearer " + apiKey);
+            Duration budget = Duration.ofMillis(timeoutMs).minusNanos(System.nanoTime() - started);
+            if (budget.isNegative() || budget.isZero()) {
+                throw new RerankException(RerankException.Reason.TIMEOUT, null, 0);
+            }
+            List<RerankResult.RerankScore> scores = request.bodyValue(body).exchangeToMono(response -> {
+                httpStatus.set(response.statusCode().value());
+                if (!response.statusCode().is2xxSuccessful()) {
+                    // Release, never parse or echo a provider error body (including redirects).
+                    return response.releaseBody().onErrorResume(ignored -> Mono.empty())
+                            .then(Mono.<JsonNode>error(new RerankException(
+                                    RerankException.Reason.PROVIDER_ERROR, httpStatus.get(), 0)));
+                }
+                return response.bodyToMono(JsonNode.class);
+            }).map(response -> extractRerank(response, documents.size()))
+                    .switchIfEmpty(Mono.error(new RerankException(
+                            RerankException.Reason.INVALID_RESPONSE, null, 0)))
+                    .timeout(budget).block(budget);
+            return new RerankResult(scores, elapsed(started));
+        } catch (RuntimeException failure) {
+            RerankException.Reason reason;
+            if (failure instanceof RerankException safe) {
+                reason = safe.reason();
+            } else if (isRerankTimeout(failure)) {
+                reason = RerankException.Reason.TIMEOUT;
+            } else if (isRerankDecodingFailure(failure)) {
+                reason = RerankException.Reason.INVALID_RESPONSE;
+            } else {
+                reason = RerankException.Reason.PROVIDER_ERROR;
+            }
+            throw rerankFailure(reason, httpStatus.get() == 0 ? null : httpStatus.get(), started);
+        }
+    }
+
+    /** Package-visible for malformed JsonNode tests; ignored fields never enter the product envelope. */
+    List<RerankResult.RerankScore> extractRerank(JsonNode response, int candidateCount) {
+        JsonNode results = response == null ? null : response.get("results");
+        if (response == null || !response.isObject() || results == null || !results.isArray()
+                || results.size() != candidateCount || candidateCount < 0) {
+            throw new RerankException(RerankException.Reason.INVALID_RESPONSE, null, 0);
+        }
+        boolean[] seen = new boolean[candidateCount];
+        List<RerankResult.RerankScore> scores = new ArrayList<>();
+        for (JsonNode result : results) {
+            JsonNode index = result.get("index");
+            JsonNode score = result.get("relevance_score");
+            if (index == null || !index.isIntegralNumber() || !index.canConvertToInt()
+                    || index.intValue() < 0 || index.intValue() >= candidateCount || seen[index.intValue()]
+                    || score == null || !score.isNumber() || !Double.isFinite(score.doubleValue())) {
+                throw new RerankException(RerankException.Reason.INVALID_RESPONSE, null, 0);
+            }
+            seen[index.intValue()] = true;
+            scores.add(new RerankResult.RerankScore(index.intValue(), score.doubleValue()));
+        }
+        return List.copyOf(scores);
+    }
+
+    private static boolean isRerankTimeout(Throwable failure) {
+        for (Throwable cause = failure; cause != null; cause = cause.getCause()) {
+            if (cause instanceof TimeoutException || cause instanceof java.net.SocketTimeoutException) return true;
+        }
+        return false;
+    }
+
+    private static boolean isRerankDecodingFailure(Throwable failure) {
+        for (Throwable cause = failure; cause != null; cause = cause.getCause()) {
+            if (cause instanceof DecodingException || cause instanceof JsonProcessingException
+                    || cause instanceof DataBufferLimitException
+                    || cause instanceof org.springframework.web.reactive.function.UnsupportedMediaTypeException) return true;
+        }
+        return false;
+    }
+
+    private static RerankException rerankFailure(RerankException.Reason reason, Integer httpStatus, long startedNanos) {
+        long latencyMs = elapsed(startedNanos);
+        log.warn("Rerank failed: reason={}, httpStatus={}, latencyMs={}", reason, httpStatus, latencyMs);
+        return new RerankException(reason, httpStatus, latencyMs);
     }
 
     private float[] extractEmbedding(JsonNode response, boolean openai) {

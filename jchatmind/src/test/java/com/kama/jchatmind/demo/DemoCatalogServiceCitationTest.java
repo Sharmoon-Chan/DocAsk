@@ -124,6 +124,48 @@ class DemoCatalogServiceCitationTest {
         assertNull(showcase.chatMessages().get(0).getMetadata().getCitations());
     }
 
+    @Test
+    void approvedToolResponseRetainsOnlyProducedRankingFields() throws Exception {
+        publishedAnswer(citation(PUBLIC_KB));
+        ChatMessageVO answer = messages.getChatMessagesBySessionId(SHOWCASE).getChatMessages()[0];
+        var hit = new com.kama.jchatmind.retrieval.RetrievalHit("ret:1", "chunk", PUBLIC_KB, 1, "实际片段",
+                citation(PUBLIC_KB).source(), "body-v1", "revision", "l2", 0.5, 0.8);
+        var envelope = com.kama.jchatmind.retrieval.RetrievalEnvelope.ok("ret", List.of(hit),
+                com.kama.jchatmind.retrieval.RetrievalRanking.applied(20, 250, 0.8));
+        String response = json.writeValueAsString(envelope);
+        ChatMessageVO tool = ChatMessageVO.builder().id("tool").sessionId(SHOWCASE)
+                .role(ChatMessageDTO.RoleType.TOOL).content("")
+                .metadata(ChatMessageDTO.MetaData.builder().toolResponse(
+                        new org.springframework.ai.chat.messages.ToolResponseMessage.ToolResponse(CALL, "KnowledgeTool", response)).build()).build();
+        when(messages.getChatMessagesBySessionId(SHOWCASE)).thenReturn(GetChatMessagesResponse.builder()
+                .chatMessages(new ChatMessageVO[]{answer, tool}).build());
+        var shown = catalog.showcase(SHOWCASE);
+        assertEquals(response, shown.chatMessages().get(1).getMetadata().getToolResponse().responseData());
+        assertEquals(1, json.readTree(response).path("hits").size());
+        for (String forbidden : List.of("https://", "apiKey", "Authorization", "probability", "request_headers")) {
+            assertFalse(response.contains(forbidden));
+        }
+        String projected = json.writeValueAsString(shown.chatMessages().get(0).getMetadata().getCitations());
+        assertFalse(projected.contains("ranking"));
+        assertFalse(projected.contains("rerankScore"));
+    }
+
+    @Test
+    void privateToolCallWithRankingStillHidesShowcase() throws Exception {
+        ChatMessageVO answer = ChatMessageVO.builder().id("answer").sessionId(SHOWCASE)
+                .role(ChatMessageDTO.RoleType.ASSISTANT).content("answer")
+                .metadata(ChatMessageDTO.MetaData.builder().toolCalls(List.of(new AssistantMessage.ToolCall(
+                        CALL, "function", "KnowledgeTool", "{\"kbsId\":\"" + PRIVATE_KB + "\"}"))).build()).build();
+        String response = json.writeValueAsString(com.kama.jchatmind.retrieval.RetrievalEnvelope.noMatch("ret", "NO_MATCH",
+                com.kama.jchatmind.retrieval.RetrievalRanking.applied(20, 250, 0.1)));
+        ChatMessageVO tool = ChatMessageVO.builder().id("tool").sessionId(SHOWCASE).role(ChatMessageDTO.RoleType.TOOL)
+                .metadata(ChatMessageDTO.MetaData.builder().toolResponse(new org.springframework.ai.chat.messages.ToolResponseMessage.ToolResponse(
+                        CALL, "KnowledgeTool", response)).build()).build();
+        when(messages.getChatMessagesBySessionId(SHOWCASE)).thenReturn(GetChatMessagesResponse.builder()
+                .chatMessages(new ChatMessageVO[]{answer, tool}).build());
+        assertEquals(404, assertThrows(DemoException.class, () -> catalog.showcase(SHOWCASE)).getStatus());
+    }
+
     // ------------------------------------------------------------------ fixtures
 
     private void publishedAnswer(AnswerCitation citation) {

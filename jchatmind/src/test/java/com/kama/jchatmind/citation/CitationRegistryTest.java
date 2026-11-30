@@ -222,6 +222,42 @@ class CitationRegistryTest {
         assertTrue(registry.isEmpty());
     }
 
+    @Test
+    void rankedEnvelopeRegistersCompletedHitsWithDefaultMapper() throws Exception {
+        for (var ranking : List.of(com.kama.jchatmind.retrieval.RetrievalRanking.applied(3, 10, 0.8),
+                com.kama.jchatmind.retrieval.RetrievalRanking.fallback(3, 10,
+                        com.kama.jchatmind.models.RerankException.Reason.TIMEOUT),
+                new com.kama.jchatmind.retrieval.RetrievalRanking("hybrid", "OFF", 5, null, null, null))) {
+            CitationRegistry registry = new CitationRegistry();
+            RetrievalHit old = hit("ret:1", "chunk", "真实正文", 1, 3, 5);
+            RetrievalHit ranked = new RetrievalHit(old.citationId(), old.chunkId(), old.kbId(), old.rank(),
+                    old.content(), old.source(), old.indexVersion(), old.indexRevision(), old.metric(), old.distance(),
+                    "APPLIED".equals(ranking.reranker()) ? 0.8 : null);
+            String response = JSON.writeValueAsString(RetrievalEnvelope.ok("ret", List.of(ranked), ranking));
+            assertEquals(0, registry.registerCompletedCalls(List.of(new CitationRegistry.CompletedCall(
+                    "unrequested", "KnowledgeTool", response)), Set.of("call")));
+            assertEquals(1, registry.registerCompletedCalls(List.of(new CitationRegistry.CompletedCall(
+                    "call", "KnowledgeTool", response)), Set.of("call")));
+            assertEquals(1, registry.registered().size());
+            assertEquals(old.source(), registry.registered().get(0).source());
+            assertEquals("真实正文", registry.resolve(List.of("ret:1"), KB::equals).citations().get(0).excerpt());
+            assertTrue(registry.resolve(List.of("ret:1"), id -> false).citations().isEmpty());
+        }
+    }
+
+    @Test
+    void oldEnvelopeStillRegistersAndNoMatchRankingRegistersNothing() throws Exception {
+        CitationRegistry registry = new CitationRegistry();
+        String old = envelope(okEnvelope("ret-old", hit("ret-old:1", "chunk", "原正文", 1, 1, 2)));
+        assertEquals(1, registry.registerCompletedCalls(List.of(new CitationRegistry.CompletedCall(
+                "old", "KnowledgeTool", old)), Set.of("old")));
+        var noMatch = RetrievalEnvelope.noMatch("ret-new", "NO_MATCH",
+                com.kama.jchatmind.retrieval.RetrievalRanking.applied(3, 10, 0.1));
+        assertEquals(0, registry.registerCompletedCalls(List.of(new CitationRegistry.CompletedCall(
+                "new", "KnowledgeTool", JSON.writeValueAsString(noMatch))), Set.of("new")));
+        assertEquals(1, registry.registered().size());
+    }
+
     // ------------------------------------------------------------------ fixtures
 
     private static RetrievalEnvelope okEnvelope(String retrievalId, RetrievalHit... hits) {
