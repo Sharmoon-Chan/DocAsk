@@ -1,0 +1,52 @@
+{
+  "schemaVersion": 1,
+  "mode": "dev",
+  "frozenAt": "2026-11-30T04:32:03Z",
+  "ruleSource": {
+    "taskBriefCommit": "7d6c23e",
+    "path": "docs/development/tasks/09-rerank-and-refusal.md"
+  },
+  "rules": "- **拒答阈值规则（只用 dev）**：\n  - 拒答条件：top1 重排分 < t。\n  - a = dev 有答案题（23 题）top1 分的最小值；R = dev 无答案题（7 题）中 top1 分 < a 的那些分数。\n  - R 为空：结论是「重排分在 dev 上拒不掉无答案题」，不开拒答。\n  - 否则 t* = round((a + max(R)) / 2, 3)。\n  - 对照：同一规则用于 L2 距离。拒答条件 top1 距离 > d；a′ = dev 有答案题 top1 距离的最大值；R′ = dev 无答案题中距离 > a′ 的那些；R′ 非空时 d* = round((a′ + min(R′)) / 2, 3)。\n- **test 只评一次**：阈值写进冻结的校准记录之后才计算 test，报告 test 无答案拒掉数 / 3、有答案误拒数 / 17，两种分数都报。",
+  "top1Definition": {
+    "score": "max of all 20 candidate rerankScore values",
+    "distance": "min of all 20 candidate L2 distance values",
+    "scoreRefusal": "top1Score < tStar; equality is accepted",
+    "distanceRefusal": "top1Distance > dStar; equality is accepted"
+  },
+  "inputs": {
+    "datasetSha256": "c795c7f69d33fa56c8cafe8535300490057f3ec69bbdeb587958c535ae5df08f",
+    "devCandidatesSha256": "ad0c5b388b8cf01e0a18d1843b18697663ee0f42633b4bac6e4eb4d7ba53ae17",
+    "freezeSha256": "8538fb97078ccd3f52e41edd30cfc6e22598ccafe156ad4945b30d4ae54fbe87"
+  },
+  "devQuestions": {
+    "total": 30,
+    "answerable": 23,
+    "unanswerable": 7
+  },
+  "score": {
+    "a": 0.5719999670982361,
+    "maxR": 0.1105746254324913,
+    "midpointBeforeRounding": 0.3412872962653637,
+    "tStar": 0.341,
+    "enabled": true,
+    "dev": {
+      "unanswerableRejected": 6,
+      "unanswerableTotal": 7,
+      "answerableFalseRejected": 0,
+      "answerableTotal": 23
+    }
+  },
+  "distance": {
+    "aPrime": 0.9249102523154649,
+    "minRPrime": 0.9343256296236505,
+    "midpointBeforeRounding": 0.9296179409695577,
+    "dStar": 0.93,
+    "enabled": true,
+    "dev": {
+      "unanswerableRejected": 4,
+      "unanswerableTotal": 7,
+      "answerableFalseRejected": 0,
+      "answerableTotal": 23
+    }
+  }
+}
