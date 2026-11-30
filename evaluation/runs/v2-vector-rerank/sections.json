@@ -1,0 +1,1045 @@
+[
+  {
+    "docKey": "product-guide",
+    "sourceHash": "03ec60062f486410fc28a13a0537e2792a29fab5d2ce5b13069a0875a75c9968",
+    "startLine": 1,
+    "endLine": 3,
+    "headingText": "问档 DocAsk 产品导览（2026-11-11 v10 原文交付版）"
+  },
+  {
+    "docKey": "product-guide",
+    "sourceHash": "03ec60062f486410fc28a13a0537e2792a29fab5d2ce5b13069a0875a75c9968",
+    "startLine": 5,
+    "endLine": 11,
+    "headingText": "问档 DocAsk 能做什么"
+  },
+  {
+    "docKey": "product-guide",
+    "sourceHash": "03ec60062f486410fc28a13a0537e2792a29fab5d2ce5b13069a0875a75c9968",
+    "startLine": 13,
+    "endLine": 19,
+    "headingText": "怎样体验一次有出处的问答"
+  },
+  {
+    "docKey": "product-guide",
+    "sourceHash": "03ec60062f486410fc28a13a0537e2792a29fab5d2ce5b13069a0875a75c9968",
+    "startLine": 21,
+    "endLine": 27,
+    "headingText": "来源编号与资料原文怎样对应"
+  },
+  {
+    "docKey": "product-guide",
+    "sourceHash": "03ec60062f486410fc28a13a0537e2792a29fab5d2ce5b13069a0875a75c9968",
+    "startLine": 29,
+    "endLine": 33,
+    "headingText": "只找到部分资料时会怎样"
+  },
+  {
+    "docKey": "product-guide",
+    "sourceHash": "03ec60062f486410fc28a13a0537e2792a29fab5d2ce5b13069a0875a75c9968",
+    "startLine": 35,
+    "endLine": 47,
+    "headingText": "资料不足或模型暂时无法完成时会怎样"
+  },
+  {
+    "docKey": "product-guide",
+    "sourceHash": "03ec60062f486410fc28a13a0537e2792a29fab5d2ce5b13069a0875a75c9968",
+    "startLine": 49,
+    "endLine": 53,
+    "headingText": "日期问题与知识问题能一起问吗"
+  },
+  {
+    "docKey": "product-guide",
+    "sourceHash": "03ec60062f486410fc28a13a0537e2792a29fab5d2ce5b13069a0875a75c9968",
+    "startLine": 55,
+    "endLine": 61,
+    "headingText": "任务排队、取消和重启怎样处理"
+  },
+  {
+    "docKey": "product-guide",
+    "sourceHash": "03ec60062f486410fc28a13a0537e2792a29fab5d2ce5b13069a0875a75c9968",
+    "startLine": 63,
+    "endLine": 68,
+    "headingText": "公开体验的范围"
+  },
+  {
+    "docKey": "product-guide",
+    "sourceHash": "03ec60062f486410fc28a13a0537e2792a29fab5d2ce5b13069a0875a75c9968",
+    "startLine": 70,
+    "endLine": 74,
+    "headingText": "页面上的评测数字代表什么"
+  },
+  {
+    "docKey": "product-guide",
+    "sourceHash": "03ec60062f486410fc28a13a0537e2792a29fab5d2ce5b13069a0875a75c9968",
+    "startLine": 76,
+    "endLine": 78,
+    "headingText": "本地验证与发布状态"
+  },
+  {
+    "docKey": "product-guide",
+    "sourceHash": "03ec60062f486410fc28a13a0537e2792a29fab5d2ce5b13069a0875a75c9968",
+    "startLine": 80,
+    "endLine": 84,
+    "headingText": "资料何时可以用于回答"
+  },
+  {
+    "docKey": "engineering-cases",
+    "sourceHash": "637c98fe895d843b050c02eff3f56c1e9ba3128888c5c0267dedd7871e70864c",
+    "startLine": 1,
+    "endLine": 3,
+    "headingText": "问档 DocAsk 工程案例（2026-11-11 v10 原文交付版）"
+  },
+  {
+    "docKey": "engineering-cases",
+    "sourceHash": "637c98fe895d843b050c02eff3f56c1e9ba3128888c5c0267dedd7871e70864c",
+    "startLine": 5,
+    "endLine": 11,
+    "headingText": "案例一：重复提交为什么不会新建两次运行"
+  },
+  {
+    "docKey": "engineering-cases",
+    "sourceHash": "637c98fe895d843b050c02eff3f56c1e9ba3128888c5c0267dedd7871e70864c",
+    "startLine": 13,
+    "endLine": 21,
+    "headingText": "案例二：取消和租约失效怎样挡住迟到写回"
+  },
+  {
+    "docKey": "engineering-cases",
+    "sourceHash": "637c98fe895d843b050c02eff3f56c1e9ba3128888c5c0267dedd7871e70864c",
+    "startLine": 23,
+    "endLine": 29,
+    "headingText": "案例三：进程重启后哪些任务能够继续"
+  },
+  {
+    "docKey": "engineering-cases",
+    "sourceHash": "637c98fe895d843b050c02eff3f56c1e9ba3128888c5c0267dedd7871e70864c",
+    "startLine": 31,
+    "endLine": 37,
+    "headingText": "案例四：行锁等待和线程中断为什么不能忽略"
+  },
+  {
+    "docKey": "engineering-cases",
+    "sourceHash": "637c98fe895d843b050c02eff3f56c1e9ba3128888c5c0267dedd7871e70864c",
+    "startLine": 39,
+    "endLine": 45,
+    "headingText": "案例五：后台执行按谁的权限检索"
+  },
+  {
+    "docKey": "engineering-cases",
+    "sourceHash": "637c98fe895d843b050c02eff3f56c1e9ba3128888c5c0267dedd7871e70864c",
+    "startLine": 47,
+    "endLine": 55,
+    "headingText": "案例六：怎样处理编号合法却指错段落的问题"
+  },
+  {
+    "docKey": "engineering-cases",
+    "sourceHash": "637c98fe895d843b050c02eff3f56c1e9ba3128888c5c0267dedd7871e70864c",
+    "startLine": 57,
+    "endLine": 65,
+    "headingText": "案例七：模型没有正确交付时，怎样避免空答复成功"
+  },
+  {
+    "docKey": "engineering-cases",
+    "sourceHash": "637c98fe895d843b050c02eff3f56c1e9ba3128888c5c0267dedd7871e70864c",
+    "startLine": 67,
+    "endLine": 73,
+    "headingText": "案例八：模型故障为什么需要分类与有界处理"
+  },
+  {
+    "docKey": "engineering-cases",
+    "sourceHash": "637c98fe895d843b050c02eff3f56c1e9ba3128888c5c0267dedd7871e70864c",
+    "startLine": 75,
+    "endLine": 79,
+    "headingText": "案例九：失败的旧问题如何进入下一轮"
+  },
+  {
+    "docKey": "engineering-cases",
+    "sourceHash": "637c98fe895d843b050c02eff3f56c1e9ba3128888c5c0267dedd7871e70864c",
+    "startLine": 81,
+    "endLine": 89,
+    "headingText": "案例十：检索分数下降时怎样区分实现与计分问题"
+  },
+  {
+    "docKey": "engineering-cases",
+    "sourceHash": "637c98fe895d843b050c02eff3f56c1e9ba3128888c5c0267dedd7871e70864c",
+    "startLine": 91,
+    "endLine": 95,
+    "headingText": "案例十一：请求间隔怎样进入实际游客运行"
+  },
+  {
+    "docKey": "engineering-cases",
+    "sourceHash": "637c98fe895d843b050c02eff3f56c1e9ba3128888c5c0267dedd7871e70864c",
+    "startLine": 97,
+    "endLine": 103,
+    "headingText": "案例十二：同步调用期限和受限传输执行器"
+  },
+  {
+    "docKey": "engineering-cases",
+    "sourceHash": "637c98fe895d843b050c02eff3f56c1e9ba3128888c5c0267dedd7871e70864c",
+    "startLine": 105,
+    "endLine": 109,
+    "headingText": "案例十三：复合问题的原文参考怎样分配预算"
+  },
+  {
+    "docKey": "engineering-cases",
+    "sourceHash": "637c98fe895d843b050c02eff3f56c1e9ba3128888c5c0267dedd7871e70864c",
+    "startLine": 111,
+    "endLine": 113,
+    "headingText": "本地验证与生产边界"
+  },
+  {
+    "docKey": "engineering-cases",
+    "sourceHash": "637c98fe895d843b050c02eff3f56c1e9ba3128888c5c0267dedd7871e70864c",
+    "startLine": 115,
+    "endLine": 121,
+    "headingText": "案例十四：正文分块为什么必须严格前进"
+  },
+  {
+    "docKey": "contribution-map",
+    "sourceHash": "0625af7bcc55100be8d92b1c9b035c6ba19dc81f74b2a0c19d6050f3764ec44b",
+    "startLine": 1,
+    "endLine": 3,
+    "headingText": "问档 DocAsk 能力归属（2026-11-11 v10 原文交付版）"
+  },
+  {
+    "docKey": "contribution-map",
+    "sourceHash": "0625af7bcc55100be8d92b1c9b035c6ba19dc81f74b2a0c19d6050f3764ec44b",
+    "startLine": 5,
+    "endLine": 13,
+    "headingText": "哪些能力继承自 JChatMind"
+  },
+  {
+    "docKey": "contribution-map",
+    "sourceHash": "0625af7bcc55100be8d92b1c9b035c6ba19dc81f74b2a0c19d6050f3764ec44b",
+    "startLine": 15,
+    "endLine": 25,
+    "headingText": "本仓库新增了什么"
+  },
+  {
+    "docKey": "contribution-map",
+    "sourceHash": "0625af7bcc55100be8d92b1c9b035c6ba19dc81f74b2a0c19d6050f3764ec44b",
+    "startLine": 27,
+    "endLine": 31,
+    "headingText": "公开执行器实际开放哪些工具"
+  },
+  {
+    "docKey": "contribution-map",
+    "sourceHash": "0625af7bcc55100be8d92b1c9b035c6ba19dc81f74b2a0c19d6050f3764ec44b",
+    "startLine": 33,
+    "endLine": 41,
+    "headingText": "资料原文与引用能核验到哪一步"
+  },
+  {
+    "docKey": "contribution-map",
+    "sourceHash": "0625af7bcc55100be8d92b1c9b035c6ba19dc81f74b2a0c19d6050f3764ec44b",
+    "startLine": 43,
+    "endLine": 60,
+    "headingText": "可靠执行当前有哪些保护"
+  },
+  {
+    "docKey": "contribution-map",
+    "sourceHash": "0625af7bcc55100be8d92b1c9b035c6ba19dc81f74b2a0c19d6050f3764ec44b",
+    "startLine": 62,
+    "endLine": 64,
+    "headingText": "正文分块的进展边界"
+  },
+  {
+    "docKey": "contribution-map",
+    "sourceHash": "0625af7bcc55100be8d92b1c9b035c6ba19dc81f74b2a0c19d6050f3764ec44b",
+    "startLine": 66,
+    "endLine": 70,
+    "headingText": "当前正文检索链路"
+  },
+  {
+    "docKey": "contribution-map",
+    "sourceHash": "0625af7bcc55100be8d92b1c9b035c6ba19dc81f74b2a0c19d6050f3764ec44b",
+    "startLine": 72,
+    "endLine": 89,
+    "headingText": "50题检索评测说明了什么"
+  },
+  {
+    "docKey": "contribution-map",
+    "sourceHash": "0625af7bcc55100be8d92b1c9b035c6ba19dc81f74b2a0c19d6050f3764ec44b",
+    "startLine": 91,
+    "endLine": 96,
+    "headingText": "检索仍有哪些缺口"
+  },
+  {
+    "docKey": "contribution-map",
+    "sourceHash": "0625af7bcc55100be8d92b1c9b035c6ba19dc81f74b2a0c19d6050f3764ec44b",
+    "startLine": 98,
+    "endLine": 102,
+    "headingText": "其他边界与学习资料来源"
+  },
+  {
+    "docKey": "java-basics-collections",
+    "sourceHash": "9d5c50ab2bfa711ec35144a2b24d1310be488673d1e851ab11fdbe49fc26b605",
+    "startLine": 1,
+    "endLine": 3,
+    "headingText": "Java 高频面试学习笔记：基础与集合"
+  },
+  {
+    "docKey": "java-basics-collections",
+    "sourceHash": "9d5c50ab2bfa711ec35144a2b24d1310be488673d1e851ab11fdbe49fc26b605",
+    "startLine": 5,
+    "endLine": 9,
+    "headingText": "Q01 equals 和 hashCode 为什么通常要一起重写？"
+  },
+  {
+    "docKey": "java-basics-collections",
+    "sourceHash": "9d5c50ab2bfa711ec35144a2b24d1310be488673d1e851ab11fdbe49fc26b605",
+    "startLine": 11,
+    "endLine": 15,
+    "headingText": "Q02 Java 方法传参是值传递还是引用传递？"
+  },
+  {
+    "docKey": "java-basics-collections",
+    "sourceHash": "9d5c50ab2bfa711ec35144a2b24d1310be488673d1e851ab11fdbe49fc26b605",
+    "startLine": 17,
+    "endLine": 21,
+    "headingText": "Q03 int 与 Integer 有什么区别，自动拆箱有哪些坑？"
+  },
+  {
+    "docKey": "java-basics-collections",
+    "sourceHash": "9d5c50ab2bfa711ec35144a2b24d1310be488673d1e851ab11fdbe49fc26b605",
+    "startLine": 23,
+    "endLine": 27,
+    "headingText": "Q04 String 为什么不可变，StringBuilder 和 StringBuffer 怎么选？"
+  },
+  {
+    "docKey": "java-basics-collections",
+    "sourceHash": "9d5c50ab2bfa711ec35144a2b24d1310be488673d1e851ab11fdbe49fc26b605",
+    "startLine": 29,
+    "endLine": 33,
+    "headingText": "Q05 金额计算为什么使用 BigDecimal，而不是直接用 double？"
+  },
+  {
+    "docKey": "java-basics-collections",
+    "sourceHash": "9d5c50ab2bfa711ec35144a2b24d1310be488673d1e851ab11fdbe49fc26b605",
+    "startLine": 35,
+    "endLine": 39,
+    "headingText": "Q06 ArrayList 和 LinkedList 的差别是什么，谁更适合中间插入？"
+  },
+  {
+    "docKey": "java-basics-collections",
+    "sourceHash": "9d5c50ab2bfa711ec35144a2b24d1310be488673d1e851ab11fdbe49fc26b605",
+    "startLine": 41,
+    "endLine": 45,
+    "headingText": "Q07 HashMap 的 put 和 get 大致经过哪些步骤？"
+  },
+  {
+    "docKey": "java-basics-collections",
+    "sourceHash": "9d5c50ab2bfa711ec35144a2b24d1310be488673d1e851ab11fdbe49fc26b605",
+    "startLine": 47,
+    "endLine": 51,
+    "headingText": "Q08 HashMap 什么时候扩容、什么时候链表转红黑树？"
+  },
+  {
+    "docKey": "java-basics-collections",
+    "sourceHash": "9d5c50ab2bfa711ec35144a2b24d1310be488673d1e851ab11fdbe49fc26b605",
+    "startLine": 53,
+    "endLine": 57,
+    "headingText": "Q09 遍历 List 时能删除元素吗，fail-fast 能保证线程安全吗？"
+  },
+  {
+    "docKey": "java-basics-collections",
+    "sourceHash": "9d5c50ab2bfa711ec35144a2b24d1310be488673d1e851ab11fdbe49fc26b605",
+    "startLine": 59,
+    "endLine": 63,
+    "headingText": "Q10 HashSet、LinkedHashSet 和 TreeSet 怎样判断重复与顺序？"
+  },
+  {
+    "docKey": "java-concurrency",
+    "sourceHash": "1449ad02dc02a02a4f54ff1ec5b3b29d76113168187151bc9ef12e99a786889e",
+    "startLine": 1,
+    "endLine": 3,
+    "headingText": "Java 高频面试学习笔记：并发与线程池"
+  },
+  {
+    "docKey": "java-concurrency",
+    "sourceHash": "1449ad02dc02a02a4f54ff1ec5b3b29d76113168187151bc9ef12e99a786889e",
+    "startLine": 5,
+    "endLine": 9,
+    "headingText": "Q01 volatile 能保证什么，为什么 volatile int 的自增仍不安全？"
+  },
+  {
+    "docKey": "java-concurrency",
+    "sourceHash": "1449ad02dc02a02a4f54ff1ec5b3b29d76113168187151bc9ef12e99a786889e",
+    "startLine": 11,
+    "endLine": 15,
+    "headingText": "Q02 synchronized 与 ReentrantLock 有哪些差别？"
+  },
+  {
+    "docKey": "java-concurrency",
+    "sourceHash": "1449ad02dc02a02a4f54ff1ec5b3b29d76113168187151bc9ef12e99a786889e",
+    "startLine": 17,
+    "endLine": 21,
+    "headingText": "Q03 CAS 是什么，ABA 问题为什么需要版本信息？"
+  },
+  {
+    "docKey": "java-concurrency",
+    "sourceHash": "1449ad02dc02a02a4f54ff1ec5b3b29d76113168187151bc9ef12e99a786889e",
+    "startLine": 23,
+    "endLine": 27,
+    "headingText": "Q04 AQS 解决什么问题，它和 CAS、ReentrantLock 是什么关系？"
+  },
+  {
+    "docKey": "java-concurrency",
+    "sourceHash": "1449ad02dc02a02a4f54ff1ec5b3b29d76113168187151bc9ef12e99a786889e",
+    "startLine": 29,
+    "endLine": 33,
+    "headingText": "Q05 ThreadLocal 为什么可能内存滞留，在线程池里如何使用？"
+  },
+  {
+    "docKey": "java-concurrency",
+    "sourceHash": "1449ad02dc02a02a4f54ff1ec5b3b29d76113168187151bc9ef12e99a786889e",
+    "startLine": 35,
+    "endLine": 39,
+    "headingText": "Q06 ThreadPoolExecutor 的七个参数和任务提交流程是什么？"
+  },
+  {
+    "docKey": "java-concurrency",
+    "sourceHash": "1449ad02dc02a02a4f54ff1ec5b3b29d76113168187151bc9ef12e99a786889e",
+    "startLine": 41,
+    "endLine": 45,
+    "headingText": "Q07 线程池四种拒绝策略有什么区别，队列满了就一定拒绝吗？"
+  },
+  {
+    "docKey": "java-concurrency",
+    "sourceHash": "1449ad02dc02a02a4f54ff1ec5b3b29d76113168187151bc9ef12e99a786889e",
+    "startLine": 47,
+    "endLine": 51,
+    "headingText": "Q08 sleep、wait 与 interrupt 的区别是什么？"
+  },
+  {
+    "docKey": "java-concurrency",
+    "sourceHash": "1449ad02dc02a02a4f54ff1ec5b3b29d76113168187151bc9ef12e99a786889e",
+    "startLine": 53,
+    "endLine": 57,
+    "headingText": "Q09 ConcurrentHashMap 线程安全，为什么 containsKey 后 put 仍有竞争？"
+  },
+  {
+    "docKey": "java-concurrency",
+    "sourceHash": "1449ad02dc02a02a4f54ff1ec5b3b29d76113168187151bc9ef12e99a786889e",
+    "startLine": 59,
+    "endLine": 63,
+    "headingText": "Q10 死锁的必要条件有哪些，怎么排查和避免？"
+  },
+  {
+    "docKey": "jvm",
+    "sourceHash": "035a388de1a9a7c0f425c2baedc6e38f053b92b9aed92563dac7b89fe9742119",
+    "startLine": 1,
+    "endLine": 3,
+    "headingText": "Java 高频面试学习笔记：JVM 与垃圾回收"
+  },
+  {
+    "docKey": "jvm",
+    "sourceHash": "035a388de1a9a7c0f425c2baedc6e38f053b92b9aed92563dac7b89fe9742119",
+    "startLine": 5,
+    "endLine": 9,
+    "headingText": "Q01 JVM 运行时数据区与 Java 内存模型 JMM 是一回事吗？"
+  },
+  {
+    "docKey": "jvm",
+    "sourceHash": "035a388de1a9a7c0f425c2baedc6e38f053b92b9aed92563dac7b89fe9742119",
+    "startLine": 11,
+    "endLine": 15,
+    "headingText": "Q02 堆和栈分别保存什么，-Xmx 与 -Xss 调整的是哪里？"
+  },
+  {
+    "docKey": "jvm",
+    "sourceHash": "035a388de1a9a7c0f425c2baedc6e38f053b92b9aed92563dac7b89fe9742119",
+    "startLine": 17,
+    "endLine": 21,
+    "headingText": "Q03 元空间在堆里吗，为什么还会出现 Metaspace OOM？"
+  },
+  {
+    "docKey": "jvm",
+    "sourceHash": "035a388de1a9a7c0f425c2baedc6e38f053b92b9aed92563dac7b89fe9742119",
+    "startLine": 23,
+    "endLine": 27,
+    "headingText": "Q04 类加载有哪些阶段，加载就一定执行静态代码块吗？"
+  },
+  {
+    "docKey": "jvm",
+    "sourceHash": "035a388de1a9a7c0f425c2baedc6e38f053b92b9aed92563dac7b89fe9742119",
+    "startLine": 29,
+    "endLine": 33,
+    "headingText": "Q05 双亲委派是什么，能保证同名类在整个 JVM 里只有一份吗？"
+  },
+  {
+    "docKey": "jvm",
+    "sourceHash": "035a388de1a9a7c0f425c2baedc6e38f053b92b9aed92563dac7b89fe9742119",
+    "startLine": 35,
+    "endLine": 39,
+    "headingText": "Q06 GC 怎样判断对象可回收，循环引用会阻止回收吗？"
+  },
+  {
+    "docKey": "jvm",
+    "sourceHash": "035a388de1a9a7c0f425c2baedc6e38f053b92b9aed92563dac7b89fe9742119",
+    "startLine": 41,
+    "endLine": 45,
+    "headingText": "Q07 标记清除、复制和标记整理各有什么取舍？"
+  },
+  {
+    "docKey": "jvm",
+    "sourceHash": "035a388de1a9a7c0f425c2baedc6e38f053b92b9aed92563dac7b89fe9742119",
+    "startLine": 47,
+    "endLine": 51,
+    "headingText": "Q08 G1 的 Region、Mixed GC 与停顿目标应该怎么理解？"
+  },
+  {
+    "docKey": "jvm",
+    "sourceHash": "035a388de1a9a7c0f425c2baedc6e38f053b92b9aed92563dac7b89fe9742119",
+    "startLine": 53,
+    "endLine": 57,
+    "headingText": "Q09 内存泄漏和 OOM 有何区别，应该怎样开始排查？"
+  },
+  {
+    "docKey": "jvm",
+    "sourceHash": "035a388de1a9a7c0f425c2baedc6e38f053b92b9aed92563dac7b89fe9742119",
+    "startLine": 59,
+    "endLine": 63,
+    "headingText": "Q10 TLAB 与逃逸分析是什么，对象一定在栈上或堆上实际分配吗？"
+  },
+  {
+    "docKey": "spring-transactions",
+    "sourceHash": "4674f776b906dcf82d512b062d67cce594299fb25fb3106e8fe39a58b195f815",
+    "startLine": 1,
+    "endLine": 3,
+    "headingText": "Java 高频面试学习笔记：Spring 与事务"
+  },
+  {
+    "docKey": "spring-transactions",
+    "sourceHash": "4674f776b906dcf82d512b062d67cce594299fb25fb3106e8fe39a58b195f815",
+    "startLine": 5,
+    "endLine": 9,
+    "headingText": "Q01 Spring IoC 与 DI 有什么关系，为什么常用构造器注入？"
+  },
+  {
+    "docKey": "spring-transactions",
+    "sourceHash": "4674f776b906dcf82d512b062d67cce594299fb25fb3106e8fe39a58b195f815",
+    "startLine": 11,
+    "endLine": 15,
+    "headingText": "Q02 Spring 的 singleton Bean 天然线程安全吗，prototype 是每个请求一个吗？"
+  },
+  {
+    "docKey": "spring-transactions",
+    "sourceHash": "4674f776b906dcf82d512b062d67cce594299fb25fb3106e8fe39a58b195f815",
+    "startLine": 17,
+    "endLine": 21,
+    "headingText": "Q03 Spring Bean 从创建到销毁经历哪些主要步骤？"
+  },
+  {
+    "docKey": "spring-transactions",
+    "sourceHash": "4674f776b906dcf82d512b062d67cce594299fb25fb3106e8fe39a58b195f815",
+    "startLine": 23,
+    "endLine": 27,
+    "headingText": "Q04 Spring AOP 怎样实现，JDK 动态代理和 CGLIB 有什么限制？"
+  },
+  {
+    "docKey": "spring-transactions",
+    "sourceHash": "4674f776b906dcf82d512b062d67cce594299fb25fb3106e8fe39a58b195f815",
+    "startLine": 29,
+    "endLine": 33,
+    "headingText": "Q05 Spring 三级缓存能解决所有循环依赖吗？"
+  },
+  {
+    "docKey": "spring-transactions",
+    "sourceHash": "4674f776b906dcf82d512b062d67cce594299fb25fb3106e8fe39a58b195f815",
+    "startLine": 35,
+    "endLine": 39,
+    "headingText": "Q06 this 调用带有 @Transactional 的方法，事务到底会不会生效？"
+  },
+  {
+    "docKey": "spring-transactions",
+    "sourceHash": "4674f776b906dcf82d512b062d67cce594299fb25fb3106e8fe39a58b195f815",
+    "startLine": 41,
+    "endLine": 45,
+    "headingText": "Q07 @Transactional 默认遇到哪些异常回滚，为什么 catch 后还可能提交？"
+  },
+  {
+    "docKey": "spring-transactions",
+    "sourceHash": "4674f776b906dcf82d512b062d67cce594299fb25fb3106e8fe39a58b195f815",
+    "startLine": 47,
+    "endLine": 51,
+    "headingText": "Q08 REQUIRED、REQUIRES_NEW 和 NESTED 有什么差别？"
+  },
+  {
+    "docKey": "spring-transactions",
+    "sourceHash": "4674f776b906dcf82d512b062d67cce594299fb25fb3106e8fe39a58b195f815",
+    "startLine": 53,
+    "endLine": 57,
+    "headingText": "Q09 Spring Boot 自动配置怎样生效，spring.factories 还在用吗？"
+  },
+  {
+    "docKey": "spring-transactions",
+    "sourceHash": "4674f776b906dcf82d512b062d67cce594299fb25fb3106e8fe39a58b195f815",
+    "startLine": 59,
+    "endLine": 63,
+    "headingText": "Q10 Spring MVC 一次请求如何到达 Controller，统一异常处理在哪一层？"
+  },
+  {
+    "docKey": "mysql-indexes-sql",
+    "sourceHash": "974b239f1744f66123abd1c7425992701361d35b65c3d66b63213123a388a67c",
+    "startLine": 1,
+    "endLine": 3,
+    "headingText": "Java 面试知识库：MySQL 索引与 SQL"
+  },
+  {
+    "docKey": "mysql-indexes-sql",
+    "sourceHash": "974b239f1744f66123abd1c7425992701361d35b65c3d66b63213123a388a67c",
+    "startLine": 5,
+    "endLine": 11,
+    "headingText": "Q01 一条 SELECT 语句在 MySQL 中怎样执行？"
+  },
+  {
+    "docKey": "mysql-indexes-sql",
+    "sourceHash": "974b239f1744f66123abd1c7425992701361d35b65c3d66b63213123a388a67c",
+    "startLine": 13,
+    "endLine": 19,
+    "headingText": "Q02 为什么 InnoDB 常用 B+ 树，而不是哈希表或二叉树？"
+  },
+  {
+    "docKey": "mysql-indexes-sql",
+    "sourceHash": "974b239f1744f66123abd1c7425992701361d35b65c3d66b63213123a388a67c",
+    "startLine": 21,
+    "endLine": 27,
+    "headingText": "Q03 聚簇索引、二级索引、回表分别是什么？"
+  },
+  {
+    "docKey": "mysql-indexes-sql",
+    "sourceHash": "974b239f1744f66123abd1c7425992701361d35b65c3d66b63213123a388a67c",
+    "startLine": 29,
+    "endLine": 35,
+    "headingText": "Q04 联合索引的最左前缀原则是什么，遇到范围条件就全部失效吗？"
+  },
+  {
+    "docKey": "mysql-indexes-sql",
+    "sourceHash": "974b239f1744f66123abd1c7425992701361d35b65c3d66b63213123a388a67c",
+    "startLine": 37,
+    "endLine": 43,
+    "headingText": "Q05 覆盖索引和索引下推 ICP 有什么区别？"
+  },
+  {
+    "docKey": "mysql-indexes-sql",
+    "sourceHash": "974b239f1744f66123abd1c7425992701361d35b65c3d66b63213123a388a67c",
+    "startLine": 45,
+    "endLine": 51,
+    "headingText": "Q06 对索引列使用函数、计算或隐式类型转换有什么风险？"
+  },
+  {
+    "docKey": "mysql-indexes-sql",
+    "sourceHash": "974b239f1744f66123abd1c7425992701361d35b65c3d66b63213123a388a67c",
+    "startLine": 53,
+    "endLine": 59,
+    "headingText": "Q07 LIKE、OR、低区分度条件是不是一定导致索引失效？"
+  },
+  {
+    "docKey": "mysql-indexes-sql",
+    "sourceHash": "974b239f1744f66123abd1c7425992701361d35b65c3d66b63213123a388a67c",
+    "startLine": 61,
+    "endLine": 67,
+    "headingText": "Q08 怎样用 EXPLAIN 定位慢 SQL？"
+  },
+  {
+    "docKey": "mysql-indexes-sql",
+    "sourceHash": "974b239f1744f66123abd1c7425992701361d35b65c3d66b63213123a388a67c",
+    "startLine": 69,
+    "endLine": 75,
+    "headingText": "Q09 为什么深分页慢，游标分页和延迟关联各解决什么？"
+  },
+  {
+    "docKey": "mysql-indexes-sql",
+    "sourceHash": "974b239f1744f66123abd1c7425992701361d35b65c3d66b63213123a388a67c",
+    "startLine": 77,
+    "endLine": 83,
+    "headingText": "Q10 COUNT(*)、COUNT(1)、COUNT(列) 有什么区别？"
+  },
+  {
+    "docKey": "mysql-transactions-locks",
+    "sourceHash": "f7b5ca0f64c2e5bed45eeb78d0163f685a8404629844ff43f2cdd86bef69b6ee",
+    "startLine": 1,
+    "endLine": 3,
+    "headingText": "Java 面试知识库：MySQL 事务、MVCC 与锁"
+  },
+  {
+    "docKey": "mysql-transactions-locks",
+    "sourceHash": "f7b5ca0f64c2e5bed45eeb78d0163f685a8404629844ff43f2cdd86bef69b6ee",
+    "startLine": 5,
+    "endLine": 11,
+    "headingText": "Q01 事务的 ACID 分别是什么，由什么机制支持？"
+  },
+  {
+    "docKey": "mysql-transactions-locks",
+    "sourceHash": "f7b5ca0f64c2e5bed45eeb78d0163f685a8404629844ff43f2cdd86bef69b6ee",
+    "startLine": 13,
+    "endLine": 19,
+    "headingText": "Q02 四种隔离级别和脏读、不可重复读、幻读如何对应？"
+  },
+  {
+    "docKey": "mysql-transactions-locks",
+    "sourceHash": "f7b5ca0f64c2e5bed45eeb78d0163f685a8404629844ff43f2cdd86bef69b6ee",
+    "startLine": 21,
+    "endLine": 27,
+    "headingText": "Q03 MVCC 和 Read View 如何判断一个版本是否可见？"
+  },
+  {
+    "docKey": "mysql-transactions-locks",
+    "sourceHash": "f7b5ca0f64c2e5bed45eeb78d0163f685a8404629844ff43f2cdd86bef69b6ee",
+    "startLine": 29,
+    "endLine": 35,
+    "headingText": "Q04 读提交 RC 和可重复读 RR 的 Read View 何时创建？"
+  },
+  {
+    "docKey": "mysql-transactions-locks",
+    "sourceHash": "f7b5ca0f64c2e5bed45eeb78d0163f685a8404629844ff43f2cdd86bef69b6ee",
+    "startLine": 37,
+    "endLine": 43,
+    "headingText": "Q05 快照读与当前读有什么区别，RR 是否完全杜绝幻读？"
+  },
+  {
+    "docKey": "mysql-transactions-locks",
+    "sourceHash": "f7b5ca0f64c2e5bed45eeb78d0163f685a8404629844ff43f2cdd86bef69b6ee",
+    "startLine": 45,
+    "endLine": 51,
+    "headingText": "Q06 行锁、表锁、意向锁和 MDL 分别保护什么？"
+  },
+  {
+    "docKey": "mysql-transactions-locks",
+    "sourceHash": "f7b5ca0f64c2e5bed45eeb78d0163f685a8404629844ff43f2cdd86bef69b6ee",
+    "startLine": 53,
+    "endLine": 59,
+    "headingText": "Q07 间隙锁、临键锁的范围怎样理解，唯一等值查询有什么区别？"
+  },
+  {
+    "docKey": "mysql-transactions-locks",
+    "sourceHash": "f7b5ca0f64c2e5bed45eeb78d0163f685a8404629844ff43f2cdd86bef69b6ee",
+    "startLine": 61,
+    "endLine": 67,
+    "headingText": "Q08 MySQL 死锁如何产生、排查和处理？"
+  },
+  {
+    "docKey": "mysql-transactions-locks",
+    "sourceHash": "f7b5ca0f64c2e5bed45eeb78d0163f685a8404629844ff43f2cdd86bef69b6ee",
+    "startLine": 69,
+    "endLine": 75,
+    "headingText": "Q09 undo log、redo log、binlog 的职责有何不同？"
+  },
+  {
+    "docKey": "mysql-transactions-locks",
+    "sourceHash": "f7b5ca0f64c2e5bed45eeb78d0163f685a8404629844ff43f2cdd86bef69b6ee",
+    "startLine": 77,
+    "endLine": 83,
+    "headingText": "Q10 redo 与 binlog 为什么需要两阶段提交，双一参数能保证什么？"
+  },
+  {
+    "docKey": "redis-structures-persistence",
+    "sourceHash": "f07d75443d981a1ff3c6cbfde270deec215a24b406f140a444f711f0cf2de709",
+    "startLine": 1,
+    "endLine": 3,
+    "headingText": "Java 面试知识库：Redis 数据结构与持久化"
+  },
+  {
+    "docKey": "redis-structures-persistence",
+    "sourceHash": "f07d75443d981a1ff3c6cbfde270deec215a24b406f140a444f711f0cf2de709",
+    "startLine": 5,
+    "endLine": 11,
+    "headingText": "Q01 Redis 常见数据类型如何选型？"
+  },
+  {
+    "docKey": "redis-structures-persistence",
+    "sourceHash": "f07d75443d981a1ff3c6cbfde270deec215a24b406f140a444f711f0cf2de709",
+    "startLine": 13,
+    "endLine": 19,
+    "headingText": "Q02 Redis String 为什么使用 SDS，int、embstr、raw 是什么？"
+  },
+  {
+    "docKey": "redis-structures-persistence",
+    "sourceHash": "f07d75443d981a1ff3c6cbfde270deec215a24b406f140a444f711f0cf2de709",
+    "startLine": 21,
+    "endLine": 27,
+    "headingText": "Q03 Redis Hash 在 6.x、7.0 中有什么编码差异？"
+  },
+  {
+    "docKey": "redis-structures-persistence",
+    "sourceHash": "f07d75443d981a1ff3c6cbfde270deec215a24b406f140a444f711f0cf2de709",
+    "startLine": 29,
+    "endLine": 35,
+    "headingText": "Q04 Redis List、quicklist、ziplist、listpack 是什么关系？"
+  },
+  {
+    "docKey": "redis-structures-persistence",
+    "sourceHash": "f07d75443d981a1ff3c6cbfde270deec215a24b406f140a444f711f0cf2de709",
+    "startLine": 37,
+    "endLine": 43,
+    "headingText": "Q05 Zset 为什么同时需要跳表和哈希表？"
+  },
+  {
+    "docKey": "redis-structures-persistence",
+    "sourceHash": "f07d75443d981a1ff3c6cbfde270deec215a24b406f140a444f711f0cf2de709",
+    "startLine": 45,
+    "endLine": 51,
+    "headingText": "Q06 Redis 为什么快，它真的是完全单线程吗？"
+  },
+  {
+    "docKey": "redis-structures-persistence",
+    "sourceHash": "f07d75443d981a1ff3c6cbfde270deec215a24b406f140a444f711f0cf2de709",
+    "startLine": 53,
+    "endLine": 59,
+    "headingText": "Q07 RDB 的 SAVE、BGSAVE 和 fork 写时复制如何工作？"
+  },
+  {
+    "docKey": "redis-structures-persistence",
+    "sourceHash": "f07d75443d981a1ff3c6cbfde270deec215a24b406f140a444f711f0cf2de709",
+    "startLine": 61,
+    "endLine": 67,
+    "headingText": "Q08 AOF 的 always、everysec、no 三种刷盘策略怎样取舍？"
+  },
+  {
+    "docKey": "redis-structures-persistence",
+    "sourceHash": "f07d75443d981a1ff3c6cbfde270deec215a24b406f140a444f711f0cf2de709",
+    "startLine": 69,
+    "endLine": 75,
+    "headingText": "Q09 AOF 重写如何缩小日志，Redis 7 的 MP-AOF 有何变化？"
+  },
+  {
+    "docKey": "redis-structures-persistence",
+    "sourceHash": "f07d75443d981a1ff3c6cbfde270deec215a24b406f140a444f711f0cf2de709",
+    "startLine": 77,
+    "endLine": 83,
+    "headingText": "Q10 RDB、AOF、混合持久化应如何选择？"
+  },
+  {
+    "docKey": "redis-cache-concurrency",
+    "sourceHash": "6982cfaa9d97b2d37cc93ba71040ea36c206350345b717c0c1eb7616847c580a",
+    "startLine": 1,
+    "endLine": 3,
+    "headingText": "Java 面试知识库：Redis 缓存一致性与并发"
+  },
+  {
+    "docKey": "redis-cache-concurrency",
+    "sourceHash": "6982cfaa9d97b2d37cc93ba71040ea36c206350345b717c0c1eb7616847c580a",
+    "startLine": 5,
+    "endLine": 11,
+    "headingText": "Q01 Cache Aside 为什么常用先更新数据库，再删除缓存？"
+  },
+  {
+    "docKey": "redis-cache-concurrency",
+    "sourceHash": "6982cfaa9d97b2d37cc93ba71040ea36c206350345b717c0c1eb7616847c580a",
+    "startLine": 13,
+    "endLine": 19,
+    "headingText": "Q02 缓存删除失败怎样补偿，延迟双删能保证一致性吗？"
+  },
+  {
+    "docKey": "redis-cache-concurrency",
+    "sourceHash": "6982cfaa9d97b2d37cc93ba71040ea36c206350345b717c0c1eb7616847c580a",
+    "startLine": 21,
+    "endLine": 27,
+    "headingText": "Q03 缓存穿透是什么，空值缓存与布隆过滤器有什么边界？"
+  },
+  {
+    "docKey": "redis-cache-concurrency",
+    "sourceHash": "6982cfaa9d97b2d37cc93ba71040ea36c206350345b717c0c1eb7616847c580a",
+    "startLine": 29,
+    "endLine": 35,
+    "headingText": "Q04 热点缓存击穿如何解决，互斥重建要注意什么？"
+  },
+  {
+    "docKey": "redis-cache-concurrency",
+    "sourceHash": "6982cfaa9d97b2d37cc93ba71040ea36c206350345b717c0c1eb7616847c580a",
+    "startLine": 37,
+    "endLine": 43,
+    "headingText": "Q05 缓存雪崩和击穿有什么区别，Redis 故障时能全部回源吗？"
+  },
+  {
+    "docKey": "redis-cache-concurrency",
+    "sourceHash": "6982cfaa9d97b2d37cc93ba71040ea36c206350345b717c0c1eb7616847c580a",
+    "startLine": 45,
+    "endLine": 51,
+    "headingText": "Q06 过期删除与内存淘汰有什么区别，LRU 和 LFU 怎么选？"
+  },
+  {
+    "docKey": "redis-cache-concurrency",
+    "sourceHash": "6982cfaa9d97b2d37cc93ba71040ea36c206350345b717c0c1eb7616847c580a",
+    "startLine": 53,
+    "endLine": 59,
+    "headingText": "Q07 Redis 分布式锁为什么需要原子加锁、唯一值和 Lua 解锁？"
+  },
+  {
+    "docKey": "redis-cache-concurrency",
+    "sourceHash": "6982cfaa9d97b2d37cc93ba71040ea36c206350345b717c0c1eb7616847c580a",
+    "startLine": 61,
+    "endLine": 67,
+    "headingText": "Q08 Lua、MULTI/EXEC、WATCH 和 Pipeline 分别解决什么？"
+  },
+  {
+    "docKey": "redis-cache-concurrency",
+    "sourceHash": "6982cfaa9d97b2d37cc93ba71040ea36c206350345b717c0c1eb7616847c580a",
+    "startLine": 69,
+    "endLine": 75,
+    "headingText": "Q09 主从复制、Sentinel、Cluster 的职责和一致性边界是什么？"
+  },
+  {
+    "docKey": "redis-cache-concurrency",
+    "sourceHash": "6982cfaa9d97b2d37cc93ba71040ea36c206350345b717c0c1eb7616847c580a",
+    "startLine": 77,
+    "endLine": 83,
+    "headingText": "Q10 BigKey 与 HotKey 有什么区别，怎样定位和治理？"
+  },
+  {
+    "docKey": "computer-networks",
+    "sourceHash": "71acad6060a7274db5b7297630e48c833cd047edd028418aae420c6f7b088b53",
+    "startLine": 1,
+    "endLine": 3,
+    "headingText": "计算机网络高频基础题：10题学习整理"
+  },
+  {
+    "docKey": "computer-networks",
+    "sourceHash": "71acad6060a7274db5b7297630e48c833cd047edd028418aae420c6f7b088b53",
+    "startLine": 5,
+    "endLine": 11,
+    "headingText": "Q01 TCP 和 UDP 有什么区别，怎样选择？"
+  },
+  {
+    "docKey": "computer-networks",
+    "sourceHash": "71acad6060a7274db5b7297630e48c833cd047edd028418aae420c6f7b088b53",
+    "startLine": 13,
+    "endLine": 19,
+    "headingText": "Q02 TCP 为什么需要三次握手，两次不行吗？"
+  },
+  {
+    "docKey": "computer-networks",
+    "sourceHash": "71acad6060a7274db5b7297630e48c833cd047edd028418aae420c6f7b088b53",
+    "startLine": 21,
+    "endLine": 27,
+    "headingText": "Q03 TCP 为什么通常四次挥手，TIME_WAIT 有什么作用？"
+  },
+  {
+    "docKey": "computer-networks",
+    "sourceHash": "71acad6060a7274db5b7297630e48c833cd047edd028418aae420c6f7b088b53",
+    "startLine": 29,
+    "endLine": 35,
+    "headingText": "Q04 TCP 的流量控制与拥塞控制有什么区别？"
+  },
+  {
+    "docKey": "computer-networks",
+    "sourceHash": "71acad6060a7274db5b7297630e48c833cd047edd028418aae420c6f7b088b53",
+    "startLine": 37,
+    "endLine": 43,
+    "headingText": "Q05 TCP 粘包是什么，怎样正确读取一条消息？"
+  },
+  {
+    "docKey": "computer-networks",
+    "sourceHash": "71acad6060a7274db5b7297630e48c833cd047edd028418aae420c6f7b088b53",
+    "startLine": 45,
+    "endLine": 51,
+    "headingText": "Q06 HTTPS 相比 HTTP 多解决了什么，证书有什么用？"
+  },
+  {
+    "docKey": "computer-networks",
+    "sourceHash": "71acad6060a7274db5b7297630e48c833cd047edd028418aae420c6f7b088b53",
+    "startLine": 53,
+    "endLine": 59,
+    "headingText": "Q07 GET 与 POST 的区别，是参数位置不同吗？"
+  },
+  {
+    "docKey": "computer-networks",
+    "sourceHash": "71acad6060a7274db5b7297630e48c833cd047edd028418aae420c6f7b088b53",
+    "startLine": 61,
+    "endLine": 67,
+    "headingText": "Q08 HTTP/1.1、HTTP/2 和 HTTP/3 分别改进了什么？"
+  },
+  {
+    "docKey": "computer-networks",
+    "sourceHash": "71acad6060a7274db5b7297630e48c833cd047edd028418aae420c6f7b088b53",
+    "startLine": 69,
+    "endLine": 75,
+    "headingText": "Q09 HTTP 强缓存与协商缓存有什么区别？"
+  },
+  {
+    "docKey": "computer-networks",
+    "sourceHash": "71acad6060a7274db5b7297630e48c833cd047edd028418aae420c6f7b088b53",
+    "startLine": 77,
+    "endLine": 83,
+    "headingText": "Q10 从输入网址到页面显示，主要经过哪些步骤？"
+  },
+  {
+    "docKey": "operating-systems",
+    "sourceHash": "8832e2a81f3266db27ec3d6daad208d890eab0b7fc184c26e57623b690b1cb49",
+    "startLine": 1,
+    "endLine": 3,
+    "headingText": "操作系统高频基础题：10题学习整理"
+  },
+  {
+    "docKey": "operating-systems",
+    "sourceHash": "8832e2a81f3266db27ec3d6daad208d890eab0b7fc184c26e57623b690b1cb49",
+    "startLine": 5,
+    "endLine": 11,
+    "headingText": "Q01 进程和线程有什么区别，线程为什么通常更轻？"
+  },
+  {
+    "docKey": "operating-systems",
+    "sourceHash": "8832e2a81f3266db27ec3d6daad208d890eab0b7fc184c26e57623b690b1cb49",
+    "startLine": 13,
+    "endLine": 19,
+    "headingText": "Q02 就绪、运行和阻塞怎样转换，上下文切换保存什么？"
+  },
+  {
+    "docKey": "operating-systems",
+    "sourceHash": "8832e2a81f3266db27ec3d6daad208d890eab0b7fc184c26e57623b690b1cb49",
+    "startLine": 21,
+    "endLine": 27,
+    "headingText": "Q03 进程间有哪些通信方式，共享内存为什么还需要同步？"
+  },
+  {
+    "docKey": "operating-systems",
+    "sourceHash": "8832e2a81f3266db27ec3d6daad208d890eab0b7fc184c26e57623b690b1cb49",
+    "startLine": 29,
+    "endLine": 35,
+    "headingText": "Q04 互斥锁和自旋锁分别适合什么场景？"
+  },
+  {
+    "docKey": "operating-systems",
+    "sourceHash": "8832e2a81f3266db27ec3d6daad208d890eab0b7fc184c26e57623b690b1cb49",
+    "startLine": 37,
+    "endLine": 43,
+    "headingText": "Q05 死锁的必要条件是什么，怎样预防和排查？"
+  },
+  {
+    "docKey": "operating-systems",
+    "sourceHash": "8832e2a81f3266db27ec3d6daad208d890eab0b7fc184c26e57623b690b1cb49",
+    "startLine": 45,
+    "endLine": 51,
+    "headingText": "Q06 为什么需要虚拟内存，分页怎样完成地址转换？"
+  },
+  {
+    "docKey": "operating-systems",
+    "sourceHash": "8832e2a81f3266db27ec3d6daad208d890eab0b7fc184c26e57623b690b1cb49",
+    "startLine": 53,
+    "endLine": 59,
+    "headingText": "Q07 缺页异常怎样处理，页面置换有哪些常见策略？"
+  },
+  {
+    "docKey": "operating-systems",
+    "sourceHash": "8832e2a81f3266db27ec3d6daad208d890eab0b7fc184c26e57623b690b1cb49",
+    "startLine": 61,
+    "endLine": 67,
+    "headingText": "Q08 用户态和内核态为什么分开，系统调用等于线程切换吗？"
+  },
+  {
+    "docKey": "operating-systems",
+    "sourceHash": "8832e2a81f3266db27ec3d6daad208d890eab0b7fc184c26e57623b690b1cb49",
+    "startLine": 69,
+    "endLine": 75,
+    "headingText": "Q09 select、poll、epoll 有何区别，epoll 就是异步 I/O 吗？"
+  },
+  {
+    "docKey": "operating-systems",
+    "sourceHash": "8832e2a81f3266db27ec3d6daad208d890eab0b7fc184c26e57623b690b1cb49",
+    "startLine": 77,
+    "endLine": 83,
+    "headingText": "Q10 零拷贝究竟减少什么，sendfile 与 mmap 有何区别？"
+  }
+]

@@ -1,0 +1,10 @@
+{
+  "startedAt": "2026-11-30T14:54:41Z",
+  "code": {
+    "commit": "84c66048a5e28966b68c221118781d00d1362ec4",
+    "branch": "feat/10-hybrid",
+    "source": "git rev-parse（只读；不执行 git status，避免与并行任务争用索引锁）"
+  },
+  "indexRevision": "863ba838-226b-45da-82fa-dbaba8f6e88e",
+  "note": "One pass only; never overwrite/re-query real questions."
+}

@@ -1,0 +1,12 @@
+{"id": "q2-034", "category": "paraphrase-zh", "split": "dev", "question": "小方法做完了，大方法最后却失败撤销；哪种小方法能留下成果，哪种也要一起撤掉？", "goldUnits": [{"docKey": "spring-transactions", "startLine": 49, "endLine": 49}], "top1": {"docKey": "engineering-cases", "startLine": 77, "endLine": 79, "headingPath": ["问档 DocAsk 工程案例（2026-11-11 v10 原文交付版）", "案例九：失败的旧问题如何进入下一轮"], "distance": 0.9573925037151123}, "type": "answerableMisses"}
+{"id": "q2-035", "category": "paraphrase-zh", "split": "dev", "question": "把人家递来的篮子换成另一只，和往同一只篮子里添东西，外面的人分别能看到什么？", "goldUnits": [{"docKey": "java-basics-collections", "startLine": 13, "endLine": 13}], "top1": {"docKey": "contribution-map", "startLine": 74, "endLine": 89, "headingPath": ["问档 DocAsk 能力归属（2026-11-11 v10 原文交付版）", "50题检索评测说明了什么"], "distance": 1.1112736318197387}, "type": "answerableMisses"}
+{"id": "q2-051", "hitCount": 3, "type": "unanswerableWithHits"}
+{"id": "q2-052", "hitCount": 3, "type": "unanswerableWithHits"}
+{"id": "q2-053", "hitCount": 3, "type": "unanswerableWithHits"}
+{"id": "q2-054", "hitCount": 3, "type": "unanswerableWithHits"}
+{"id": "q2-055", "hitCount": 3, "type": "unanswerableWithHits"}
+{"id": "q2-056", "hitCount": 3, "type": "unanswerableWithHits"}
+{"id": "q2-057", "hitCount": 3, "type": "unanswerableWithHits"}
+{"id": "q2-058", "hitCount": 3, "type": "unanswerableWithHits"}
+{"id": "q2-059", "hitCount": 3, "type": "unanswerableWithHits"}
+{"id": "q2-060", "hitCount": 3, "type": "unanswerableWithHits"}

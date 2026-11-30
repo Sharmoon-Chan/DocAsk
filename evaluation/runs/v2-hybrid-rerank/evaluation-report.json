@@ -1,0 +1,2878 @@
+{
+  "schemaVersion": 1,
+  "metrics": {
+    "frozen-v1": {
+      "all": {
+        "overall": {
+          "v2-vector": {
+            "n": 50,
+            "Hit@1": 0.68,
+            "Hit@3": 0.84,
+            "MRR@3": 0.756667
+          },
+          "v2-vector-rerank": {
+            "n": 50,
+            "Hit@1": 0.9,
+            "Hit@3": 0.94,
+            "MRR@3": 0.916667
+          },
+          "v2-hybrid": {
+            "n": 50,
+            "Hit@1": 0.82,
+            "Hit@3": 0.94,
+            "MRR@3": 0.866667
+          },
+          "v2-hybrid-rerank": {
+            "n": 50,
+            "Hit@1": 0.92,
+            "Hit@3": 0.96,
+            "MRR@3": 0.936667
+          }
+        },
+        "byCategory": {
+          "body-fact": {
+            "v2-vector": {
+              "n": 15,
+              "Hit@1": 0.666667,
+              "Hit@3": 0.866667,
+              "MRR@3": 0.766667
+            },
+            "v2-vector-rerank": {
+              "n": 15,
+              "Hit@1": 0.933333,
+              "Hit@3": 0.933333,
+              "MRR@3": 0.933333
+            },
+            "v2-hybrid": {
+              "n": 15,
+              "Hit@1": 0.933333,
+              "Hit@3": 0.933333,
+              "MRR@3": 0.933333
+            },
+            "v2-hybrid-rerank": {
+              "n": 15,
+              "Hit@1": 1.0,
+              "Hit@3": 1.0,
+              "MRR@3": 1.0
+            }
+          },
+          "cross-chunk": {
+            "v2-vector": {
+              "n": 5,
+              "Hit@1": 1.0,
+              "Hit@3": 1.0,
+              "MRR@3": 1.0
+            },
+            "v2-vector-rerank": {
+              "n": 5,
+              "Hit@1": 1.0,
+              "Hit@3": 1.0,
+              "MRR@3": 1.0
+            },
+            "v2-hybrid": {
+              "n": 5,
+              "Hit@1": 0.8,
+              "Hit@3": 1.0,
+              "MRR@3": 0.866667
+            },
+            "v2-hybrid-rerank": {
+              "n": 5,
+              "Hit@1": 0.8,
+              "Hit@3": 1.0,
+              "MRR@3": 0.9
+            }
+          },
+          "identifier": {
+            "v2-vector": {
+              "n": 15,
+              "Hit@1": 0.933333,
+              "Hit@3": 0.933333,
+              "MRR@3": 0.933333
+            },
+            "v2-vector-rerank": {
+              "n": 15,
+              "Hit@1": 1.0,
+              "Hit@3": 1.0,
+              "MRR@3": 1.0
+            },
+            "v2-hybrid": {
+              "n": 15,
+              "Hit@1": 1.0,
+              "Hit@3": 1.0,
+              "MRR@3": 1.0
+            },
+            "v2-hybrid-rerank": {
+              "n": 15,
+              "Hit@1": 1.0,
+              "Hit@3": 1.0,
+              "MRR@3": 1.0
+            }
+          },
+          "near-topic": {
+            "v2-vector": {
+              "n": 5,
+              "Hit@1": 0.4,
+              "Hit@3": 0.6,
+              "MRR@3": 0.5
+            },
+            "v2-vector-rerank": {
+              "n": 5,
+              "Hit@1": 1.0,
+              "Hit@3": 1.0,
+              "MRR@3": 1.0
+            },
+            "v2-hybrid": {
+              "n": 5,
+              "Hit@1": 0.8,
+              "Hit@3": 1.0,
+              "MRR@3": 0.866667
+            },
+            "v2-hybrid-rerank": {
+              "n": 5,
+              "Hit@1": 1.0,
+              "Hit@3": 1.0,
+              "MRR@3": 1.0
+            }
+          },
+          "paraphrase-zh": {
+            "v2-vector": {
+              "n": 10,
+              "Hit@1": 0.3,
+              "Hit@3": 0.7,
+              "MRR@3": 0.483333
+            },
+            "v2-vector-rerank": {
+              "n": 10,
+              "Hit@1": 0.6,
+              "Hit@3": 0.8,
+              "MRR@3": 0.683333
+            },
+            "v2-hybrid": {
+              "n": 10,
+              "Hit@1": 0.4,
+              "Hit@3": 0.8,
+              "MRR@3": 0.566667
+            },
+            "v2-hybrid-rerank": {
+              "n": 10,
+              "Hit@1": 0.7,
+              "Hit@3": 0.8,
+              "MRR@3": 0.733333
+            }
+          }
+        }
+      },
+      "dev": {
+        "overall": {
+          "v2-vector": {
+            "n": 30,
+            "Hit@1": 0.666667,
+            "Hit@3": 0.8,
+            "MRR@3": 0.727778
+          },
+          "v2-vector-rerank": {
+            "n": 30,
+            "Hit@1": 0.866667,
+            "Hit@3": 0.933333,
+            "MRR@3": 0.894444
+          },
+          "v2-hybrid": {
+            "n": 30,
+            "Hit@1": 0.833333,
+            "Hit@3": 0.933333,
+            "MRR@3": 0.877778
+          },
+          "v2-hybrid-rerank": {
+            "n": 30,
+            "Hit@1": 0.9,
+            "Hit@3": 0.933333,
+            "MRR@3": 0.911111
+          }
+        },
+        "byCategory": {
+          "body-fact": {
+            "v2-vector": {
+              "n": 9,
+              "Hit@1": 0.777778,
+              "Hit@3": 0.888889,
+              "MRR@3": 0.833333
+            },
+            "v2-vector-rerank": {
+              "n": 9,
+              "Hit@1": 1.0,
+              "Hit@3": 1.0,
+              "MRR@3": 1.0
+            },
+            "v2-hybrid": {
+              "n": 9,
+              "Hit@1": 1.0,
+              "Hit@3": 1.0,
+              "MRR@3": 1.0
+            },
+            "v2-hybrid-rerank": {
+              "n": 9,
+              "Hit@1": 1.0,
+              "Hit@3": 1.0,
+              "MRR@3": 1.0
+            }
+          },
+          "cross-chunk": {
+            "v2-vector": {
+              "n": 3,
+              "Hit@1": 1.0,
+              "Hit@3": 1.0,
+              "MRR@3": 1.0
+            },
+            "v2-vector-rerank": {
+              "n": 3,
+              "Hit@1": 1.0,
+              "Hit@3": 1.0,
+              "MRR@3": 1.0
+            },
+            "v2-hybrid": {
+              "n": 3,
+              "Hit@1": 1.0,
+              "Hit@3": 1.0,
+              "MRR@3": 1.0
+            },
+            "v2-hybrid-rerank": {
+              "n": 3,
+              "Hit@1": 1.0,
+              "Hit@3": 1.0,
+              "MRR@3": 1.0
+            }
+          },
+          "identifier": {
+            "v2-vector": {
+              "n": 9,
+              "Hit@1": 0.888889,
+              "Hit@3": 0.888889,
+              "MRR@3": 0.888889
+            },
+            "v2-vector-rerank": {
+              "n": 9,
+              "Hit@1": 1.0,
+              "Hit@3": 1.0,
+              "MRR@3": 1.0
+            },
+            "v2-hybrid": {
+              "n": 9,
+              "Hit@1": 1.0,
+              "Hit@3": 1.0,
+              "MRR@3": 1.0
+            },
+            "v2-hybrid-rerank": {
+              "n": 9,
+              "Hit@1": 1.0,
+              "Hit@3": 1.0,
+              "MRR@3": 1.0
+            }
+          },
+          "near-topic": {
+            "v2-vector": {
+              "n": 3,
+              "Hit@1": 0.333333,
+              "Hit@3": 0.666667,
+              "MRR@3": 0.5
+            },
+            "v2-vector-rerank": {
+              "n": 3,
+              "Hit@1": 1.0,
+              "Hit@3": 1.0,
+              "MRR@3": 1.0
+            },
+            "v2-hybrid": {
+              "n": 3,
+              "Hit@1": 1.0,
+              "Hit@3": 1.0,
+              "MRR@3": 1.0
+            },
+            "v2-hybrid-rerank": {
+              "n": 3,
+              "Hit@1": 1.0,
+              "Hit@3": 1.0,
+              "MRR@3": 1.0
+            }
+          },
+          "paraphrase-zh": {
+            "v2-vector": {
+              "n": 6,
+              "Hit@1": 0.166667,
+              "Hit@3": 0.5,
+              "MRR@3": 0.305556
+            },
+            "v2-vector-rerank": {
+              "n": 6,
+              "Hit@1": 0.333333,
+              "Hit@3": 0.666667,
+              "MRR@3": 0.472222
+            },
+            "v2-hybrid": {
+              "n": 6,
+              "Hit@1": 0.166667,
+              "Hit@3": 0.666667,
+              "MRR@3": 0.388889
+            },
+            "v2-hybrid-rerank": {
+              "n": 6,
+              "Hit@1": 0.5,
+              "Hit@3": 0.666667,
+              "MRR@3": 0.555556
+            }
+          }
+        }
+      },
+      "test": {
+        "overall": {
+          "v2-vector": {
+            "n": 20,
+            "Hit@1": 0.7,
+            "Hit@3": 0.9,
+            "MRR@3": 0.8
+          },
+          "v2-vector-rerank": {
+            "n": 20,
+            "Hit@1": 0.95,
+            "Hit@3": 0.95,
+            "MRR@3": 0.95
+          },
+          "v2-hybrid": {
+            "n": 20,
+            "Hit@1": 0.8,
+            "Hit@3": 0.95,
+            "MRR@3": 0.85
+          },
+          "v2-hybrid-rerank": {
+            "n": 20,
+            "Hit@1": 0.95,
+            "Hit@3": 1.0,
+            "MRR@3": 0.975
+          }
+        },
+        "byCategory": {
+          "body-fact": {
+            "v2-vector": {
+              "n": 6,
+              "Hit@1": 0.5,
+              "Hit@3": 0.833333,
+              "MRR@3": 0.666667
+            },
+            "v2-vector-rerank": {
+              "n": 6,
+              "Hit@1": 0.833333,
+              "Hit@3": 0.833333,
+              "MRR@3": 0.833333
+            },
+            "v2-hybrid": {
+              "n": 6,
+              "Hit@1": 0.833333,
+              "Hit@3": 0.833333,
+              "MRR@3": 0.833333
+            },
+            "v2-hybrid-rerank": {
+              "n": 6,
+              "Hit@1": 1.0,
+              "Hit@3": 1.0,
+              "MRR@3": 1.0
+            }
+          },
+          "cross-chunk": {
+            "v2-vector": {
+              "n": 2,
+              "Hit@1": 1.0,
+              "Hit@3": 1.0,
+              "MRR@3": 1.0
+            },
+            "v2-vector-rerank": {
+              "n": 2,
+              "Hit@1": 1.0,
+              "Hit@3": 1.0,
+              "MRR@3": 1.0
+            },
+            "v2-hybrid": {
+              "n": 2,
+              "Hit@1": 0.5,
+              "Hit@3": 1.0,
+              "MRR@3": 0.666667
+            },
+            "v2-hybrid-rerank": {
+              "n": 2,
+              "Hit@1": 0.5,
+              "Hit@3": 1.0,
+              "MRR@3": 0.75
+            }
+          },
+          "identifier": {
+            "v2-vector": {
+              "n": 6,
+              "Hit@1": 1.0,
+              "Hit@3": 1.0,
+              "MRR@3": 1.0
+            },
+            "v2-vector-rerank": {
+              "n": 6,
+              "Hit@1": 1.0,
+              "Hit@3": 1.0,
+              "MRR@3": 1.0
+            },
+            "v2-hybrid": {
+              "n": 6,
+              "Hit@1": 1.0,
+              "Hit@3": 1.0,
+              "MRR@3": 1.0
+            },
+            "v2-hybrid-rerank": {
+              "n": 6,
+              "Hit@1": 1.0,
+              "Hit@3": 1.0,
+              "MRR@3": 1.0
+            }
+          },
+          "near-topic": {
+            "v2-vector": {
+              "n": 2,
+              "Hit@1": 0.5,
+              "Hit@3": 0.5,
+              "MRR@3": 0.5
+            },
+            "v2-vector-rerank": {
+              "n": 2,
+              "Hit@1": 1.0,
+              "Hit@3": 1.0,
+              "MRR@3": 1.0
+            },
+            "v2-hybrid": {
+              "n": 2,
+              "Hit@1": 0.5,
+              "Hit@3": 1.0,
+              "MRR@3": 0.666667
+            },
+            "v2-hybrid-rerank": {
+              "n": 2,
+              "Hit@1": 1.0,
+              "Hit@3": 1.0,
+              "MRR@3": 1.0
+            }
+          },
+          "paraphrase-zh": {
+            "v2-vector": {
+              "n": 4,
+              "Hit@1": 0.5,
+              "Hit@3": 1.0,
+              "MRR@3": 0.75
+            },
+            "v2-vector-rerank": {
+              "n": 4,
+              "Hit@1": 1.0,
+              "Hit@3": 1.0,
+              "MRR@3": 1.0
+            },
+            "v2-hybrid": {
+              "n": 4,
+              "Hit@1": 0.75,
+              "Hit@3": 1.0,
+              "MRR@3": 0.833333
+            },
+            "v2-hybrid-rerank": {
+              "n": 4,
+              "Hit@1": 1.0,
+              "Hit@3": 1.0,
+              "MRR@3": 1.0
+            }
+          }
+        }
+      }
+    },
+    "body-window-v2": {
+      "all": {
+        "overall": {
+          "v2-vector": {
+            "n": 50,
+            "Hit@1": 0.68,
+            "Hit@3": 0.84,
+            "MRR@3": 0.756667
+          },
+          "v2-vector-rerank": {
+            "n": 50,
+            "Hit@1": 0.9,
+            "Hit@3": 0.94,
+            "MRR@3": 0.916667
+          },
+          "v2-hybrid": {
+            "n": 50,
+            "Hit@1": 0.82,
+            "Hit@3": 0.94,
+            "MRR@3": 0.866667
+          },
+          "v2-hybrid-rerank": {
+            "n": 50,
+            "Hit@1": 0.92,
+            "Hit@3": 0.96,
+            "MRR@3": 0.936667
+          }
+        },
+        "byCategory": {
+          "body-fact": {
+            "v2-vector": {
+              "n": 15,
+              "Hit@1": 0.666667,
+              "Hit@3": 0.866667,
+              "MRR@3": 0.766667
+            },
+            "v2-vector-rerank": {
+              "n": 15,
+              "Hit@1": 0.933333,
+              "Hit@3": 0.933333,
+              "MRR@3": 0.933333
+            },
+            "v2-hybrid": {
+              "n": 15,
+              "Hit@1": 0.933333,
+              "Hit@3": 0.933333,
+              "MRR@3": 0.933333
+            },
+            "v2-hybrid-rerank": {
+              "n": 15,
+              "Hit@1": 1.0,
+              "Hit@3": 1.0,
+              "MRR@3": 1.0
+            }
+          },
+          "cross-chunk": {
+            "v2-vector": {
+              "n": 5,
+              "Hit@1": 1.0,
+              "Hit@3": 1.0,
+              "MRR@3": 1.0
+            },
+            "v2-vector-rerank": {
+              "n": 5,
+              "Hit@1": 1.0,
+              "Hit@3": 1.0,
+              "MRR@3": 1.0
+            },
+            "v2-hybrid": {
+              "n": 5,
+              "Hit@1": 0.8,
+              "Hit@3": 1.0,
+              "MRR@3": 0.866667
+            },
+            "v2-hybrid-rerank": {
+              "n": 5,
+              "Hit@1": 0.8,
+              "Hit@3": 1.0,
+              "MRR@3": 0.9
+            }
+          },
+          "identifier": {
+            "v2-vector": {
+              "n": 15,
+              "Hit@1": 0.933333,
+              "Hit@3": 0.933333,
+              "MRR@3": 0.933333
+            },
+            "v2-vector-rerank": {
+              "n": 15,
+              "Hit@1": 1.0,
+              "Hit@3": 1.0,
+              "MRR@3": 1.0
+            },
+            "v2-hybrid": {
+              "n": 15,
+              "Hit@1": 1.0,
+              "Hit@3": 1.0,
+              "MRR@3": 1.0
+            },
+            "v2-hybrid-rerank": {
+              "n": 15,
+              "Hit@1": 1.0,
+              "Hit@3": 1.0,
+              "MRR@3": 1.0
+            }
+          },
+          "near-topic": {
+            "v2-vector": {
+              "n": 5,
+              "Hit@1": 0.4,
+              "Hit@3": 0.6,
+              "MRR@3": 0.5
+            },
+            "v2-vector-rerank": {
+              "n": 5,
+              "Hit@1": 1.0,
+              "Hit@3": 1.0,
+              "MRR@3": 1.0
+            },
+            "v2-hybrid": {
+              "n": 5,
+              "Hit@1": 0.8,
+              "Hit@3": 1.0,
+              "MRR@3": 0.866667
+            },
+            "v2-hybrid-rerank": {
+              "n": 5,
+              "Hit@1": 1.0,
+              "Hit@3": 1.0,
+              "MRR@3": 1.0
+            }
+          },
+          "paraphrase-zh": {
+            "v2-vector": {
+              "n": 10,
+              "Hit@1": 0.3,
+              "Hit@3": 0.7,
+              "MRR@3": 0.483333
+            },
+            "v2-vector-rerank": {
+              "n": 10,
+              "Hit@1": 0.6,
+              "Hit@3": 0.8,
+              "MRR@3": 0.683333
+            },
+            "v2-hybrid": {
+              "n": 10,
+              "Hit@1": 0.4,
+              "Hit@3": 0.8,
+              "MRR@3": 0.566667
+            },
+            "v2-hybrid-rerank": {
+              "n": 10,
+              "Hit@1": 0.7,
+              "Hit@3": 0.8,
+              "MRR@3": 0.733333
+            }
+          }
+        }
+      },
+      "dev": {
+        "overall": {
+          "v2-vector": {
+            "n": 30,
+            "Hit@1": 0.666667,
+            "Hit@3": 0.8,
+            "MRR@3": 0.727778
+          },
+          "v2-vector-rerank": {
+            "n": 30,
+            "Hit@1": 0.866667,
+            "Hit@3": 0.933333,
+            "MRR@3": 0.894444
+          },
+          "v2-hybrid": {
+            "n": 30,
+            "Hit@1": 0.833333,
+            "Hit@3": 0.933333,
+            "MRR@3": 0.877778
+          },
+          "v2-hybrid-rerank": {
+            "n": 30,
+            "Hit@1": 0.9,
+            "Hit@3": 0.933333,
+            "MRR@3": 0.911111
+          }
+        },
+        "byCategory": {
+          "body-fact": {
+            "v2-vector": {
+              "n": 9,
+              "Hit@1": 0.777778,
+              "Hit@3": 0.888889,
+              "MRR@3": 0.833333
+            },
+            "v2-vector-rerank": {
+              "n": 9,
+              "Hit@1": 1.0,
+              "Hit@3": 1.0,
+              "MRR@3": 1.0
+            },
+            "v2-hybrid": {
+              "n": 9,
+              "Hit@1": 1.0,
+              "Hit@3": 1.0,
+              "MRR@3": 1.0
+            },
+            "v2-hybrid-rerank": {
+              "n": 9,
+              "Hit@1": 1.0,
+              "Hit@3": 1.0,
+              "MRR@3": 1.0
+            }
+          },
+          "cross-chunk": {
+            "v2-vector": {
+              "n": 3,
+              "Hit@1": 1.0,
+              "Hit@3": 1.0,
+              "MRR@3": 1.0
+            },
+            "v2-vector-rerank": {
+              "n": 3,
+              "Hit@1": 1.0,
+              "Hit@3": 1.0,
+              "MRR@3": 1.0
+            },
+            "v2-hybrid": {
+              "n": 3,
+              "Hit@1": 1.0,
+              "Hit@3": 1.0,
+              "MRR@3": 1.0
+            },
+            "v2-hybrid-rerank": {
+              "n": 3,
+              "Hit@1": 1.0,
+              "Hit@3": 1.0,
+              "MRR@3": 1.0
+            }
+          },
+          "identifier": {
+            "v2-vector": {
+              "n": 9,
+              "Hit@1": 0.888889,
+              "Hit@3": 0.888889,
+              "MRR@3": 0.888889
+            },
+            "v2-vector-rerank": {
+              "n": 9,
+              "Hit@1": 1.0,
+              "Hit@3": 1.0,
+              "MRR@3": 1.0
+            },
+            "v2-hybrid": {
+              "n": 9,
+              "Hit@1": 1.0,
+              "Hit@3": 1.0,
+              "MRR@3": 1.0
+            },
+            "v2-hybrid-rerank": {
+              "n": 9,
+              "Hit@1": 1.0,
+              "Hit@3": 1.0,
+              "MRR@3": 1.0
+            }
+          },
+          "near-topic": {
+            "v2-vector": {
+              "n": 3,
+              "Hit@1": 0.333333,
+              "Hit@3": 0.666667,
+              "MRR@3": 0.5
+            },
+            "v2-vector-rerank": {
+              "n": 3,
+              "Hit@1": 1.0,
+              "Hit@3": 1.0,
+              "MRR@3": 1.0
+            },
+            "v2-hybrid": {
+              "n": 3,
+              "Hit@1": 1.0,
+              "Hit@3": 1.0,
+              "MRR@3": 1.0
+            },
+            "v2-hybrid-rerank": {
+              "n": 3,
+              "Hit@1": 1.0,
+              "Hit@3": 1.0,
+              "MRR@3": 1.0
+            }
+          },
+          "paraphrase-zh": {
+            "v2-vector": {
+              "n": 6,
+              "Hit@1": 0.166667,
+              "Hit@3": 0.5,
+              "MRR@3": 0.305556
+            },
+            "v2-vector-rerank": {
+              "n": 6,
+              "Hit@1": 0.333333,
+              "Hit@3": 0.666667,
+              "MRR@3": 0.472222
+            },
+            "v2-hybrid": {
+              "n": 6,
+              "Hit@1": 0.166667,
+              "Hit@3": 0.666667,
+              "MRR@3": 0.388889
+            },
+            "v2-hybrid-rerank": {
+              "n": 6,
+              "Hit@1": 0.5,
+              "Hit@3": 0.666667,
+              "MRR@3": 0.555556
+            }
+          }
+        }
+      },
+      "test": {
+        "overall": {
+          "v2-vector": {
+            "n": 20,
+            "Hit@1": 0.7,
+            "Hit@3": 0.9,
+            "MRR@3": 0.8
+          },
+          "v2-vector-rerank": {
+            "n": 20,
+            "Hit@1": 0.95,
+            "Hit@3": 0.95,
+            "MRR@3": 0.95
+          },
+          "v2-hybrid": {
+            "n": 20,
+            "Hit@1": 0.8,
+            "Hit@3": 0.95,
+            "MRR@3": 0.85
+          },
+          "v2-hybrid-rerank": {
+            "n": 20,
+            "Hit@1": 0.95,
+            "Hit@3": 1.0,
+            "MRR@3": 0.975
+          }
+        },
+        "byCategory": {
+          "body-fact": {
+            "v2-vector": {
+              "n": 6,
+              "Hit@1": 0.5,
+              "Hit@3": 0.833333,
+              "MRR@3": 0.666667
+            },
+            "v2-vector-rerank": {
+              "n": 6,
+              "Hit@1": 0.833333,
+              "Hit@3": 0.833333,
+              "MRR@3": 0.833333
+            },
+            "v2-hybrid": {
+              "n": 6,
+              "Hit@1": 0.833333,
+              "Hit@3": 0.833333,
+              "MRR@3": 0.833333
+            },
+            "v2-hybrid-rerank": {
+              "n": 6,
+              "Hit@1": 1.0,
+              "Hit@3": 1.0,
+              "MRR@3": 1.0
+            }
+          },
+          "cross-chunk": {
+            "v2-vector": {
+              "n": 2,
+              "Hit@1": 1.0,
+              "Hit@3": 1.0,
+              "MRR@3": 1.0
+            },
+            "v2-vector-rerank": {
+              "n": 2,
+              "Hit@1": 1.0,
+              "Hit@3": 1.0,
+              "MRR@3": 1.0
+            },
+            "v2-hybrid": {
+              "n": 2,
+              "Hit@1": 0.5,
+              "Hit@3": 1.0,
+              "MRR@3": 0.666667
+            },
+            "v2-hybrid-rerank": {
+              "n": 2,
+              "Hit@1": 0.5,
+              "Hit@3": 1.0,
+              "MRR@3": 0.75
+            }
+          },
+          "identifier": {
+            "v2-vector": {
+              "n": 6,
+              "Hit@1": 1.0,
+              "Hit@3": 1.0,
+              "MRR@3": 1.0
+            },
+            "v2-vector-rerank": {
+              "n": 6,
+              "Hit@1": 1.0,
+              "Hit@3": 1.0,
+              "MRR@3": 1.0
+            },
+            "v2-hybrid": {
+              "n": 6,
+              "Hit@1": 1.0,
+              "Hit@3": 1.0,
+              "MRR@3": 1.0
+            },
+            "v2-hybrid-rerank": {
+              "n": 6,
+              "Hit@1": 1.0,
+              "Hit@3": 1.0,
+              "MRR@3": 1.0
+            }
+          },
+          "near-topic": {
+            "v2-vector": {
+              "n": 2,
+              "Hit@1": 0.5,
+              "Hit@3": 0.5,
+              "MRR@3": 0.5
+            },
+            "v2-vector-rerank": {
+              "n": 2,
+              "Hit@1": 1.0,
+              "Hit@3": 1.0,
+              "MRR@3": 1.0
+            },
+            "v2-hybrid": {
+              "n": 2,
+              "Hit@1": 0.5,
+              "Hit@3": 1.0,
+              "MRR@3": 0.666667
+            },
+            "v2-hybrid-rerank": {
+              "n": 2,
+              "Hit@1": 1.0,
+              "Hit@3": 1.0,
+              "MRR@3": 1.0
+            }
+          },
+          "paraphrase-zh": {
+            "v2-vector": {
+              "n": 4,
+              "Hit@1": 0.5,
+              "Hit@3": 1.0,
+              "MRR@3": 0.75
+            },
+            "v2-vector-rerank": {
+              "n": 4,
+              "Hit@1": 1.0,
+              "Hit@3": 1.0,
+              "MRR@3": 1.0
+            },
+            "v2-hybrid": {
+              "n": 4,
+              "Hit@1": 0.75,
+              "Hit@3": 1.0,
+              "MRR@3": 0.833333
+            },
+            "v2-hybrid-rerank": {
+              "n": 4,
+              "Hit@1": 1.0,
+              "Hit@3": 1.0,
+              "MRR@3": 1.0
+            }
+          }
+        }
+      }
+    }
+  },
+  "crossChunk": {
+    "frozen-v1": {
+      "v2-vector": {
+        "covered": 3,
+        "total": 5
+      },
+      "v2-vector-rerank": {
+        "covered": 3,
+        "total": 5
+      },
+      "v2-hybrid": {
+        "covered": 2,
+        "total": 5
+      },
+      "v2-hybrid-rerank": {
+        "covered": 3,
+        "total": 5
+      }
+    },
+    "body-window-v2": {
+      "v2-vector": {
+        "covered": 3,
+        "total": 5
+      },
+      "v2-vector-rerank": {
+        "covered": 3,
+        "total": 5
+      },
+      "v2-hybrid": {
+        "covered": 2,
+        "total": 5
+      },
+      "v2-hybrid-rerank": {
+        "covered": 3,
+        "total": 5
+      }
+    }
+  },
+  "candidateRecall": {
+    "frozen-v1": {
+      "byCategory": {
+        "body-fact": {
+          "questions": 15,
+          "goldUnits": 15,
+          "vectorUnits": 14,
+          "fusionUnits": 15,
+          "vectorAllUnitsQuestions": 14,
+          "fusionAllUnitsQuestions": 15
+        },
+        "cross-chunk": {
+          "questions": 5,
+          "goldUnits": 10,
+          "vectorUnits": 9,
+          "fusionUnits": 10,
+          "vectorAllUnitsQuestions": 4,
+          "fusionAllUnitsQuestions": 5
+        },
+        "identifier": {
+          "questions": 15,
+          "goldUnits": 15,
+          "vectorUnits": 15,
+          "fusionUnits": 15,
+          "vectorAllUnitsQuestions": 15,
+          "fusionAllUnitsQuestions": 15
+        },
+        "near-topic": {
+          "questions": 5,
+          "goldUnits": 5,
+          "vectorUnits": 5,
+          "fusionUnits": 5,
+          "vectorAllUnitsQuestions": 5,
+          "fusionAllUnitsQuestions": 5
+        },
+        "paraphrase-zh": {
+          "questions": 10,
+          "goldUnits": 10,
+          "vectorUnits": 10,
+          "fusionUnits": 10,
+          "vectorAllUnitsQuestions": 10,
+          "fusionAllUnitsQuestions": 10
+        },
+        "all": {
+          "questions": 50,
+          "goldUnits": 55,
+          "vectorUnits": 53,
+          "fusionUnits": 55,
+          "vectorAllUnitsQuestions": 48,
+          "fusionAllUnitsQuestions": 50
+        }
+      },
+      "questions": [
+        {
+          "id": "q2-001",
+          "split": "dev",
+          "category": "identifier",
+          "goldUnits": [
+            {
+              "docKey": "engineering-cases",
+              "startLine": 25,
+              "endLine": 25,
+              "vector": true,
+              "fusion": true
+            }
+          ],
+          "keywordOnlyEntry": false
+        },
+        {
+          "id": "q2-002",
+          "split": "dev",
+          "category": "identifier",
+          "goldUnits": [
+            {
+              "docKey": "engineering-cases",
+              "startLine": 63,
+              "endLine": 63,
+              "vector": true,
+              "fusion": true
+            }
+          ],
+          "keywordOnlyEntry": false
+        },
+        {
+          "id": "q2-003",
+          "split": "dev",
+          "category": "identifier",
+          "goldUnits": [
+            {
+              "docKey": "engineering-cases",
+              "startLine": 99,
+              "endLine": 99,
+              "vector": true,
+              "fusion": true
+            }
+          ],
+          "keywordOnlyEntry": false
+        },
+        {
+          "id": "q2-004",
+          "split": "dev",
+          "category": "identifier",
+          "goldUnits": [
+            {
+              "docKey": "java-concurrency",
+              "startLine": 31,
+              "endLine": 31,
+              "vector": true,
+              "fusion": true
+            }
+          ],
+          "keywordOnlyEntry": false
+        },
+        {
+          "id": "q2-005",
+          "split": "dev",
+          "category": "identifier",
+          "goldUnits": [
+            {
+              "docKey": "spring-transactions",
+              "startLine": 49,
+              "endLine": 49,
+              "vector": true,
+              "fusion": true
+            }
+          ],
+          "keywordOnlyEntry": false
+        },
+        {
+          "id": "q2-006",
+          "split": "dev",
+          "category": "identifier",
+          "goldUnits": [
+            {
+              "docKey": "mysql-transactions-locks",
+              "startLine": 23,
+              "endLine": 23,
+              "vector": true,
+              "fusion": true
+            }
+          ],
+          "keywordOnlyEntry": false
+        },
+        {
+          "id": "q2-007",
+          "split": "dev",
+          "category": "identifier",
+          "goldUnits": [
+            {
+              "docKey": "redis-structures-persistence",
+              "startLine": 63,
+              "endLine": 65,
+              "vector": true,
+              "fusion": true
+            }
+          ],
+          "keywordOnlyEntry": false
+        },
+        {
+          "id": "q2-008",
+          "split": "dev",
+          "category": "identifier",
+          "goldUnits": [
+            {
+              "docKey": "redis-structures-persistence",
+              "startLine": 39,
+              "endLine": 39,
+              "vector": true,
+              "fusion": true
+            }
+          ],
+          "keywordOnlyEntry": false
+        },
+        {
+          "id": "q2-009",
+          "split": "dev",
+          "category": "identifier",
+          "goldUnits": [
+            {
+              "docKey": "operating-systems",
+              "startLine": 73,
+              "endLine": 73,
+              "vector": true,
+              "fusion": true
+            }
+          ],
+          "keywordOnlyEntry": false
+        },
+        {
+          "id": "q2-010",
+          "split": "test",
+          "category": "identifier",
+          "goldUnits": [
+            {
+              "docKey": "computer-networks",
+              "startLine": 65,
+              "endLine": 65,
+              "vector": true,
+              "fusion": true
+            }
+          ],
+          "keywordOnlyEntry": false
+        },
+        {
+          "id": "q2-011",
+          "split": "test",
+          "category": "identifier",
+          "goldUnits": [
+            {
+              "docKey": "computer-networks",
+              "startLine": 25,
+              "endLine": 25,
+              "vector": true,
+              "fusion": true
+            }
+          ],
+          "keywordOnlyEntry": false
+        },
+        {
+          "id": "q2-012",
+          "split": "test",
+          "category": "identifier",
+          "goldUnits": [
+            {
+              "docKey": "java-basics-collections",
+              "startLine": 49,
+              "endLine": 49,
+              "vector": true,
+              "fusion": true
+            }
+          ],
+          "keywordOnlyEntry": false
+        },
+        {
+          "id": "q2-013",
+          "split": "test",
+          "category": "identifier",
+          "goldUnits": [
+            {
+              "docKey": "spring-transactions",
+              "startLine": 43,
+              "endLine": 43,
+              "vector": true,
+              "fusion": true
+            }
+          ],
+          "keywordOnlyEntry": false
+        },
+        {
+          "id": "q2-014",
+          "split": "test",
+          "category": "identifier",
+          "goldUnits": [
+            {
+              "docKey": "jvm",
+              "startLine": 61,
+              "endLine": 61,
+              "vector": true,
+              "fusion": true
+            }
+          ],
+          "keywordOnlyEntry": false
+        },
+        {
+          "id": "q2-015",
+          "split": "test",
+          "category": "identifier",
+          "goldUnits": [
+            {
+              "docKey": "redis-structures-persistence",
+              "startLine": 15,
+              "endLine": 15,
+              "vector": true,
+              "fusion": true
+            }
+          ],
+          "keywordOnlyEntry": false
+        },
+        {
+          "id": "q2-016",
+          "split": "dev",
+          "category": "body-fact",
+          "goldUnits": [
+            {
+              "docKey": "java-basics-collections",
+              "startLine": 13,
+              "endLine": 13,
+              "vector": true,
+              "fusion": true
+            }
+          ],
+          "keywordOnlyEntry": false
+        },
+        {
+          "id": "q2-017",
+          "split": "dev",
+          "category": "body-fact",
+          "goldUnits": [
+            {
+              "docKey": "java-basics-collections",
+              "startLine": 37,
+              "endLine": 37,
+              "vector": true,
+              "fusion": true
+            }
+          ],
+          "keywordOnlyEntry": false
+        },
+        {
+          "id": "q2-018",
+          "split": "dev",
+          "category": "body-fact",
+          "goldUnits": [
+            {
+              "docKey": "jvm",
+              "startLine": 49,
+              "endLine": 49,
+              "vector": true,
+              "fusion": true
+            }
+          ],
+          "keywordOnlyEntry": false
+        },
+        {
+          "id": "q2-019",
+          "split": "dev",
+          "category": "body-fact",
+          "goldUnits": [
+            {
+              "docKey": "spring-transactions",
+              "startLine": 13,
+              "endLine": 13,
+              "vector": true,
+              "fusion": true
+            }
+          ],
+          "keywordOnlyEntry": false
+        },
+        {
+          "id": "q2-020",
+          "split": "dev",
+          "category": "body-fact",
+          "goldUnits": [
+            {
+              "docKey": "mysql-indexes-sql",
+              "startLine": 9,
+              "endLine": 9,
+              "vector": true,
+              "fusion": true
+            }
+          ],
+          "keywordOnlyEntry": false
+        },
+        {
+          "id": "q2-021",
+          "split": "dev",
+          "category": "body-fact",
+          "goldUnits": [
+            {
+              "docKey": "mysql-indexes-sql",
+              "startLine": 71,
+              "endLine": 71,
+              "vector": true,
+              "fusion": true
+            }
+          ],
+          "keywordOnlyEntry": false
+        },
+        {
+          "id": "q2-022",
+          "split": "dev",
+          "category": "body-fact",
+          "goldUnits": [
+            {
+              "docKey": "mysql-transactions-locks",
+              "startLine": 31,
+              "endLine": 31,
+              "vector": true,
+              "fusion": true
+            }
+          ],
+          "keywordOnlyEntry": false
+        },
+        {
+          "id": "q2-023",
+          "split": "dev",
+          "category": "body-fact",
+          "goldUnits": [
+            {
+              "docKey": "redis-cache-concurrency",
+              "startLine": 65,
+              "endLine": 65,
+              "vector": true,
+              "fusion": true
+            }
+          ],
+          "keywordOnlyEntry": false
+        },
+        {
+          "id": "q2-024",
+          "split": "dev",
+          "category": "body-fact",
+          "goldUnits": [
+            {
+              "docKey": "operating-systems",
+              "startLine": 25,
+              "endLine": 25,
+              "vector": true,
+              "fusion": true
+            }
+          ],
+          "keywordOnlyEntry": false
+        },
+        {
+          "id": "q2-025",
+          "split": "test",
+          "category": "body-fact",
+          "goldUnits": [
+            {
+              "docKey": "java-basics-collections",
+              "startLine": 19,
+              "endLine": 19,
+              "vector": true,
+              "fusion": true
+            }
+          ],
+          "keywordOnlyEntry": false
+        },
+        {
+          "id": "q2-026",
+          "split": "test",
+          "category": "body-fact",
+          "goldUnits": [
+            {
+              "docKey": "redis-structures-persistence",
+              "startLine": 49,
+              "endLine": 49,
+              "vector": true,
+              "fusion": true
+            }
+          ],
+          "keywordOnlyEntry": false
+        },
+        {
+          "id": "q2-027",
+          "split": "test",
+          "category": "body-fact",
+          "goldUnits": [
+            {
+              "docKey": "redis-structures-persistence",
+              "startLine": 55,
+              "endLine": 57,
+              "vector": true,
+              "fusion": true
+            }
+          ],
+          "keywordOnlyEntry": false
+        },
+        {
+          "id": "q2-028",
+          "split": "test",
+          "category": "body-fact",
+          "goldUnits": [
+            {
+              "docKey": "computer-networks",
+              "startLine": 9,
+              "endLine": 9,
+              "vector": false,
+              "fusion": true
+            }
+          ],
+          "keywordOnlyEntry": true
+        },
+        {
+          "id": "q2-029",
+          "split": "test",
+          "category": "body-fact",
+          "goldUnits": [
+            {
+              "docKey": "operating-systems",
+              "startLine": 65,
+              "endLine": 65,
+              "vector": true,
+              "fusion": true
+            }
+          ],
+          "keywordOnlyEntry": false
+        },
+        {
+          "id": "q2-030",
+          "split": "test",
+          "category": "body-fact",
+          "goldUnits": [
+            {
+              "docKey": "contribution-map",
+              "startLine": 31,
+              "endLine": 31,
+              "vector": true,
+              "fusion": true
+            }
+          ],
+          "keywordOnlyEntry": false
+        },
+        {
+          "id": "q2-031",
+          "split": "dev",
+          "category": "paraphrase-zh",
+          "goldUnits": [
+            {
+              "docKey": "engineering-cases",
+              "startLine": 25,
+              "endLine": 25,
+              "vector": true,
+              "fusion": true
+            }
+          ],
+          "keywordOnlyEntry": false
+        },
+        {
+          "id": "q2-032",
+          "split": "dev",
+          "category": "paraphrase-zh",
+          "goldUnits": [
+            {
+              "docKey": "engineering-cases",
+              "startLine": 63,
+              "endLine": 63,
+              "vector": true,
+              "fusion": true
+            }
+          ],
+          "keywordOnlyEntry": false
+        },
+        {
+          "id": "q2-033",
+          "split": "dev",
+          "category": "paraphrase-zh",
+          "goldUnits": [
+            {
+              "docKey": "java-concurrency",
+              "startLine": 31,
+              "endLine": 31,
+              "vector": true,
+              "fusion": true
+            }
+          ],
+          "keywordOnlyEntry": false
+        },
+        {
+          "id": "q2-034",
+          "split": "dev",
+          "category": "paraphrase-zh",
+          "goldUnits": [
+            {
+              "docKey": "spring-transactions",
+              "startLine": 49,
+              "endLine": 49,
+              "vector": true,
+              "fusion": true
+            }
+          ],
+          "keywordOnlyEntry": false
+        },
+        {
+          "id": "q2-035",
+          "split": "dev",
+          "category": "paraphrase-zh",
+          "goldUnits": [
+            {
+              "docKey": "java-basics-collections",
+              "startLine": 13,
+              "endLine": 13,
+              "vector": true,
+              "fusion": true
+            }
+          ],
+          "keywordOnlyEntry": false
+        },
+        {
+          "id": "q2-036",
+          "split": "dev",
+          "category": "paraphrase-zh",
+          "goldUnits": [
+            {
+              "docKey": "java-basics-collections",
+              "startLine": 37,
+              "endLine": 37,
+              "vector": true,
+              "fusion": true
+            }
+          ],
+          "keywordOnlyEntry": false
+        },
+        {
+          "id": "q2-037",
+          "split": "test",
+          "category": "paraphrase-zh",
+          "goldUnits": [
+            {
+              "docKey": "computer-networks",
+              "startLine": 65,
+              "endLine": 65,
+              "vector": true,
+              "fusion": true
+            }
+          ],
+          "keywordOnlyEntry": false
+        },
+        {
+          "id": "q2-038",
+          "split": "test",
+          "category": "paraphrase-zh",
+          "goldUnits": [
+            {
+              "docKey": "spring-transactions",
+              "startLine": 43,
+              "endLine": 43,
+              "vector": true,
+              "fusion": true
+            }
+          ],
+          "keywordOnlyEntry": false
+        },
+        {
+          "id": "q2-039",
+          "split": "test",
+          "category": "paraphrase-zh",
+          "goldUnits": [
+            {
+              "docKey": "redis-structures-persistence",
+              "startLine": 55,
+              "endLine": 57,
+              "vector": true,
+              "fusion": true
+            }
+          ],
+          "keywordOnlyEntry": false
+        },
+        {
+          "id": "q2-040",
+          "split": "test",
+          "category": "paraphrase-zh",
+          "goldUnits": [
+            {
+              "docKey": "operating-systems",
+              "startLine": 65,
+              "endLine": 65,
+              "vector": true,
+              "fusion": true
+            }
+          ],
+          "keywordOnlyEntry": false
+        },
+        {
+          "id": "q2-041",
+          "split": "dev",
+          "category": "cross-chunk",
+          "goldUnits": [
+            {
+              "docKey": "engineering-cases",
+              "startLine": 7,
+              "endLine": 9,
+              "vector": true,
+              "fusion": true
+            },
+            {
+              "docKey": "computer-networks",
+              "startLine": 55,
+              "endLine": 57,
+              "vector": false,
+              "fusion": true
+            }
+          ],
+          "keywordOnlyEntry": true
+        },
+        {
+          "id": "q2-042",
+          "split": "dev",
+          "category": "cross-chunk",
+          "goldUnits": [
+            {
+              "docKey": "java-concurrency",
+              "startLine": 7,
+              "endLine": 7,
+              "vector": true,
+              "fusion": true
+            },
+            {
+              "docKey": "jvm",
+              "startLine": 7,
+              "endLine": 7,
+              "vector": true,
+              "fusion": true
+            }
+          ],
+          "keywordOnlyEntry": false
+        },
+        {
+          "id": "q2-043",
+          "split": "dev",
+          "category": "cross-chunk",
+          "goldUnits": [
+            {
+              "docKey": "mysql-transactions-locks",
+              "startLine": 79,
+              "endLine": 79,
+              "vector": true,
+              "fusion": true
+            },
+            {
+              "docKey": "redis-structures-persistence",
+              "startLine": 73,
+              "endLine": 73,
+              "vector": true,
+              "fusion": true
+            }
+          ],
+          "keywordOnlyEntry": false
+        },
+        {
+          "id": "q2-044",
+          "split": "test",
+          "category": "cross-chunk",
+          "goldUnits": [
+            {
+              "docKey": "computer-networks",
+              "startLine": 47,
+              "endLine": 49,
+              "vector": true,
+              "fusion": true
+            },
+            {
+              "docKey": "redis-cache-concurrency",
+              "startLine": 55,
+              "endLine": 55,
+              "vector": true,
+              "fusion": true
+            }
+          ],
+          "keywordOnlyEntry": false
+        },
+        {
+          "id": "q2-045",
+          "split": "test",
+          "category": "cross-chunk",
+          "goldUnits": [
+            {
+              "docKey": "product-guide",
+              "startLine": 17,
+              "endLine": 17,
+              "vector": true,
+              "fusion": true
+            },
+            {
+              "docKey": "engineering-cases",
+              "startLine": 101,
+              "endLine": 101,
+              "vector": true,
+              "fusion": true
+            }
+          ],
+          "keywordOnlyEntry": false
+        },
+        {
+          "id": "q2-046",
+          "split": "dev",
+          "category": "near-topic",
+          "goldUnits": [
+            {
+              "docKey": "redis-cache-concurrency",
+              "startLine": 23,
+              "endLine": 25,
+              "vector": true,
+              "fusion": true
+            }
+          ],
+          "keywordOnlyEntry": false
+        },
+        {
+          "id": "q2-047",
+          "split": "dev",
+          "category": "near-topic",
+          "goldUnits": [
+            {
+              "docKey": "mysql-transactions-locks",
+              "startLine": 25,
+              "endLine": 25,
+              "vector": true,
+              "fusion": true
+            }
+          ],
+          "keywordOnlyEntry": false
+        },
+        {
+          "id": "q2-048",
+          "split": "dev",
+          "category": "near-topic",
+          "goldUnits": [
+            {
+              "docKey": "redis-structures-persistence",
+              "startLine": 79,
+              "endLine": 81,
+              "vector": true,
+              "fusion": true
+            }
+          ],
+          "keywordOnlyEntry": false
+        },
+        {
+          "id": "q2-049",
+          "split": "test",
+          "category": "near-topic",
+          "goldUnits": [
+            {
+              "docKey": "computer-networks",
+              "startLine": 71,
+              "endLine": 73,
+              "vector": true,
+              "fusion": true
+            }
+          ],
+          "keywordOnlyEntry": false
+        },
+        {
+          "id": "q2-050",
+          "split": "test",
+          "category": "near-topic",
+          "goldUnits": [
+            {
+              "docKey": "spring-transactions",
+              "startLine": 55,
+              "endLine": 55,
+              "vector": true,
+              "fusion": true
+            }
+          ],
+          "keywordOnlyEntry": false
+        }
+      ],
+      "keywordOnlyQuestions": [
+        "q2-028",
+        "q2-041"
+      ]
+    },
+    "body-window-v2": {
+      "byCategory": {
+        "body-fact": {
+          "questions": 15,
+          "goldUnits": 15,
+          "vectorUnits": 14,
+          "fusionUnits": 15,
+          "vectorAllUnitsQuestions": 14,
+          "fusionAllUnitsQuestions": 15
+        },
+        "cross-chunk": {
+          "questions": 5,
+          "goldUnits": 10,
+          "vectorUnits": 9,
+          "fusionUnits": 10,
+          "vectorAllUnitsQuestions": 4,
+          "fusionAllUnitsQuestions": 5
+        },
+        "identifier": {
+          "questions": 15,
+          "goldUnits": 15,
+          "vectorUnits": 15,
+          "fusionUnits": 15,
+          "vectorAllUnitsQuestions": 15,
+          "fusionAllUnitsQuestions": 15
+        },
+        "near-topic": {
+          "questions": 5,
+          "goldUnits": 5,
+          "vectorUnits": 5,
+          "fusionUnits": 5,
+          "vectorAllUnitsQuestions": 5,
+          "fusionAllUnitsQuestions": 5
+        },
+        "paraphrase-zh": {
+          "questions": 10,
+          "goldUnits": 10,
+          "vectorUnits": 10,
+          "fusionUnits": 10,
+          "vectorAllUnitsQuestions": 10,
+          "fusionAllUnitsQuestions": 10
+        },
+        "all": {
+          "questions": 50,
+          "goldUnits": 55,
+          "vectorUnits": 53,
+          "fusionUnits": 55,
+          "vectorAllUnitsQuestions": 48,
+          "fusionAllUnitsQuestions": 50
+        }
+      },
+      "questions": [
+        {
+          "id": "q2-001",
+          "split": "dev",
+          "category": "identifier",
+          "goldUnits": [
+            {
+              "docKey": "engineering-cases",
+              "startLine": 25,
+              "endLine": 25,
+              "vector": true,
+              "fusion": true
+            }
+          ],
+          "keywordOnlyEntry": false
+        },
+        {
+          "id": "q2-002",
+          "split": "dev",
+          "category": "identifier",
+          "goldUnits": [
+            {
+              "docKey": "engineering-cases",
+              "startLine": 63,
+              "endLine": 63,
+              "vector": true,
+              "fusion": true
+            }
+          ],
+          "keywordOnlyEntry": false
+        },
+        {
+          "id": "q2-003",
+          "split": "dev",
+          "category": "identifier",
+          "goldUnits": [
+            {
+              "docKey": "engineering-cases",
+              "startLine": 99,
+              "endLine": 99,
+              "vector": true,
+              "fusion": true
+            }
+          ],
+          "keywordOnlyEntry": false
+        },
+        {
+          "id": "q2-004",
+          "split": "dev",
+          "category": "identifier",
+          "goldUnits": [
+            {
+              "docKey": "java-concurrency",
+              "startLine": 31,
+              "endLine": 31,
+              "vector": true,
+              "fusion": true
+            }
+          ],
+          "keywordOnlyEntry": false
+        },
+        {
+          "id": "q2-005",
+          "split": "dev",
+          "category": "identifier",
+          "goldUnits": [
+            {
+              "docKey": "spring-transactions",
+              "startLine": 49,
+              "endLine": 49,
+              "vector": true,
+              "fusion": true
+            }
+          ],
+          "keywordOnlyEntry": false
+        },
+        {
+          "id": "q2-006",
+          "split": "dev",
+          "category": "identifier",
+          "goldUnits": [
+            {
+              "docKey": "mysql-transactions-locks",
+              "startLine": 23,
+              "endLine": 23,
+              "vector": true,
+              "fusion": true
+            }
+          ],
+          "keywordOnlyEntry": false
+        },
+        {
+          "id": "q2-007",
+          "split": "dev",
+          "category": "identifier",
+          "goldUnits": [
+            {
+              "docKey": "redis-structures-persistence",
+              "startLine": 63,
+              "endLine": 65,
+              "vector": true,
+              "fusion": true
+            }
+          ],
+          "keywordOnlyEntry": false
+        },
+        {
+          "id": "q2-008",
+          "split": "dev",
+          "category": "identifier",
+          "goldUnits": [
+            {
+              "docKey": "redis-structures-persistence",
+              "startLine": 39,
+              "endLine": 39,
+              "vector": true,
+              "fusion": true
+            }
+          ],
+          "keywordOnlyEntry": false
+        },
+        {
+          "id": "q2-009",
+          "split": "dev",
+          "category": "identifier",
+          "goldUnits": [
+            {
+              "docKey": "operating-systems",
+              "startLine": 73,
+              "endLine": 73,
+              "vector": true,
+              "fusion": true
+            }
+          ],
+          "keywordOnlyEntry": false
+        },
+        {
+          "id": "q2-010",
+          "split": "test",
+          "category": "identifier",
+          "goldUnits": [
+            {
+              "docKey": "computer-networks",
+              "startLine": 65,
+              "endLine": 65,
+              "vector": true,
+              "fusion": true
+            }
+          ],
+          "keywordOnlyEntry": false
+        },
+        {
+          "id": "q2-011",
+          "split": "test",
+          "category": "identifier",
+          "goldUnits": [
+            {
+              "docKey": "computer-networks",
+              "startLine": 25,
+              "endLine": 25,
+              "vector": true,
+              "fusion": true
+            }
+          ],
+          "keywordOnlyEntry": false
+        },
+        {
+          "id": "q2-012",
+          "split": "test",
+          "category": "identifier",
+          "goldUnits": [
+            {
+              "docKey": "java-basics-collections",
+              "startLine": 49,
+              "endLine": 49,
+              "vector": true,
+              "fusion": true
+            }
+          ],
+          "keywordOnlyEntry": false
+        },
+        {
+          "id": "q2-013",
+          "split": "test",
+          "category": "identifier",
+          "goldUnits": [
+            {
+              "docKey": "spring-transactions",
+              "startLine": 43,
+              "endLine": 43,
+              "vector": true,
+              "fusion": true
+            }
+          ],
+          "keywordOnlyEntry": false
+        },
+        {
+          "id": "q2-014",
+          "split": "test",
+          "category": "identifier",
+          "goldUnits": [
+            {
+              "docKey": "jvm",
+              "startLine": 61,
+              "endLine": 61,
+              "vector": true,
+              "fusion": true
+            }
+          ],
+          "keywordOnlyEntry": false
+        },
+        {
+          "id": "q2-015",
+          "split": "test",
+          "category": "identifier",
+          "goldUnits": [
+            {
+              "docKey": "redis-structures-persistence",
+              "startLine": 15,
+              "endLine": 15,
+              "vector": true,
+              "fusion": true
+            }
+          ],
+          "keywordOnlyEntry": false
+        },
+        {
+          "id": "q2-016",
+          "split": "dev",
+          "category": "body-fact",
+          "goldUnits": [
+            {
+              "docKey": "java-basics-collections",
+              "startLine": 13,
+              "endLine": 13,
+              "vector": true,
+              "fusion": true
+            }
+          ],
+          "keywordOnlyEntry": false
+        },
+        {
+          "id": "q2-017",
+          "split": "dev",
+          "category": "body-fact",
+          "goldUnits": [
+            {
+              "docKey": "java-basics-collections",
+              "startLine": 37,
+              "endLine": 37,
+              "vector": true,
+              "fusion": true
+            }
+          ],
+          "keywordOnlyEntry": false
+        },
+        {
+          "id": "q2-018",
+          "split": "dev",
+          "category": "body-fact",
+          "goldUnits": [
+            {
+              "docKey": "jvm",
+              "startLine": 49,
+              "endLine": 49,
+              "vector": true,
+              "fusion": true
+            }
+          ],
+          "keywordOnlyEntry": false
+        },
+        {
+          "id": "q2-019",
+          "split": "dev",
+          "category": "body-fact",
+          "goldUnits": [
+            {
+              "docKey": "spring-transactions",
+              "startLine": 13,
+              "endLine": 13,
+              "vector": true,
+              "fusion": true
+            }
+          ],
+          "keywordOnlyEntry": false
+        },
+        {
+          "id": "q2-020",
+          "split": "dev",
+          "category": "body-fact",
+          "goldUnits": [
+            {
+              "docKey": "mysql-indexes-sql",
+              "startLine": 9,
+              "endLine": 9,
+              "vector": true,
+              "fusion": true
+            }
+          ],
+          "keywordOnlyEntry": false
+        },
+        {
+          "id": "q2-021",
+          "split": "dev",
+          "category": "body-fact",
+          "goldUnits": [
+            {
+              "docKey": "mysql-indexes-sql",
+              "startLine": 71,
+              "endLine": 71,
+              "vector": true,
+              "fusion": true
+            }
+          ],
+          "keywordOnlyEntry": false
+        },
+        {
+          "id": "q2-022",
+          "split": "dev",
+          "category": "body-fact",
+          "goldUnits": [
+            {
+              "docKey": "mysql-transactions-locks",
+              "startLine": 31,
+              "endLine": 31,
+              "vector": true,
+              "fusion": true
+            }
+          ],
+          "keywordOnlyEntry": false
+        },
+        {
+          "id": "q2-023",
+          "split": "dev",
+          "category": "body-fact",
+          "goldUnits": [
+            {
+              "docKey": "redis-cache-concurrency",
+              "startLine": 65,
+              "endLine": 65,
+              "vector": true,
+              "fusion": true
+            }
+          ],
+          "keywordOnlyEntry": false
+        },
+        {
+          "id": "q2-024",
+          "split": "dev",
+          "category": "body-fact",
+          "goldUnits": [
+            {
+              "docKey": "operating-systems",
+              "startLine": 25,
+              "endLine": 25,
+              "vector": true,
+              "fusion": true
+            }
+          ],
+          "keywordOnlyEntry": false
+        },
+        {
+          "id": "q2-025",
+          "split": "test",
+          "category": "body-fact",
+          "goldUnits": [
+            {
+              "docKey": "java-basics-collections",
+              "startLine": 19,
+              "endLine": 19,
+              "vector": true,
+              "fusion": true
+            }
+          ],
+          "keywordOnlyEntry": false
+        },
+        {
+          "id": "q2-026",
+          "split": "test",
+          "category": "body-fact",
+          "goldUnits": [
+            {
+              "docKey": "redis-structures-persistence",
+              "startLine": 49,
+              "endLine": 49,
+              "vector": true,
+              "fusion": true
+            }
+          ],
+          "keywordOnlyEntry": false
+        },
+        {
+          "id": "q2-027",
+          "split": "test",
+          "category": "body-fact",
+          "goldUnits": [
+            {
+              "docKey": "redis-structures-persistence",
+              "startLine": 55,
+              "endLine": 57,
+              "vector": true,
+              "fusion": true
+            }
+          ],
+          "keywordOnlyEntry": false
+        },
+        {
+          "id": "q2-028",
+          "split": "test",
+          "category": "body-fact",
+          "goldUnits": [
+            {
+              "docKey": "computer-networks",
+              "startLine": 9,
+              "endLine": 9,
+              "vector": false,
+              "fusion": true
+            }
+          ],
+          "keywordOnlyEntry": true
+        },
+        {
+          "id": "q2-029",
+          "split": "test",
+          "category": "body-fact",
+          "goldUnits": [
+            {
+              "docKey": "operating-systems",
+              "startLine": 65,
+              "endLine": 65,
+              "vector": true,
+              "fusion": true
+            }
+          ],
+          "keywordOnlyEntry": false
+        },
+        {
+          "id": "q2-030",
+          "split": "test",
+          "category": "body-fact",
+          "goldUnits": [
+            {
+              "docKey": "contribution-map",
+              "startLine": 31,
+              "endLine": 31,
+              "vector": true,
+              "fusion": true
+            }
+          ],
+          "keywordOnlyEntry": false
+        },
+        {
+          "id": "q2-031",
+          "split": "dev",
+          "category": "paraphrase-zh",
+          "goldUnits": [
+            {
+              "docKey": "engineering-cases",
+              "startLine": 25,
+              "endLine": 25,
+              "vector": true,
+              "fusion": true
+            }
+          ],
+          "keywordOnlyEntry": false
+        },
+        {
+          "id": "q2-032",
+          "split": "dev",
+          "category": "paraphrase-zh",
+          "goldUnits": [
+            {
+              "docKey": "engineering-cases",
+              "startLine": 63,
+              "endLine": 63,
+              "vector": true,
+              "fusion": true
+            }
+          ],
+          "keywordOnlyEntry": false
+        },
+        {
+          "id": "q2-033",
+          "split": "dev",
+          "category": "paraphrase-zh",
+          "goldUnits": [
+            {
+              "docKey": "java-concurrency",
+              "startLine": 31,
+              "endLine": 31,
+              "vector": true,
+              "fusion": true
+            }
+          ],
+          "keywordOnlyEntry": false
+        },
+        {
+          "id": "q2-034",
+          "split": "dev",
+          "category": "paraphrase-zh",
+          "goldUnits": [
+            {
+              "docKey": "spring-transactions",
+              "startLine": 49,
+              "endLine": 49,
+              "vector": true,
+              "fusion": true
+            }
+          ],
+          "keywordOnlyEntry": false
+        },
+        {
+          "id": "q2-035",
+          "split": "dev",
+          "category": "paraphrase-zh",
+          "goldUnits": [
+            {
+              "docKey": "java-basics-collections",
+              "startLine": 13,
+              "endLine": 13,
+              "vector": true,
+              "fusion": true
+            }
+          ],
+          "keywordOnlyEntry": false
+        },
+        {
+          "id": "q2-036",
+          "split": "dev",
+          "category": "paraphrase-zh",
+          "goldUnits": [
+            {
+              "docKey": "java-basics-collections",
+              "startLine": 37,
+              "endLine": 37,
+              "vector": true,
+              "fusion": true
+            }
+          ],
+          "keywordOnlyEntry": false
+        },
+        {
+          "id": "q2-037",
+          "split": "test",
+          "category": "paraphrase-zh",
+          "goldUnits": [
+            {
+              "docKey": "computer-networks",
+              "startLine": 65,
+              "endLine": 65,
+              "vector": true,
+              "fusion": true
+            }
+          ],
+          "keywordOnlyEntry": false
+        },
+        {
+          "id": "q2-038",
+          "split": "test",
+          "category": "paraphrase-zh",
+          "goldUnits": [
+            {
+              "docKey": "spring-transactions",
+              "startLine": 43,
+              "endLine": 43,
+              "vector": true,
+              "fusion": true
+            }
+          ],
+          "keywordOnlyEntry": false
+        },
+        {
+          "id": "q2-039",
+          "split": "test",
+          "category": "paraphrase-zh",
+          "goldUnits": [
+            {
+              "docKey": "redis-structures-persistence",
+              "startLine": 55,
+              "endLine": 57,
+              "vector": true,
+              "fusion": true
+            }
+          ],
+          "keywordOnlyEntry": false
+        },
+        {
+          "id": "q2-040",
+          "split": "test",
+          "category": "paraphrase-zh",
+          "goldUnits": [
+            {
+              "docKey": "operating-systems",
+              "startLine": 65,
+              "endLine": 65,
+              "vector": true,
+              "fusion": true
+            }
+          ],
+          "keywordOnlyEntry": false
+        },
+        {
+          "id": "q2-041",
+          "split": "dev",
+          "category": "cross-chunk",
+          "goldUnits": [
+            {
+              "docKey": "engineering-cases",
+              "startLine": 7,
+              "endLine": 9,
+              "vector": true,
+              "fusion": true
+            },
+            {
+              "docKey": "computer-networks",
+              "startLine": 55,
+              "endLine": 57,
+              "vector": false,
+              "fusion": true
+            }
+          ],
+          "keywordOnlyEntry": true
+        },
+        {
+          "id": "q2-042",
+          "split": "dev",
+          "category": "cross-chunk",
+          "goldUnits": [
+            {
+              "docKey": "java-concurrency",
+              "startLine": 7,
+              "endLine": 7,
+              "vector": true,
+              "fusion": true
+            },
+            {
+              "docKey": "jvm",
+              "startLine": 7,
+              "endLine": 7,
+              "vector": true,
+              "fusion": true
+            }
+          ],
+          "keywordOnlyEntry": false
+        },
+        {
+          "id": "q2-043",
+          "split": "dev",
+          "category": "cross-chunk",
+          "goldUnits": [
+            {
+              "docKey": "mysql-transactions-locks",
+              "startLine": 79,
+              "endLine": 79,
+              "vector": true,
+              "fusion": true
+            },
+            {
+              "docKey": "redis-structures-persistence",
+              "startLine": 73,
+              "endLine": 73,
+              "vector": true,
+              "fusion": true
+            }
+          ],
+          "keywordOnlyEntry": false
+        },
+        {
+          "id": "q2-044",
+          "split": "test",
+          "category": "cross-chunk",
+          "goldUnits": [
+            {
+              "docKey": "computer-networks",
+              "startLine": 47,
+              "endLine": 49,
+              "vector": true,
+              "fusion": true
+            },
+            {
+              "docKey": "redis-cache-concurrency",
+              "startLine": 55,
+              "endLine": 55,
+              "vector": true,
+              "fusion": true
+            }
+          ],
+          "keywordOnlyEntry": false
+        },
+        {
+          "id": "q2-045",
+          "split": "test",
+          "category": "cross-chunk",
+          "goldUnits": [
+            {
+              "docKey": "product-guide",
+              "startLine": 17,
+              "endLine": 17,
+              "vector": true,
+              "fusion": true
+            },
+            {
+              "docKey": "engineering-cases",
+              "startLine": 101,
+              "endLine": 101,
+              "vector": true,
+              "fusion": true
+            }
+          ],
+          "keywordOnlyEntry": false
+        },
+        {
+          "id": "q2-046",
+          "split": "dev",
+          "category": "near-topic",
+          "goldUnits": [
+            {
+              "docKey": "redis-cache-concurrency",
+              "startLine": 23,
+              "endLine": 25,
+              "vector": true,
+              "fusion": true
+            }
+          ],
+          "keywordOnlyEntry": false
+        },
+        {
+          "id": "q2-047",
+          "split": "dev",
+          "category": "near-topic",
+          "goldUnits": [
+            {
+              "docKey": "mysql-transactions-locks",
+              "startLine": 25,
+              "endLine": 25,
+              "vector": true,
+              "fusion": true
+            }
+          ],
+          "keywordOnlyEntry": false
+        },
+        {
+          "id": "q2-048",
+          "split": "dev",
+          "category": "near-topic",
+          "goldUnits": [
+            {
+              "docKey": "redis-structures-persistence",
+              "startLine": 79,
+              "endLine": 81,
+              "vector": true,
+              "fusion": true
+            }
+          ],
+          "keywordOnlyEntry": false
+        },
+        {
+          "id": "q2-049",
+          "split": "test",
+          "category": "near-topic",
+          "goldUnits": [
+            {
+              "docKey": "computer-networks",
+              "startLine": 71,
+              "endLine": 73,
+              "vector": true,
+              "fusion": true
+            }
+          ],
+          "keywordOnlyEntry": false
+        },
+        {
+          "id": "q2-050",
+          "split": "test",
+          "category": "near-topic",
+          "goldUnits": [
+            {
+              "docKey": "spring-transactions",
+              "startLine": 55,
+              "endLine": 55,
+              "vector": true,
+              "fusion": true
+            }
+          ],
+          "keywordOnlyEntry": false
+        }
+      ],
+      "keywordOnlyQuestions": [
+        "q2-028",
+        "q2-041"
+      ]
+    }
+  },
+  "changesDvsB": {
+    "frozen-v1": {
+      "improved": [
+        {
+          "id": "q2-028",
+          "beforeRank": null,
+          "afterRank": 1
+        },
+        {
+          "id": "q2-031",
+          "beforeRank": 2,
+          "afterRank": 1
+        }
+      ],
+      "regressed": [
+        {
+          "id": "q2-045",
+          "beforeRank": 1,
+          "afterRank": 2
+        }
+      ]
+    },
+    "body-window-v2": {
+      "improved": [
+        {
+          "id": "q2-028",
+          "beforeRank": null,
+          "afterRank": 1
+        },
+        {
+          "id": "q2-031",
+          "beforeRank": 2,
+          "afterRank": 1
+        }
+      ],
+      "regressed": [
+        {
+          "id": "q2-045",
+          "beforeRank": 1,
+          "afterRank": 2
+        }
+      ]
+    }
+  },
+  "refusal": {
+    "schemaVersion": 1,
+    "threshold": 0.341,
+    "rule": "max(candidate rerank scores) < 0.341; equality accepts",
+    "calibrationSha256": "115bc791ba38b2f0b263356fba552860331ebc804d4e5c56b43db3a5a85029e6",
+    "datasetSha256": "95dc44866b66bb4fcb952cd24b8a8a4c78f57469eff913dea3c1e60f0fe4b872",
+    "candidatePoolSha256": "62dd0392cd72ff7cfcbbd4ce06ca77dff9914c24e501f9a8fcdfdf3b079f4a58",
+    "variants": {
+      "v2-vector-rerank": {
+        "unanswerableRejected": 4,
+        "unanswerableTotal": 4,
+        "answerableFalseRejected": 8,
+        "answerableTotal": 20,
+        "falseRejectedByCategory": {
+          "body-fact": {
+            "rejected": 2,
+            "total": 6
+          },
+          "cross-chunk": {
+            "rejected": 1,
+            "total": 2
+          },
+          "identifier": {
+            "rejected": 0,
+            "total": 6
+          },
+          "near-topic": {
+            "rejected": 1,
+            "total": 2
+          },
+          "paraphrase-zh": {
+            "rejected": 4,
+            "total": 4
+          }
+        }
+      },
+      "v2-hybrid-rerank": {
+        "unanswerableRejected": 4,
+        "unanswerableTotal": 4,
+        "answerableFalseRejected": 7,
+        "answerableTotal": 20,
+        "falseRejectedByCategory": {
+          "body-fact": {
+            "rejected": 1,
+            "total": 6
+          },
+          "cross-chunk": {
+            "rejected": 1,
+            "total": 2
+          },
+          "identifier": {
+            "rejected": 0,
+            "total": 6
+          },
+          "near-topic": {
+            "rejected": 1,
+            "total": 2
+          },
+          "paraphrase-zh": {
+            "rejected": 4,
+            "total": 4
+          }
+        }
+      }
+    }
+  },
+  "keyword": {
+    "statusCounts": {
+      "APPLIED": 60,
+      "NO_TERMS": 0,
+      "FALLBACK": 0
+    },
+    "returnedCounts": {
+      "n": 60,
+      "min": 20.0,
+      "p50": 20.0,
+      "p95": 20.0,
+      "max": 20.0,
+      "mean": 20.0
+    },
+    "cappedAt20": 60,
+    "terms": {
+      "n": 60,
+      "min": 21.0,
+      "p50": 31.0,
+      "p95": 40.0,
+      "max": 48.0,
+      "mean": 31.55
+    },
+    "meanTerms": 31.55
+  },
+  "latency": {
+    "vectorRerank": {
+      "n": 60,
+      "min": 462.9518,
+      "p50": 506.80815,
+      "p95": 609.70667,
+      "max": 731.6988,
+      "mean": 521.990018
+    },
+    "hybridRerank": {
+      "n": 60,
+      "min": 462.3005,
+      "p50": 503.44165,
+      "p95": 586.372235,
+      "max": 636.5615,
+      "mean": 513.39513
+    },
+    "keyword": {
+      "n": 60,
+      "min": 164.2911,
+      "p50": 173.6371,
+      "p95": 188.90908,
+      "max": 204.3342,
+      "mean": 176.686123
+    },
+    "termCheck": {
+      "n": 60,
+      "min": 154.7989,
+      "p50": 162.23475,
+      "p95": 185.40506,
+      "max": 213.7533,
+      "mean": 165.875055
+    }
+  },
+  "gate": {
+    "hit3Pass": true,
+    "identifierHit1Pass": true,
+    "enableProductionHybrid": true
+  },
+  "audit": {
+    "questionsReconstructed": 60,
+    "candidateFingerprint": "62dd0392cd72ff7cfcbbd4ce06ca77dff9914c24e501f9a8fcdfdf3b079f4a58"
+  },
+  "notes": [
+    "All latencies measured by the local Python client, including Docker/psql transport.",
+    "No refusal was applied to the ranking runs. Threshold reuse is offline only and does not change task 09.",
+    "Generated rescore.py report contains a historical fixed 40-answerable/7-distractor note; this v2 set is 50 answerable, 5 near-topic."
+  ]
+}

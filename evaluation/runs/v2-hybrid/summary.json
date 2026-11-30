@@ -1,0 +1,394 @@
+{
+  "schemaVersion": 1,
+  "kValues": [
+    1,
+    3
+  ],
+  "questionCount": 60,
+  "answerableQuestions": 50,
+  "unanswerableQuestions": 10,
+  "metricsAll": {
+    "k=1": {
+      "questions": 50,
+      "hitAt": 0.82,
+      "recallAt": 0.78,
+      "mrrAt": 0.82,
+      "goldUnits": 55,
+      "goldUnitsCovered": 41,
+      "microRecall": 0.745455,
+      "crossDocumentCoverageAt": 0.78,
+      "allRequiredDocumentsCoveredRateAt": 0.74,
+      "crossDocumentQuestions": 50,
+      "distractorTopkRate": 0.0,
+      "distractorQuestions": 5
+    },
+    "k=3": {
+      "questions": 50,
+      "hitAt": 0.94,
+      "recallAt": 0.91,
+      "mrrAt": 0.866667,
+      "goldUnits": 55,
+      "goldUnitsCovered": 49,
+      "microRecall": 0.890909,
+      "crossDocumentCoverageAt": 0.91,
+      "allRequiredDocumentsCoveredRateAt": 0.88,
+      "crossDocumentQuestions": 50,
+      "distractorTopkRate": 0.6,
+      "distractorQuestions": 5
+    }
+  },
+  "metricsDev": {
+    "k=1": {
+      "questions": 30,
+      "hitAt": 0.833333,
+      "recallAt": 0.783333,
+      "mrrAt": 0.833333,
+      "goldUnits": 33,
+      "goldUnitsCovered": 25,
+      "microRecall": 0.757576,
+      "crossDocumentCoverageAt": 0.783333,
+      "allRequiredDocumentsCoveredRateAt": 0.733333,
+      "crossDocumentQuestions": 30,
+      "distractorTopkRate": 0.0,
+      "distractorQuestions": 3
+    },
+    "k=3": {
+      "questions": 30,
+      "hitAt": 0.933333,
+      "recallAt": 0.916667,
+      "mrrAt": 0.877778,
+      "goldUnits": 33,
+      "goldUnitsCovered": 30,
+      "microRecall": 0.909091,
+      "crossDocumentCoverageAt": 0.916667,
+      "allRequiredDocumentsCoveredRateAt": 0.9,
+      "crossDocumentQuestions": 30,
+      "distractorTopkRate": 1.0,
+      "distractorQuestions": 3
+    }
+  },
+  "metricsTest": {
+    "k=1": {
+      "questions": 20,
+      "hitAt": 0.8,
+      "recallAt": 0.775,
+      "mrrAt": 0.8,
+      "goldUnits": 22,
+      "goldUnitsCovered": 16,
+      "microRecall": 0.727273,
+      "crossDocumentCoverageAt": 0.775,
+      "allRequiredDocumentsCoveredRateAt": 0.75,
+      "crossDocumentQuestions": 20,
+      "distractorTopkRate": 0.0,
+      "distractorQuestions": 2
+    },
+    "k=3": {
+      "questions": 20,
+      "hitAt": 0.95,
+      "recallAt": 0.9,
+      "mrrAt": 0.85,
+      "goldUnits": 22,
+      "goldUnitsCovered": 19,
+      "microRecall": 0.863636,
+      "crossDocumentCoverageAt": 0.9,
+      "allRequiredDocumentsCoveredRateAt": 0.85,
+      "crossDocumentQuestions": 20,
+      "distractorTopkRate": 0.0,
+      "distractorQuestions": 2
+    }
+  },
+  "byCategory": {
+    "identifier": {
+      "questions": 15,
+      "hitAt": 1.0,
+      "recallAt": 1.0,
+      "mrrAt": 1.0,
+      "goldUnits": 15,
+      "goldUnitsCovered": 15,
+      "microRecall": 1.0,
+      "crossDocumentCoverageAt": null,
+      "allRequiredDocumentsCoveredRateAt": null,
+      "crossDocumentQuestions": 0,
+      "distractorTopkRate": null,
+      "distractorQuestions": 0
+    },
+    "body-fact": {
+      "questions": 15,
+      "hitAt": 0.933333,
+      "recallAt": 0.933333,
+      "mrrAt": 0.933333,
+      "goldUnits": 15,
+      "goldUnitsCovered": 14,
+      "microRecall": 0.933333,
+      "crossDocumentCoverageAt": null,
+      "allRequiredDocumentsCoveredRateAt": null,
+      "crossDocumentQuestions": 0,
+      "distractorTopkRate": null,
+      "distractorQuestions": 0
+    },
+    "paraphrase-zh": {
+      "questions": 10,
+      "hitAt": 0.8,
+      "recallAt": 0.8,
+      "mrrAt": 0.566667,
+      "goldUnits": 10,
+      "goldUnitsCovered": 8,
+      "microRecall": 0.8,
+      "crossDocumentCoverageAt": null,
+      "allRequiredDocumentsCoveredRateAt": null,
+      "crossDocumentQuestions": 0,
+      "distractorTopkRate": null,
+      "distractorQuestions": 0
+    },
+    "cross-chunk": {
+      "questions": 5,
+      "hitAt": 1.0,
+      "recallAt": 0.7,
+      "mrrAt": 0.866667,
+      "goldUnits": 10,
+      "goldUnitsCovered": 7,
+      "microRecall": 0.7,
+      "crossDocumentCoverageAt": null,
+      "allRequiredDocumentsCoveredRateAt": null,
+      "crossDocumentQuestions": 0,
+      "distractorTopkRate": null,
+      "distractorQuestions": 0
+    },
+    "near-topic": {
+      "questions": 5,
+      "hitAt": 1.0,
+      "recallAt": 1.0,
+      "mrrAt": 0.866667,
+      "goldUnits": 5,
+      "goldUnitsCovered": 5,
+      "microRecall": 1.0,
+      "crossDocumentCoverageAt": null,
+      "allRequiredDocumentsCoveredRateAt": null,
+      "crossDocumentQuestions": 0,
+      "distractorTopkRate": null,
+      "distractorQuestions": 0
+    }
+  },
+  "noAnswer": {
+    "total": 10,
+    "retrievalRejected": 0,
+    "retrievalRejectionRate": 0.0,
+    "retrievalRejectionRateExcludingFailures": 0.0,
+    "serviceFailures": 0,
+    "okButEmpty": 0,
+    "okWithHits": 10,
+    "answerLevelRejection": null,
+    "answerLevelNote": "本次运行只调用 Embedding 与向量检索，未调用生成模型：回答级拒绝率未测。"
+  },
+  "noAnswerTest": {
+    "total": 4,
+    "retrievalRejected": 0,
+    "retrievalRejectionRate": 0.0,
+    "retrievalRejectionRateExcludingFailures": 0.0,
+    "serviceFailures": 0,
+    "okButEmpty": 0,
+    "okWithHits": 4,
+    "answerLevelRejection": null,
+    "answerLevelNote": "本次运行只调用 Embedding 与向量检索，未调用生成模型：回答级拒绝率未测。"
+  },
+  "latency": {
+    "retrieval": {
+      "n": 60,
+      "min": 760.013908,
+      "p50": 807.705495,
+      "p95": 915.099859,
+      "max": 1081.977397,
+      "mean": 817.549683
+    },
+    "embeddingPerQuery": {
+      "n": 60,
+      "min": 256.961107,
+      "p50": 294.273019,
+      "p95": 356.295741,
+      "max": 394.690275,
+      "mean": 296.577052
+    }
+  },
+  "distanceSeparation": {
+    "answerable": {
+      "n": 50,
+      "min": 0.639751,
+      "p50": 0.819134,
+      "p95": 0.966408,
+      "max": 1.058943,
+      "mean": 0.831617
+    },
+    "unanswerable": {
+      "n": 10,
+      "min": 0.901646,
+      "p50": 0.950654,
+      "p95": 1.011153,
+      "max": 1.016785,
+      "mean": 0.95334
+    }
+  },
+  "ties": {
+    "questionsWithIdenticalDistances": 0,
+    "tolerance": 0.0
+  },
+  "failures": {
+    "serviceFailures": [],
+    "answerableMisses": [
+      {
+        "id": "q2-028",
+        "category": "body-fact",
+        "split": "test",
+        "question": "发送业务数据后收到了传输层确认，能据此对用户宣布数据库事务已提交吗？",
+        "goldUnits": [
+          {
+            "docKey": "computer-networks",
+            "startLine": 9,
+            "endLine": 9
+          }
+        ],
+        "top1": {
+          "docKey": "mysql-transactions-locks",
+          "startLine": 7,
+          "endLine": 11,
+          "headingPath": [
+            "Java 面试知识库：MySQL 事务、MVCC 与锁",
+            "Q01 事务的 ACID 分别是什么，由什么机制支持？"
+          ],
+          "distance": 0.920086
+        }
+      },
+      {
+        "id": "q2-034",
+        "category": "paraphrase-zh",
+        "split": "dev",
+        "question": "小方法做完了，大方法最后却失败撤销；哪种小方法能留下成果，哪种也要一起撤掉？",
+        "goldUnits": [
+          {
+            "docKey": "spring-transactions",
+            "startLine": 49,
+            "endLine": 49
+          }
+        ],
+        "top1": {
+          "docKey": "jvm",
+          "startLine": 43,
+          "endLine": 45,
+          "headingPath": [
+            "Java 高频面试学习笔记：JVM 与垃圾回收",
+            "Q07 标记清除、复制和标记整理各有什么取舍？"
+          ],
+          "distance": 0.975224
+        }
+      },
+      {
+        "id": "q2-036",
+        "category": "paraphrase-zh",
+        "split": "dev",
+        "question": "要往一长串东西的中间塞一个，为什么不能只凭挪连接方便就说比搬数组省事？",
+        "goldUnits": [
+          {
+            "docKey": "java-basics-collections",
+            "startLine": 37,
+            "endLine": 37
+          }
+        ],
+        "top1": {
+          "docKey": "jvm",
+          "startLine": 43,
+          "endLine": 45,
+          "headingPath": [
+            "Java 高频面试学习笔记：JVM 与垃圾回收",
+            "Q07 标记清除、复制和标记整理各有什么取舍？"
+          ],
+          "distance": 0.945475
+        }
+      }
+    ],
+    "unanswerableWithHits": [
+      {
+        "id": "q2-051",
+        "hitCount": 3
+      },
+      {
+        "id": "q2-052",
+        "hitCount": 3
+      },
+      {
+        "id": "q2-053",
+        "hitCount": 3
+      },
+      {
+        "id": "q2-054",
+        "hitCount": 3
+      },
+      {
+        "id": "q2-055",
+        "hitCount": 3
+      },
+      {
+        "id": "q2-056",
+        "hitCount": 3
+      },
+      {
+        "id": "q2-057",
+        "hitCount": 3
+      },
+      {
+        "id": "q2-058",
+        "hitCount": 3
+      },
+      {
+        "id": "q2-059",
+        "hitCount": 3
+      },
+      {
+        "id": "q2-060",
+        "hitCount": 3
+      }
+    ]
+  },
+  "counts": {
+    "total": 60,
+    "answerable": 50,
+    "unanswerable": 10,
+    "bySplit": {
+      "dev": 36,
+      "test": 24
+    },
+    "byCategory": {
+      "identifier": 15,
+      "body-fact": 15,
+      "paraphrase-zh": 10,
+      "cross-chunk": 5,
+      "near-topic": 5,
+      "insufficient-info": 10
+    },
+    "bySplitAnswerable": {
+      "dev.answerable": 30,
+      "test.answerable": 20,
+      "dev.unanswerable": 6,
+      "test.unanswerable": 4
+    },
+    "requiredEvidenceUnits": 55,
+    "documents": {
+      "engineering-cases": 7,
+      "java-concurrency": 3,
+      "spring-transactions": 6,
+      "mysql-transactions-locks": 4,
+      "redis-structures-persistence": 8,
+      "operating-systems": 4,
+      "computer-networks": 7,
+      "java-basics-collections": 6,
+      "jvm": 3,
+      "mysql-indexes-sql": 2,
+      "redis-cache-concurrency": 3,
+      "contribution-map": 1,
+      "product-guide": 1
+    }
+  },
+  "variant": "v2-hybrid",
+  "index": {
+    "rowCount": 150,
+    "candidatePoolSha256": "62dd0392cd72ff7cfcbbd4ce06ca77dff9914c24e501f9a8fcdfdf3b079f4a58"
+  }
+}

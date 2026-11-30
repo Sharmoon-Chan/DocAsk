@@ -1,0 +1,143 @@
+{
+  "startedAt": "2026-11-30T14:54:41Z",
+  "code": {
+    "commit": "84c66048a5e28966b68c221118781d00d1362ec4",
+    "branch": "feat/10-hybrid",
+    "source": "git rev-parse（只读；不执行 git status，避免与并行任务争用索引锁）"
+  },
+  "indexRevision": "863ba838-226b-45da-82fa-dbaba8f6e88e",
+  "note": "One pass only; never overwrite/re-query real questions.",
+  "schemaVersion": 1,
+  "runId": "v2-hybrid-rerank-20261130T145441Z",
+  "finishedAt": "2026-11-30T14:56:44Z",
+  "wallClockSeconds": 123.051659,
+  "sourceSha256": {
+    "run_hybrid.py": "a7f52c3eeb9de88c9816469f814b4dfc369869ce7622c3b2708c5c4cf8714e73",
+    "exo_hybrid.py": "b358b8d13d0c1544be57d081299967a48169d5721897cebe980c5c40e2c06caf",
+    "exo_rerank.py": "f4d0bfdfeee42f6992b46564865011309848c807513202010a6c2c8d20ab9255",
+    "exo_runtime.py": "a2cc26bc380923b8de16618cc5445786b79ad4dd6b9abf2afc3a06315d33707d"
+  },
+  "corpusVersion": "v2-2026-11-30",
+  "corpusManifestPath": "evaluation/corpus/v2-2026-11-30/manifest.json",
+  "corpusManifestSha256": "f79ee28477aca73d7e04e47215841bf8d8e84952e53950beaeee84b518d8ff9a",
+  "corpusDocumentSha256": {
+    "product-guide": "03ec60062f486410fc28a13a0537e2792a29fab5d2ce5b13069a0875a75c9968",
+    "engineering-cases": "637c98fe895d843b050c02eff3f56c1e9ba3128888c5c0267dedd7871e70864c",
+    "contribution-map": "0625af7bcc55100be8d92b1c9b035c6ba19dc81f74b2a0c19d6050f3764ec44b",
+    "java-basics-collections": "9d5c50ab2bfa711ec35144a2b24d1310be488673d1e851ab11fdbe49fc26b605",
+    "java-concurrency": "1449ad02dc02a02a4f54ff1ec5b3b29d76113168187151bc9ef12e99a786889e",
+    "jvm": "035a388de1a9a7c0f425c2baedc6e38f053b92b9aed92563dac7b89fe9742119",
+    "spring-transactions": "4674f776b906dcf82d512b062d67cce594299fb25fb3106e8fe39a58b195f815",
+    "mysql-indexes-sql": "974b239f1744f66123abd1c7425992701361d35b65c3d66b63213123a388a67c",
+    "mysql-transactions-locks": "f7b5ca0f64c2e5bed45eeb78d0163f685a8404629844ff43f2cdd86bef69b6ee",
+    "redis-structures-persistence": "f07d75443d981a1ff3c6cbfde270deec215a24b406f140a444f711f0cf2de709",
+    "redis-cache-concurrency": "6982cfaa9d97b2d37cc93ba71040ea36c206350345b717c0c1eb7616847c580a",
+    "computer-networks": "71acad6060a7274db5b7297630e48c833cd047edd028418aae420c6f7b088b53",
+    "operating-systems": "8832e2a81f3266db27ec3d6daad208d890eab0b7fc184c26e57623b690b1cb49"
+  },
+  "sectionCount": 149,
+  "datasetPath": "evaluation/datasets/questions-v2.jsonl",
+  "datasetSha256": "95dc44866b66bb4fcb952cd24b8a8a4c78f57469eff913dea3c1e60f0fe4b872",
+  "datasetTestSplitSha256": "888620520290694704522db9610004f4cd1f3bf0a054a53327826e8b0746132a",
+  "questionCount": 60,
+  "variant": "v2-hybrid-rerank",
+  "embedding": {
+    "model": "BAAI/bge-m3",
+    "baseUrl": "https://api.siliconflow.cn/v1",
+    "expectedDimension": 1024,
+    "timeoutSeconds": 60.0,
+    "maxRetries": 0,
+    "calls": 60,
+    "retries": 0,
+    "inputs": 60,
+    "totalTokens": 1976
+  },
+  "embeddingApiKeyEnv": "EXOBRAIN_EVAL_EMBEDDING_API_KEY",
+  "rerank": {
+    "baseUrl": "https://api.siliconflow.cn/v1",
+    "model": "BAAI/bge-reranker-v2-m3",
+    "apiKeyEnv": "EXOBRAIN_EVAL_RERANK_API_KEY",
+    "timeoutMs": 3000,
+    "maxRetries": 0
+  },
+  "strategy": {
+    "variant": "v2-hybrid-rerank",
+    "kbId": "7ce72453-5c7a-4e29-8081-f4d30dd50aef",
+    "topK": 3,
+    "note": "任务 03 接入点：02 只查询已发布的 body-v1 索引，不生成切块。",
+    "requiredMetadataKeys": [
+      "indexVersion",
+      "documentName",
+      "sourceHash",
+      "startLine",
+      "endLine",
+      "headingPath"
+    ],
+    "metadataLike": null,
+    "useActiveRevision": true,
+    "docKeyResolution": "manifest-document-name",
+    "docKeyResolutionNote": "产品元数据不含评测键 docKey；按冻结 manifest 的原始文件名唯一映射。"
+  },
+  "index": {
+    "kbId": "7ce72453-5c7a-4e29-8081-f4d30dd50aef",
+    "indexRevision": "863ba838-226b-45da-82fa-dbaba8f6e88e",
+    "indexVersion": "body-v1",
+    "rowCount": 150,
+    "candidatePoolSha256": "62dd0392cd72ff7cfcbbd4ce06ca77dff9914c24e501f9a8fcdfdf3b079f4a58"
+  },
+  "database": {
+    "database": "exobrain_eval10",
+    "container": "exobrain-dev-pg",
+    "postgresVersion": "PostgreSQL 17.11 (Debian 17.11-1.pgdg12+2) on x86_64-pc-linux-gnu, compiled by gcc (Debian 12.2.0-14+deb12u1) 12.2.0, 64-bit",
+    "pgvectorVersion": "0.8.7"
+  },
+  "execution": {
+    "concurrency": 1,
+    "topK": 3,
+    "candidateK": 20,
+    "keywordK": 20,
+    "rrfK": 60,
+    "kValues": [
+      1,
+      3
+    ],
+    "vectorQueries": 60,
+    "embeddingCalls": 60,
+    "rerankCalls": 120,
+    "cache": "none",
+    "warmup": null,
+    "note": "Shared one-vector/one-embedding candidates per question; distinct B/D rerank calls; no refusal."
+  },
+  "environment": {
+    "pythonVersion": "3.7.0",
+    "platform": "Windows-10-10.0.19041-SP0",
+    "processor": "AMD64 Family 25 Model 80 Stepping 0, AuthenticAMD"
+  },
+  "latency": {
+    "vectorRerank": {
+      "n": 60,
+      "min": 462.9518,
+      "p50": 506.80815,
+      "p95": 609.70667,
+      "max": 731.6988,
+      "mean": 521.990018
+    },
+    "hybridRerank": {
+      "n": 60,
+      "min": 462.3005,
+      "p50": 503.44165,
+      "p95": 586.372235,
+      "max": 636.5615,
+      "mean": 513.39513
+    },
+    "keyword": {
+      "n": 60,
+      "min": 164.2911,
+      "p50": 173.6371,
+      "p95": 188.90908,
+      "max": 204.3342,
+      "mean": 176.686123
+    }
+  },
+  "issues": []
+}

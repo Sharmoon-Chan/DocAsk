@@ -1,0 +1,382 @@
+{
+  "schemaVersion": 1,
+  "kValues": [
+    1,
+    3
+  ],
+  "questionCount": 60,
+  "answerableQuestions": 50,
+  "unanswerableQuestions": 10,
+  "metricsAll": {
+    "k=1": {
+      "questions": 50,
+      "hitAt": 0.92,
+      "recallAt": 0.88,
+      "mrrAt": 0.92,
+      "goldUnits": 55,
+      "goldUnitsCovered": 46,
+      "microRecall": 0.836364,
+      "crossDocumentCoverageAt": 0.88,
+      "allRequiredDocumentsCoveredRateAt": 0.84,
+      "crossDocumentQuestions": 50,
+      "distractorTopkRate": 0.0,
+      "distractorQuestions": 5
+    },
+    "k=3": {
+      "questions": 50,
+      "hitAt": 0.96,
+      "recallAt": 0.94,
+      "mrrAt": 0.936667,
+      "goldUnits": 55,
+      "goldUnitsCovered": 51,
+      "microRecall": 0.927273,
+      "crossDocumentCoverageAt": 0.94,
+      "allRequiredDocumentsCoveredRateAt": 0.92,
+      "crossDocumentQuestions": 50,
+      "distractorTopkRate": 0.4,
+      "distractorQuestions": 5
+    }
+  },
+  "metricsDev": {
+    "k=1": {
+      "questions": 30,
+      "hitAt": 0.9,
+      "recallAt": 0.85,
+      "mrrAt": 0.9,
+      "goldUnits": 33,
+      "goldUnitsCovered": 27,
+      "microRecall": 0.818182,
+      "crossDocumentCoverageAt": 0.85,
+      "allRequiredDocumentsCoveredRateAt": 0.8,
+      "crossDocumentQuestions": 30,
+      "distractorTopkRate": 0.0,
+      "distractorQuestions": 3
+    },
+    "k=3": {
+      "questions": 30,
+      "hitAt": 0.933333,
+      "recallAt": 0.916667,
+      "mrrAt": 0.911111,
+      "goldUnits": 33,
+      "goldUnitsCovered": 30,
+      "microRecall": 0.909091,
+      "crossDocumentCoverageAt": 0.916667,
+      "allRequiredDocumentsCoveredRateAt": 0.9,
+      "crossDocumentQuestions": 30,
+      "distractorTopkRate": 0.666667,
+      "distractorQuestions": 3
+    }
+  },
+  "metricsTest": {
+    "k=1": {
+      "questions": 20,
+      "hitAt": 0.95,
+      "recallAt": 0.925,
+      "mrrAt": 0.95,
+      "goldUnits": 22,
+      "goldUnitsCovered": 19,
+      "microRecall": 0.863636,
+      "crossDocumentCoverageAt": 0.925,
+      "allRequiredDocumentsCoveredRateAt": 0.9,
+      "crossDocumentQuestions": 20,
+      "distractorTopkRate": 0.0,
+      "distractorQuestions": 2
+    },
+    "k=3": {
+      "questions": 20,
+      "hitAt": 1.0,
+      "recallAt": 0.975,
+      "mrrAt": 0.975,
+      "goldUnits": 22,
+      "goldUnitsCovered": 21,
+      "microRecall": 0.954545,
+      "crossDocumentCoverageAt": 0.975,
+      "allRequiredDocumentsCoveredRateAt": 0.95,
+      "crossDocumentQuestions": 20,
+      "distractorTopkRate": 0.0,
+      "distractorQuestions": 2
+    }
+  },
+  "byCategory": {
+    "identifier": {
+      "questions": 15,
+      "hitAt": 1.0,
+      "recallAt": 1.0,
+      "mrrAt": 1.0,
+      "goldUnits": 15,
+      "goldUnitsCovered": 15,
+      "microRecall": 1.0,
+      "crossDocumentCoverageAt": null,
+      "allRequiredDocumentsCoveredRateAt": null,
+      "crossDocumentQuestions": 0,
+      "distractorTopkRate": null,
+      "distractorQuestions": 0
+    },
+    "body-fact": {
+      "questions": 15,
+      "hitAt": 1.0,
+      "recallAt": 1.0,
+      "mrrAt": 1.0,
+      "goldUnits": 15,
+      "goldUnitsCovered": 15,
+      "microRecall": 1.0,
+      "crossDocumentCoverageAt": null,
+      "allRequiredDocumentsCoveredRateAt": null,
+      "crossDocumentQuestions": 0,
+      "distractorTopkRate": null,
+      "distractorQuestions": 0
+    },
+    "paraphrase-zh": {
+      "questions": 10,
+      "hitAt": 0.8,
+      "recallAt": 0.8,
+      "mrrAt": 0.733333,
+      "goldUnits": 10,
+      "goldUnitsCovered": 8,
+      "microRecall": 0.8,
+      "crossDocumentCoverageAt": null,
+      "allRequiredDocumentsCoveredRateAt": null,
+      "crossDocumentQuestions": 0,
+      "distractorTopkRate": null,
+      "distractorQuestions": 0
+    },
+    "cross-chunk": {
+      "questions": 5,
+      "hitAt": 1.0,
+      "recallAt": 0.8,
+      "mrrAt": 0.9,
+      "goldUnits": 10,
+      "goldUnitsCovered": 8,
+      "microRecall": 0.8,
+      "crossDocumentCoverageAt": null,
+      "allRequiredDocumentsCoveredRateAt": null,
+      "crossDocumentQuestions": 0,
+      "distractorTopkRate": null,
+      "distractorQuestions": 0
+    },
+    "near-topic": {
+      "questions": 5,
+      "hitAt": 1.0,
+      "recallAt": 1.0,
+      "mrrAt": 1.0,
+      "goldUnits": 5,
+      "goldUnitsCovered": 5,
+      "microRecall": 1.0,
+      "crossDocumentCoverageAt": null,
+      "allRequiredDocumentsCoveredRateAt": null,
+      "crossDocumentQuestions": 0,
+      "distractorTopkRate": null,
+      "distractorQuestions": 0
+    }
+  },
+  "noAnswer": {
+    "total": 10,
+    "retrievalRejected": 0,
+    "retrievalRejectionRate": 0.0,
+    "retrievalRejectionRateExcludingFailures": 0.0,
+    "serviceFailures": 0,
+    "okButEmpty": 0,
+    "okWithHits": 10,
+    "answerLevelRejection": null,
+    "answerLevelNote": "本次运行只调用 Embedding 与向量检索，未调用生成模型：回答级拒绝率未测。"
+  },
+  "noAnswerTest": {
+    "total": 4,
+    "retrievalRejected": 0,
+    "retrievalRejectionRate": 0.0,
+    "retrievalRejectionRateExcludingFailures": 0.0,
+    "serviceFailures": 0,
+    "okButEmpty": 0,
+    "okWithHits": 4,
+    "answerLevelRejection": null,
+    "answerLevelNote": "本次运行只调用 Embedding 与向量检索，未调用生成模型：回答级拒绝率未测。"
+  },
+  "latency": {
+    "retrieval": {
+      "n": 60,
+      "min": 1241.845008,
+      "p50": 1312.882279,
+      "p95": 1424.953741,
+      "max": 1571.379097,
+      "mean": 1330.944813
+    },
+    "embeddingPerQuery": {
+      "n": 60,
+      "min": 256.961107,
+      "p50": 294.273019,
+      "p95": 356.295741,
+      "max": 394.690275,
+      "mean": 296.577052
+    }
+  },
+  "distanceSeparation": {
+    "answerable": {
+      "n": 50,
+      "min": 0.639751,
+      "p50": 0.824401,
+      "p95": 0.978394,
+      "max": 1.111274,
+      "mean": 0.83527
+    },
+    "unanswerable": {
+      "n": 10,
+      "min": 0.901646,
+      "p50": 0.9585,
+      "p95": 1.029077,
+      "max": 1.036964,
+      "mean": 0.960679
+    }
+  },
+  "ties": {
+    "questionsWithIdenticalDistances": 0,
+    "tolerance": 0.0
+  },
+  "failures": {
+    "serviceFailures": [],
+    "answerableMisses": [
+      {
+        "id": "q2-034",
+        "category": "paraphrase-zh",
+        "split": "dev",
+        "question": "小方法做完了，大方法最后却失败撤销；哪种小方法能留下成果，哪种也要一起撤掉？",
+        "goldUnits": [
+          {
+            "docKey": "spring-transactions",
+            "startLine": 49,
+            "endLine": 49
+          }
+        ],
+        "top1": {
+          "docKey": "engineering-cases",
+          "startLine": 77,
+          "endLine": 79,
+          "headingPath": [
+            "问档 DocAsk 工程案例（2026-11-11 v10 原文交付版）",
+            "案例九：失败的旧问题如何进入下一轮"
+          ],
+          "distance": 0.957393
+        }
+      },
+      {
+        "id": "q2-035",
+        "category": "paraphrase-zh",
+        "split": "dev",
+        "question": "把人家递来的篮子换成另一只，和往同一只篮子里添东西，外面的人分别能看到什么？",
+        "goldUnits": [
+          {
+            "docKey": "java-basics-collections",
+            "startLine": 13,
+            "endLine": 13
+          }
+        ],
+        "top1": {
+          "docKey": "contribution-map",
+          "startLine": 74,
+          "endLine": 89,
+          "headingPath": [
+            "问档 DocAsk 能力归属（2026-11-11 v10 原文交付版）",
+            "50题检索评测说明了什么"
+          ],
+          "distance": 1.111274
+        }
+      }
+    ],
+    "unanswerableWithHits": [
+      {
+        "id": "q2-051",
+        "hitCount": 3
+      },
+      {
+        "id": "q2-052",
+        "hitCount": 3
+      },
+      {
+        "id": "q2-053",
+        "hitCount": 3
+      },
+      {
+        "id": "q2-054",
+        "hitCount": 3
+      },
+      {
+        "id": "q2-055",
+        "hitCount": 3
+      },
+      {
+        "id": "q2-056",
+        "hitCount": 3
+      },
+      {
+        "id": "q2-057",
+        "hitCount": 3
+      },
+      {
+        "id": "q2-058",
+        "hitCount": 3
+      },
+      {
+        "id": "q2-059",
+        "hitCount": 3
+      },
+      {
+        "id": "q2-060",
+        "hitCount": 3
+      }
+    ]
+  },
+  "counts": {
+    "total": 60,
+    "answerable": 50,
+    "unanswerable": 10,
+    "bySplit": {
+      "dev": 36,
+      "test": 24
+    },
+    "byCategory": {
+      "identifier": 15,
+      "body-fact": 15,
+      "paraphrase-zh": 10,
+      "cross-chunk": 5,
+      "near-topic": 5,
+      "insufficient-info": 10
+    },
+    "bySplitAnswerable": {
+      "dev.answerable": 30,
+      "test.answerable": 20,
+      "dev.unanswerable": 6,
+      "test.unanswerable": 4
+    },
+    "requiredEvidenceUnits": 55,
+    "documents": {
+      "engineering-cases": 7,
+      "java-concurrency": 3,
+      "spring-transactions": 6,
+      "mysql-transactions-locks": 4,
+      "redis-structures-persistence": 8,
+      "operating-systems": 4,
+      "computer-networks": 7,
+      "java-basics-collections": 6,
+      "jvm": 3,
+      "mysql-indexes-sql": 2,
+      "redis-cache-concurrency": 3,
+      "contribution-map": 1,
+      "product-guide": 1
+    }
+  },
+  "variant": "v2-hybrid-rerank",
+  "criteria": {
+    "id": "body-window-v2",
+    "freeze": "evaluation/datasets/criteria-v2-q2.json"
+  },
+  "rescoredFrom": {
+    "runId": "v2-hybrid-rerank-20261130T145441Z",
+    "results": "evaluation/runs/v2-hybrid-rerank/results.jsonl",
+    "resultsFingerprint": "e24c386e67f6a95029a616bbe9aa1b427b5bb55998277405d12f209c78ded30d",
+    "note": "由该次真实运行的逐题检索结果原样重新计分；没有重新调用 Embedding 或数据库。"
+  },
+  "dataset": {
+    "path": "evaluation/datasets/questions-v2.jsonl",
+    "sha256": "95dc44866b66bb4fcb952cd24b8a8a4c78f57469eff913dea3c1e60f0fe4b872",
+    "testSplitSha256": "888620520290694704522db9610004f4cd1f3bf0a054a53327826e8b0746132a"
+  }
+}

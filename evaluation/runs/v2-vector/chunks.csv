@@ -1,0 +1,623 @@
+chunk_id,document_name,chunk_ordinal,start_line,end_line,index_version,source_hash,metadata,payload,char_length
+323c6cae-c37f-4c12-be53-54ab6a0c3872,01_java_basics_collections.md,0,3,3,body-v1,9d5c50ab2bfa711ec35144a2b24d1310be488673d1e851ab11fdbe49fc26b605,"{""v"":1,""headingPath"":[""Java 高频面试学习笔记：基础与集合""],""startLine"":3,""endLine"":3,""sourceHash"":""9d5c50ab2bfa711ec35144a2b24d1310be488673d1e851ab11fdbe49fc26b605"",""indexVersion"":""body-v1"",""ordinal"":0,""documentName"":""01_java_basics_collections.md""}",基于小林coding公开资料学习整理，非官方原文、非官方知识库。本文用独立表述归纳常见面试主题；“高频”表示复习优先级，不代表统计排名。整理日期：2026-11-11。涉及实现细节时以文中注明的 JDK 版本为准。,107
+fefd0f83-3469-47fe-bdbe-63f117273860,01_java_basics_collections.md,1,7,9,body-v1,9d5c50ab2bfa711ec35144a2b24d1310be488673d1e851ab11fdbe49fc26b605,"{""v"":1,""headingPath"":[""Java 高频面试学习笔记：基础与集合"",""Q01 equals 和 hashCode 为什么通常要一起重写？""],""startLine"":7,""endLine"":9,""sourceHash"":""9d5c50ab2bfa711ec35144a2b24d1310be488673d1e851ab11fdbe49fc26b605"",""indexVersion"":""body-v1"",""ordinal"":1,""documentName"":""01_java_basics_collections.md""}","`==` 比较引用时判断是否为同一对象；`equals()` 可以表达业务上的相等，例如两个用户对象具有相同用户编号。哈希集合先利用 `hashCode()` 定位候选桶，再在桶内确认对象相等。因此必须满足：两个对象相等，它们的哈希码也相等；反过来，相同哈希码不代表对象相等。只重写 equals，可能使两个相等对象进入不同桶，造成 HashSet 去重失败或 HashMap 查找失败。作为键参与相等判断的字段应保持稳定；入表后修改这些字段，即使对象引用没变，也可能再也查不到原条目。
+
+来源：[小林coding：Java基础面试题](https://xiaolincoding.com/interview/java.html)。",316
+8fa2d7ac-8739-48d3-9589-97a9fa3e6392,01_java_basics_collections.md,2,13,15,body-v1,9d5c50ab2bfa711ec35144a2b24d1310be488673d1e851ab11fdbe49fc26b605,"{""v"":1,""headingPath"":[""Java 高频面试学习笔记：基础与集合"",""Q02 Java 方法传参是值传递还是引用传递？""],""startLine"":13,""endLine"":15,""sourceHash"":""9d5c50ab2bfa711ec35144a2b24d1310be488673d1e851ab11fdbe49fc26b605"",""indexVersion"":""body-v1"",""ordinal"":2,""documentName"":""01_java_basics_collections.md""}","Java 只有值传递，调用方法时会复制实参的值。基本类型复制数值，因此在方法里给参数重新赋值，不会改变调用者变量。对象类型复制的是引用值，两个引用仍可指向同一对象，所以方法能够修改这个对象的字段；但把参数赋成 `new User()`，只改变局部参数的指向，调用者原来的引用不变。判断例子时把“修改对象内容”和“替换引用变量”分开。比如给传入 List 执行 `add()` 会影响共享列表，执行 `list = new ArrayList<>()` 则不会替换调用者手中的列表。这也解释了 Java 方法不能靠交换两个形参引用来交换调用者变量。
+
+来源：[小林coding：Java基础面试题](https://xiaolincoding.com/interview/java.html)。",346
+eb1659a6-a438-42c1-93af-5bc676b819b3,01_java_basics_collections.md,3,19,21,body-v1,9d5c50ab2bfa711ec35144a2b24d1310be488673d1e851ab11fdbe49fc26b605,"{""v"":1,""headingPath"":[""Java 高频面试学习笔记：基础与集合"",""Q03 int 与 Integer 有什么区别，自动拆箱有哪些坑？""],""startLine"":19,""endLine"":21,""sourceHash"":""9d5c50ab2bfa711ec35144a2b24d1310be488673d1e851ab11fdbe49fc26b605"",""indexVersion"":""body-v1"",""ordinal"":3,""documentName"":""01_java_basics_collections.md""}","`int` 是基本类型，保存整数值；`Integer` 是包装对象，可用于泛型集合，也可以为 null。自动装箱通常调用 `Integer.valueOf()`，自动拆箱相当于调用 `intValue()`，因此对 null 拆箱会产生 NullPointerException。Integer 至少缓存 -128 到 127 范围的值，部分实现允许扩大缓存上界；引用之间用 `==` 比较会受到对象复用影响，不能用“某次比较恰好相等”推断数值比较规则。比较包装整数的数值可使用 equals，涉及可空对象时用 `Objects.equals()`；与基本类型混合比较时还要注意隐式拆箱。
+
+来源：[小林coding：Java基础面试题](https://xiaolincoding.com/interview/java.html)。",367
+1a4113b0-3518-45dd-9a95-81315e405ff9,01_java_basics_collections.md,4,25,27,body-v1,9d5c50ab2bfa711ec35144a2b24d1310be488673d1e851ab11fdbe49fc26b605,"{""v"":1,""headingPath"":[""Java 高频面试学习笔记：基础与集合"",""Q04 String 为什么不可变，StringBuilder 和 StringBuffer 怎么选？""],""startLine"":25,""endLine"":27,""sourceHash"":""9d5c50ab2bfa711ec35144a2b24d1310be488673d1e851ab11fdbe49fc26b605"",""indexVersion"":""body-v1"",""ordinal"":4,""documentName"":""01_java_basics_collections.md""}","String 创建后，其内容不能通过公开方法原地修改；拼接、替换等操作得到的是新的结果。不可变性来自受控的内部存储和接口设计，不只是类或字段写了 final。它便于字符串复用、缓存哈希值和安全共享。JDK 8 常见实现用 char 数组，JDK 9 起的紧凑字符串可使用 byte 数组和编码标记，不能把底层结构写死为 char[]。需要循环拼接时，单线程优先考虑 StringBuilder；StringBuffer 对主要操作提供同步，但多个方法组成的业务步骤仍可能需要额外协调。String 不可变也不代表保存 String 引用的变量不会被其他线程重新赋值。
+
+来源：[小林coding：Java基础面试题](https://xiaolincoding.com/interview/java.html)。",356
+245b7b33-fba1-494d-8db0-41ee287b4939,01_java_basics_collections.md,5,31,33,body-v1,9d5c50ab2bfa711ec35144a2b24d1310be488673d1e851ab11fdbe49fc26b605,"{""v"":1,""headingPath"":[""Java 高频面试学习笔记：基础与集合"",""Q05 金额计算为什么使用 BigDecimal，而不是直接用 double？""],""startLine"":31,""endLine"":33,""sourceHash"":""9d5c50ab2bfa711ec35144a2b24d1310be488673d1e851ab11fdbe49fc26b605"",""indexVersion"":""body-v1"",""ordinal"":5,""documentName"":""01_java_basics_collections.md""}","double 用二进制浮点数表示数值，0.1 等十进制小数通常只能近似保存，连续计算可能积累误差。BigDecimal 用整数值和小数位数表达十进制数据，适合需要明确精度和舍入规则的金额计算。优先从字符串或准确的十进制输入构造；`new BigDecimal(0.1)` 会带入浮点近似值。除法遇到无限小数时必须按业务约定指定精度与 RoundingMode，否则可能抛 ArithmeticException。比较时 equals 同时考虑 scale，`1.0` 与 `1.00` 不相等；若只比较数值，使用 `compareTo() == 0`。BigDecimal 的运算返回新对象，需要接收返回值。
+
+来源：[小林coding：Java基础面试题](https://xiaolincoding.com/interview/java.html)。",377
+891ab95d-b505-4f57-82c3-37edea24f456,01_java_basics_collections.md,6,37,39,body-v1,9d5c50ab2bfa711ec35144a2b24d1310be488673d1e851ab11fdbe49fc26b605,"{""v"":1,""headingPath"":[""Java 高频面试学习笔记：基础与集合"",""Q06 ArrayList 和 LinkedList 的差别是什么，谁更适合中间插入？""],""startLine"":37,""endLine"":39,""sourceHash"":""9d5c50ab2bfa711ec35144a2b24d1310be488673d1e851ab11fdbe49fc26b605"",""indexVersion"":""body-v1"",""ordinal"":6,""documentName"":""01_java_basics_collections.md""}","ArrayList 用动态数组保存元素引用，按下标读取为 O(1)，尾部追加通常是均摊 O(1)，中间插入或删除需要搬移后续元素。LinkedList 是双向链表，头尾操作以及已经定位后的节点调整较快，但按下标操作必须先遍历，整体仍可能是 O(n)。因此“中间插入多就选 LinkedList”缺少定位成本这一前提。链表还有节点对象、前后引用和较差缓存局部性的开销，普通列表通常先选 ArrayList。两者都不提供并发修改保护；需要栈或双端队列时，还可评估不允许 null 的 ArrayDeque。
+
+来源：[小林coding：Java集合面试题](https://xiaolincoding.com/interview/collections.html)。",331
+ebef203c-8202-4b6a-bac1-14dada92dca8,01_java_basics_collections.md,7,43,45,body-v1,9d5c50ab2bfa711ec35144a2b24d1310be488673d1e851ab11fdbe49fc26b605,"{""v"":1,""headingPath"":[""Java 高频面试学习笔记：基础与集合"",""Q07 HashMap 的 put 和 get 大致经过哪些步骤？""],""startLine"":43,""endLine"":45,""sourceHash"":""9d5c50ab2bfa711ec35144a2b24d1310be488673d1e851ab11fdbe49fc26b605"",""indexVersion"":""body-v1"",""ordinal"":7,""documentName"":""01_java_basics_collections.md""}","以 JDK 8 的实现为例，HashMap 由数组和桶内的链表或红黑树组成。put 先计算扰动后的哈希，再用数组长度定位桶；空桶放入新节点，非空桶检查已有键，相等则覆盖值，不相等则继续查找或追加节点。新增节点后可能触发树化或扩容。get 使用同样的哈希定位，并通过键引用或 equals 确认目标。数组容量采用 2 的幂，便于用位运算定位和扩容拆分。HashMap 允许 null 键和 null 值，但不保证遍历顺序，也不保证线程安全；业务需要排序或插入顺序时，应选择相应的 Map 实现。
+
+来源：[小林coding：Java集合面试题](https://xiaolincoding.com/interview/collections.html)。",326
+62f8e2c0-b0bc-40a8-ab0f-5a294ed6b6a6,01_java_basics_collections.md,8,49,51,body-v1,9d5c50ab2bfa711ec35144a2b24d1310be488673d1e851ab11fdbe49fc26b605,"{""v"":1,""headingPath"":[""Java 高频面试学习笔记：基础与集合"",""Q08 HashMap 什么时候扩容、什么时候链表转红黑树？""],""startLine"":49,""endLine"":51,""sourceHash"":""9d5c50ab2bfa711ec35144a2b24d1310be488673d1e851ab11fdbe49fc26b605"",""indexVersion"":""body-v1"",""ordinal"":8,""documentName"":""01_java_basics_collections.md""}","JDK 8 中，元素数量超过容量乘以负载因子形成的阈值时，通常会扩容为原来的两倍；默认负载因子是 0.75。迁移节点时根据新增的那一位哈希，把同一旧桶拆到原位置或“原位置加旧容量”，并保持组内次序。树化还要同时考虑桶长度和数组容量：普通 put 路径中，桶已有至少 8 个节点，再追加新节点时会尝试树化；数组长度小于 64 时优先扩容。`TREEIFY_THRESHOLD=8` 不能简单解释成所有写入方法都在第 8 个节点立即转树。扩容分裂树桶时，较小分组可按阈值退回链表，删除路径还涉及树结构判断。
+
+来源：[小林coding：Java集合面试题](https://xiaolincoding.com/interview/collections.html)。",331
+c576d3a0-bf5e-4920-bc1f-43295648b038,01_java_basics_collections.md,9,55,57,body-v1,9d5c50ab2bfa711ec35144a2b24d1310be488673d1e851ab11fdbe49fc26b605,"{""v"":1,""headingPath"":[""Java 高频面试学习笔记：基础与集合"",""Q09 遍历 List 时能删除元素吗，fail-fast 能保证线程安全吗？""],""startLine"":55,""endLine"":57,""sourceHash"":""9d5c50ab2bfa711ec35144a2b24d1310be488673d1e851ab11fdbe49fc26b605"",""indexVersion"":""body-v1"",""ordinal"":9,""documentName"":""01_java_basics_collections.md""}","普通 ArrayList 的增强 for 基于迭代器；在循环中绕过迭代器直接增删集合结构，可能触发 ConcurrentModificationException。需要遍历删除时，可用支持删除的 `Iterator.remove()`，或直接使用 `removeIf()`；普通下标循环删除还要避免元素前移后被跳过。fail-fast 通过结构修改计数发现部分非法修改，只是尽力检测，单线程也能触发，不能充当并发安全机制。CopyOnWriteArrayList 的迭代器读取创建时快照，不反映后来更新，也不支持迭代器删除；ConcurrentHashMap 的遍历是弱一致性，不能当作全表某一时刻的快照。
+
+来源：[小林coding：Java集合面试题](https://xiaolincoding.com/interview/collections.html)。",383
+1fa8a16b-ff3d-4e31-8c43-fb0d92841755,01_java_basics_collections.md,10,61,63,body-v1,9d5c50ab2bfa711ec35144a2b24d1310be488673d1e851ab11fdbe49fc26b605,"{""v"":1,""headingPath"":[""Java 高频面试学习笔记：基础与集合"",""Q10 HashSet、LinkedHashSet 和 TreeSet 怎样判断重复与顺序？""],""startLine"":61,""endLine"":63,""sourceHash"":""9d5c50ab2bfa711ec35144a2b24d1310be488673d1e851ab11fdbe49fc26b605"",""indexVersion"":""body-v1"",""ordinal"":10,""documentName"":""01_java_basics_collections.md""}","三者都用于保存不重复元素，但去重与排序规则不同。HashSet 基于 HashMap，使用 hashCode 与 equals 判重，不保证迭代顺序；LinkedHashSet 在哈希结构上维护插入顺序，适合既去重又保留输入次序。TreeSet 基于有序树结构，按照自然顺序或 Comparator 排列，比较结果为 0 时视为同一元素。因此比较器应与希望表达的相等规则一致，否则可能把业务上不同的对象合并。HashSet 和 LinkedHashSet 可容纳一个 null，TreeSet 是否接受 null 取决于比较器，不能一概推广。需要并发写入时还应另选并发集合或统一同步。
+
+来源：[小林coding：Java集合面试题](https://xiaolincoding.com/interview/collections.html)。",372
+41ab0fc0-796c-4e16-8260-6633b57b5c19,01_product_guide.md,0,3,3,body-v1,03ec60062f486410fc28a13a0537e2792a29fab5d2ce5b13069a0875a75c9968,"{""v"":1,""headingPath"":[""问档 DocAsk 产品导览（2026-11-11 v10 原文交付版）""],""startLine"":3,""endLine"":3,""sourceHash"":""03ec60062f486410fc28a13a0537e2792a29fab5d2ce5b13069a0875a75c9968"",""indexVersion"":""body-v1"",""ordinal"":0,""documentName"":""01_product_guide.md""}",问档 DocAsk 是一个面向文档问答的 Agent。公开体验采用资料原文交付：模型负责检索和选择来源，服务端完整展示选中的检索片段、来源编号及原文位置。你可以查找项目实现，也可以复习 Java 后端与计算机基础。,107
+eb94d0ed-f530-4d0b-a786-59817a968ba8,01_product_guide.md,1,7,11,body-v1,03ec60062f486410fc28a13a0537e2792a29fab5d2ce5b13069a0875a75c9968,"{""v"":1,""headingPath"":[""问档 DocAsk 产品导览（2026-11-11 v10 原文交付版）"",""问档 DocAsk 能做什么""],""startLine"":7,""endLine"":11,""sourceHash"":""03ec60062f486410fc28a13a0537e2792a29fab5d2ce5b13069a0875a75c9968"",""indexVersion"":""body-v1"",""ordinal"":1,""documentName"":""01_product_guide.md""}","1. **对着资料提问**：在已发布的项目资料和八股学习资料中查找知识点，保留问题中的术语、配置项和版本条件。
+2. **直接核对原文**：展示本轮检索到的完整片段，来源可打开到文档、章节及对应行号。
+3. **查看执行过程**：每次提问保留模型调用、知识库检索、工具调用以及运行状态，便于了解资料是怎样找到的。
+
+项目资料介绍问档的能力、工程取舍与历史评测。学习资料按十个主题整理100道问答，参考小林 coding 的公开文章并保留逐题链接，是独立学习整理稿，不是官方原文或整站镜像。",244
+7e6b0460-ce45-40d7-bb55-72d3b262e68c,01_product_guide.md,2,15,19,body-v1,03ec60062f486410fc28a13a0537e2792a29fab5d2ce5b13069a0875a75c9968,"{""v"":1,""headingPath"":[""问档 DocAsk 产品导览（2026-11-11 v10 原文交付版）"",""怎样体验一次有出处的问答""],""startLine"":15,""endLine"":19,""sourceHash"":""03ec60062f486410fc28a13a0537e2792a29fab5d2ce5b13069a0875a75c9968"",""indexVersion"":""body-v1"",""ordinal"":2,""documentName"":""01_product_guide.md""}","先提一个具体问题，例如“问档怎样处理进程中断”或“REQUIRES_NEW 和 NESTED 有什么区别”。系统检索后会展示“资料原文”及来源。阅读时先看段落里的适用条件和例外，再点开来源查看上下文。
+
+模型最多选择三个来源；服务端保留这些命中片段的完整正文，不把模型另写的总结作为答案。因此同一段里的“通常”“仅在某条件下”“不保证”等范围不会在交付时被改成无条件结论。原文较长时可以继续问一个更具体的问题，帮助下一轮定位。
+
+页面上的精选示例是已保存并核对的运行，现场提问会重新检索。原文交付减少了改写和引用配对带来的问题，但资料本身是否正确、选中片段是否足以覆盖问题，仍需结合来源判断。",296
+5a04356b-68ea-4336-bd8d-78b3b10391b8,01_product_guide.md,3,23,27,body-v1,03ec60062f486410fc28a13a0537e2792a29fab5d2ce5b13069a0875a75c9968,"{""v"":1,""headingPath"":[""问档 DocAsk 产品导览（2026-11-11 v10 原文交付版）"",""来源编号与资料原文怎样对应""],""startLine"":23,""endLine"":27,""sourceHash"":""03ec60062f486410fc28a13a0537e2792a29fab5d2ce5b13069a0875a75c9968"",""indexVersion"":""body-v1"",""ordinal"":3,""documentName"":""01_product_guide.md""}","公开执行器使用 sourceAnswer 工具。模型只选择本轮真实检索产生的 citationId，并提供该片段内一小段连续原文作为锚点；可用 full 或 partial 表明所选资料的覆盖范围。正文及编号由服务端生成，模型不能提交自由的 answer、text、reason 或自编引用编号。
+
+服务端核验来源属于本轮检索、仍有访问权限，且锚点确实出现在对应片段中，再对来源去重和编号。展示的正文直接取自同一个来源记录，保留命中片段内的否定、条件和例外；原文中的代码、HTML示例或数字标记不会被当作新的回答引用。
+
+这证明展示内容来自所选原文，不是对任意生成句子完成了语义判定，也不是对资料正确性或完整性的保证。来源片段之外的上下文可以通过原文入口继续查看。",332
+8dd085b6-2434-4d4e-ab3e-ef6160357ef1,01_product_guide.md,4,31,33,body-v1,03ec60062f486410fc28a13a0537e2792a29fab5d2ce5b13069a0875a75c9968,"{""v"":1,""headingPath"":[""问档 DocAsk 产品导览（2026-11-11 v10 原文交付版）"",""只找到部分资料时会怎样""],""startLine"":31,""endLine"":33,""sourceHash"":""03ec60062f486410fc28a13a0537e2792a29fab5d2ce5b13069a0875a75c9968"",""indexVersion"":""body-v1"",""ordinal"":4,""documentName"":""01_product_guide.md""}","问题包含多个子问题、版本条件或真实业务数据时，现有资料可能只支持其中一部分。模型选择 partial 后，服务端固定显示“本次资料只能支持问题的一部分，未覆盖的内容无法确认”，同时交付有依据部分的完整原文。
+
+full 表示模型认为所选资料覆盖全部问题，省略该字段也按 full 处理；这只是覆盖声明，仍需核对资料，并不是服务端已经证明答案完整。没有可支持部分且实际检索后仍无法确认时，走独立的不足提示，不能把 partial 与不足信号混在一次交付中。",227
+bc5bc748-3319-4485-8acb-30d2c63970ad,01_product_guide.md,5,37,47,body-v1,03ec60062f486410fc28a13a0537e2792a29fab5d2ce5b13069a0875a75c9968,"{""v"":1,""headingPath"":[""问档 DocAsk 产品导览（2026-11-11 v10 原文交付版）"",""资料不足或模型暂时无法完成时会怎样""],""startLine"":37,""endLine"":47,""sourceHash"":""03ec60062f486410fc28a13a0537e2792a29fab5d2ce5b13069a0875a75c9968"",""indexVersion"":""body-v1"",""ordinal"":5,""documentName"":""01_product_guide.md""}","“本次可用资料不足以确认”需要先发生真实检索，不能只由模型在未查资料时直接宣布。它表达的是这次检索无法确认问题，不是证明整个知识库不存在相关知识。
+
+交付结构或来源选择不符合规则时，系统允许修正一次。模型短暂故障会按错误类型有界重试；仍无法可靠交付时，结果明确标为“自动整理暂未完成，本次未能确认你的问题”。已有本轮检索资料时，可以附上“原文参考”，请你检查是否覆盖问题；参考不是已经验证的完整回答。
+
+故障发生时，如果没有既有的本轮登记来源，不会把任意近邻作为答案发布。如果此前尚未完成可读检索，服务端仍会用原始问题真正调用受限 KnowledgeTool，检查获准资料是否可读；这次服务端读取不会被当作模型已经选定的答复来源，只显示固定未确认提示。已有真实无匹配检索不因回退重复执行。没有可用检索工具、获准知识库或可读检索时报告失败，不把服务故障说成已经证明资料不存在。
+
+已有本轮来源只表示模型实际检索取得了资料，不表示已经提交合法sourceAnswer或完成相关性判断，因此随故障展示的内容始终只是原文参考。
+
+复合问题的参考按真实检索组轮流保留来源，最多三条，减少一组资料占满预算而挤掉另一子问题的情况。这个分配仍可能保留不相关资料或遗漏更多子问题，不能代替相关性与完整性判断。
+
+回退不会重新执行已经完成的工具，也不会改用其他人的权限。取消、租约失效和线程中断会停止后续执行，不能为了展示内容绕过这些状态。",610
+d48e00ba-eb7d-47ef-a94b-258101d0cd64,01_product_guide.md,6,51,53,body-v1,03ec60062f486410fc28a13a0537e2792a29fab5d2ce5b13069a0875a75c9968,"{""v"":1,""headingPath"":[""问档 DocAsk 产品导览（2026-11-11 v10 原文交付版）"",""日期问题与知识问题能一起问吗""],""startLine"":51,""endLine"":53,""sourceHash"":""03ec60062f486410fc28a13a0537e2792a29fab5d2ce5b13069a0875a75c9968"",""indexVersion"":""body-v1"",""ordinal"":6,""documentName"":""01_product_guide.md""}","可以。仅问当前日期时，系统通过 getDate 取得真实日期后直接展示；若同时询问日期和知识点，会继续检索知识资料，并在结果中保留实际取得的日期，不会只交一个日期就结束整个问题。
+
+当前日期不由模型记忆推测，知识内容也不会因为同时提到日期就自动变成最新网页信息。公开体验没有实时网页搜索工具。",146
+05301cd6-1cb1-48df-b531-3717a36ff7a0,01_product_guide.md,7,57,61,body-v1,03ec60062f486410fc28a13a0537e2792a29fab5d2ce5b13069a0875a75c9968,"{""v"":1,""headingPath"":[""问档 DocAsk 产品导览（2026-11-11 v10 原文交付版）"",""任务排队、取消和重启怎样处理""],""startLine"":57,""endLine"":61,""sourceHash"":""03ec60062f486410fc28a13a0537e2792a29fab5d2ce5b13069a0875a75c9968"",""indexVersion"":""body-v1"",""ordinal"":7,""documentName"":""01_product_guide.md""}","提问先写入数据库队列，再由后台领取。重试同一提交意图不会另建一次运行。尚未执行的排队任务在服务重启后可以继续领取；已经开始、结果未知的任务在租约到期后标记中断，不自动重放。
+
+取消是协作式的，已发出的外部请求不一定立即停止。正常消息和成功终态写入时都会检查取消状态与租约，避免迟到结果继续写成正常答复。达到20步上限仍没有交付内容时会记为失败；同一模型批次混合检索与最终交付也会先被拒绝，不能出现尚未取到资料就提前落答案的情况。
+
+每次同步模型请求都有调用方等待期限，按当前设置为30秒；超过期限后丢弃迟到结果。它不包括发送前的节流等待，也不是整个多步问题必定在30秒内结束。模型请求的连接与读取设置、受限传输执行器和故障处理见工程案例。",319
+b0ef220b-6e55-41d7-9f0a-68b747430477,01_product_guide.md,8,65,68,body-v1,03ec60062f486410fc28a13a0537e2792a29fab5d2ce5b13069a0875a75c9968,"{""v"":1,""headingPath"":[""问档 DocAsk 产品导览（2026-11-11 v10 原文交付版）"",""公开体验的范围""],""startLine"":65,""endLine"":68,""sourceHash"":""03ec60062f486410fc28a13a0537e2792a29fab5d2ce5b13069a0875a75c9968"",""indexVersion"":""body-v1"",""ordinal"":8,""documentName"":""01_product_guide.md""}","- 游客无需登录，只能访问已发布资料、精选示例和自己的会话，身份通过浏览器 Cookie 识别。
+- 实际工具是 KnowledgeTool、getDate、sourceAnswer、terminate，分别用于检索、日期、原文交付和结束控制，不提供数据库、文件系统或邮件操作。
+- 私有知识库和其他用户的会话不在游客访问范围内；提问受频率和并发限制。
+- 资料格式以 Markdown 为主，尚未实现完整的 PDF、Word 解析链路。",219
+d93d98b7-cfa4-4c9d-9598-d58d4c0ecb8a,01_product_guide.md,9,72,74,body-v1,03ec60062f486410fc28a13a0537e2792a29fab5d2ce5b13069a0875a75c9968,"{""v"":1,""headingPath"":[""问档 DocAsk 产品导览（2026-11-11 v10 原文交付版）"",""页面上的评测数字代表什么""],""startLine"":72,""endLine"":74,""sourceHash"":""03ec60062f486410fc28a13a0537e2792a29fab5d2ce5b13069a0875a75c9968"",""indexVersion"":""body-v1"",""ordinal"":9,""documentName"":""01_product_guide.md""}","项目的50题检索评测使用单独冻结的四份文档，衡量那组样本上的检索表现。它不是全站回答正确率，也不是后来新增的100题学习知识库已经取得的成绩。样本、计分口径和新旧结果见《问档 DocAsk 能力归属》的检索评测部分。
+
+资料会随发布更新。退役版本的历史会话正文可以保留，但旧原文入口可能不再可用；精选示例随当前资料更新。产品名称为问档 DocAsk，部分仓库和部署标识仍沿用早期内部代号 exobrain。",203
+8ee00625-a3a2-4caf-a242-702cef420cba,01_product_guide.md,10,78,78,body-v1,03ec60062f486410fc28a13a0537e2792a29fab5d2ce5b13069a0875a75c9968,"{""v"":1,""headingPath"":[""问档 DocAsk 产品导览（2026-11-11 v10 原文交付版）"",""本地验证与发布状态""],""startLine"":78,""endLine"":78,""sourceHash"":""03ec60062f486410fc28a13a0537e2792a29fab5d2ce5b13069a0875a75c9968"",""indexVersion"":""body-v1"",""ordinal"":10,""documentName"":""01_product_guide.md""}",本文对应2026-11-11包含分块进展修复的发布准备稿。单元测试468项，464通过、4项既有Windows环境条件跳过；新增分块进展与原件回归已通过，同发布代码的真实PostgreSQL集成70项通过、无跳过。这些本地结果不是用户量、全站回答准确率或线上可用率，准备中的资料不代表已经完成生产验收。,151
+c473b9c0-2061-4b16-9488-644e99b6833f,01_product_guide.md,11,82,84,body-v1,03ec60062f486410fc28a13a0537e2792a29fab5d2ce5b13069a0875a75c9968,"{""v"":1,""headingPath"":[""问档 DocAsk 产品导览（2026-11-11 v10 原文交付版）"",""资料何时可以用于回答""],""startLine"":82,""endLine"":84,""sourceHash"":""03ec60062f486410fc28a13a0537e2792a29fab5d2ce5b13069a0875a75c9968"",""indexVersion"":""body-v1"",""ordinal"":11,""documentName"":""01_product_guide.md""}","资料需要经过解析、正文分块和索引检查，才能成为有效检索来源。分块过程每次输出后必须继续前进，不能反复产生同一范围；一段合法的小文档也可能暴露这种边界，不能只靠文件大小限制来避免。
+
+新修复确保不能继续合并下一段时，起点仍严格前进，不跳过尚未处理的内容。实际导入和生效索引需要核验，上传请求已经受理不等于资料已经完整入库；生产发布与实际问答结果由发布回执确认。",179
+7ab923f9-97cc-4992-82dd-dcb675d608d6,02_engineering_cases.md,0,3,3,body-v1,637c98fe895d843b050c02eff3f56c1e9ba3128888c5c0267dedd7871e70864c,"{""v"":1,""headingPath"":[""问档 DocAsk 工程案例（2026-11-11 v10 原文交付版）""],""startLine"":3,""endLine"":3,""sourceHash"":""637c98fe895d843b050c02eff3f56c1e9ba3128888c5c0267dedd7871e70864c"",""indexVersion"":""body-v1"",""ordinal"":0,""documentName"":""02_engineering_cases.md""}",问档在开源 JChatMind 基础上改造了执行、权限、索引和答复交付。下面用具体问题说明机制与边界；历史演练说明对应环境中的观察，不作为吞吐能力或服务时延承诺。,81
+fc3e4eca-5462-4ad9-b834-3cacd6537252,02_engineering_cases.md,1,7,11,body-v1,637c98fe895d843b050c02eff3f56c1e9ba3128888c5c0267dedd7871e70864c,"{""v"":1,""headingPath"":[""问档 DocAsk 工程案例（2026-11-11 v10 原文交付版）"",""案例一：重复提交为什么不会新建两次运行""],""startLine"":7,""endLine"":11,""sourceHash"":""637c98fe895d843b050c02eff3f56c1e9ba3128888c5c0267dedd7871e70864c"",""indexVersion"":""body-v1"",""ordinal"":1,""documentName"":""02_engineering_cases.md""}","网络超时不等于服务器没有受理。问档按“身份、会话、幂等键”识别一次提交意图，用户消息、输入快照、运行记录和队列任务在同一事务中保存，并由数据库唯一约束兜底。
+
+同一个键和相同内容再次提交会取得原运行，同键内容不同则拒绝；一个会话也不能同时存在两个排队或运行中的任务。同机双实例演练中，同键依次发给两个实例共三次，取得同一运行；同会话用不同键并发提交时，一个受理、一个冲突。
+
+这里避免的是重复提交生成重复运行。模型请求可能按故障类型进行有限重试，所以不能把它扩展成所有模型或外部服务调用的 exactly-once。",258
+75179431-bed9-4a37-ab74-481b5473807d,02_engineering_cases.md,2,15,21,body-v1,637c98fe895d843b050c02eff3f56c1e9ba3128888c5c0267dedd7871e70864c,"{""v"":1,""headingPath"":[""问档 DocAsk 工程案例（2026-11-11 v10 原文交付版）"",""案例二：取消和租约失效怎样挡住迟到写回""],""startLine"":15,""endLine"":21,""sourceHash"":""637c98fe895d843b050c02eff3f56c1e9ba3128888c5c0267dedd7871e70864c"",""indexVersion"":""body-v1"",""ordinal"":2,""documentName"":""02_engineering_cases.md""}","取消请求先被持久化，后台在检查点停止继续执行。已经发出的模型请求不一定能够撤回，但取消后不能继续把迟到结果当作正常答复。
+
+写消息时在同一事务中锁定任务行，检查 RUNNING 状态、fencing token、取消标记和租约期限，再写消息及最终答复关联。写入也可能等待其他数据库行，因此完成相关写入后还要复查租约；不满足条件就回滚整笔写入。成功终态也在写入前后检查相同的成功条件。
+
+期限判断使用 PostgreSQL 的 clock_timestamp()，因为事务中的 NOW() 固定在事务开始时刻，不能反映等待期间已经过去的时间。取消或中断终态仍可写入，不会因为用于成功执行的租约已经失效而无法收尾。
+
+状态、取消与期限检查各有作用。对话任务领取后不自动重放，fencing token 不会像可重新领取的导入任务那样不断前进，不能把所有迟到保护都归因于 fencing。先完成还是先取消，以持锁事务实际提交的结果为准；后来的取消不撤销已经提交的正常答复。",433
+9d99d5e4-a838-4a7b-82ea-d3f10e557de7,02_engineering_cases.md,3,25,29,body-v1,637c98fe895d843b050c02eff3f56c1e9ba3128888c5c0267dedd7871e70864c,"{""v"":1,""headingPath"":[""问档 DocAsk 工程案例（2026-11-11 v10 原文交付版）"",""案例三：进程重启后哪些任务能够继续""],""startLine"":25,""endLine"":29,""sourceHash"":""637c98fe895d843b050c02eff3f56c1e9ba3128888c5c0267dedd7871e70864c"",""indexVersion"":""body-v1"",""ordinal"":3,""documentName"":""02_engineering_cases.md""}","尚未执行的 QUEUED 任务已经持久化，服务启动后可由 worker 继续领取。领取使用包含 FOR UPDATE SKIP LOCKED 的更新语句，多个 worker 跳过其他事务已锁定的候选任务。
+
+RUNNING 任务若失去执行进程，在租约过期后记为中断，不自动重放，因为外部调用可能已经发生，系统无法证明整轮重跑不会重复。如果任务此前已经登记取消，过期处理保留取消语义。
+
+2026-10-18 的演练使用同机两个独立 JVM 和一个 PostgreSQL 库。租约临时压到20秒，强行终止执行进程后，另一实例约22.1秒后将该运行标为中断，没有自动重放。默认租约为120秒，不能把22.1秒当作线上恢复承诺；跨主机、网络分区和时钟漂移没有在这次演练中验证。",335
+b4f87895-f477-4db2-b37c-eafa86e51ab1,02_engineering_cases.md,4,33,37,body-v1,637c98fe895d843b050c02eff3f56c1e9ba3128888c5c0267dedd7871e70864c,"{""v"":1,""headingPath"":[""问档 DocAsk 工程案例（2026-11-11 v10 原文交付版）"",""案例四：行锁等待和线程中断为什么不能忽略""],""startLine"":33,""endLine"":37,""sourceHash"":""637c98fe895d843b050c02eff3f56c1e9ba3128888c5c0267dedd7871e70864c"",""indexVersion"":""body-v1"",""ordinal"":4,""documentName"":""02_engineering_cases.md""}","心跳、消息落库和终态更新都可能等待数据库锁。一个任务若堵住共用心跳线程，会牵连其他运行；一次写入若跨过租约期限，也不能因为进入事务时还有效就继续成功提交。
+
+问档为每个运行提供独立的心跳调度，续租走独立连接与短事务并限制锁等待。检查点遇阻时先在预算内重试，再读取状态与期限确认能否继续；可能阻塞的更新之后再次核验。锁冲突严重时允许失败或中断，不采用无限等待。
+
+模型节流和重试等待也会分段检查运行状态。线程中断、取消或租约丢失时停止等待和后续请求；这些控制信号不能被模型故障的回退逻辑吞掉，也不能在收到迟到响应后继续写正常答复。",264
+8656caf7-9863-43ab-97e4-39eac2c88843,02_engineering_cases.md,5,41,45,body-v1,637c98fe895d843b050c02eff3f56c1e9ba3128888c5c0267dedd7871e70864c,"{""v"":1,""headingPath"":[""问档 DocAsk 工程案例（2026-11-11 v10 原文交付版）"",""案例五：后台执行按谁的权限检索""],""startLine"":41,""endLine"":45,""sourceHash"":""637c98fe895d843b050c02eff3f56c1e9ba3128888c5c0267dedd7871e70864c"",""indexVersion"":""body-v1"",""ordinal"":5,""documentName"":""02_engineering_cases.md""}","任务可能排队，也可能由另一进程领取，因此后台不依赖原 HTTP 请求线程的登录上下文。提交人的身份和账号版本随任务持久化，领取时重新核对账号、会话、助手与模型，并比较提交时保存的助手配置哈希。
+
+排队期间模型、提示词、工具或知识库范围变化时，拒绝执行，不悄悄换用另一份配置。每次工具调用前再次校验执行权限，知识库参数必须落在助手获准范围内，游客还受公开知识库白名单限制。
+
+原文参考回退同样使用受限的 KnowledgeTool，不直接扫描数据库中的任意资料；它不会换用其他人的权限，也不会调用邮件、数据库或文件系统工具。权限复核能停止后续行为，但不能撤回已经发出的外部请求。",288
+8dc24989-794a-4594-ab0a-9310e8a19e3f,02_engineering_cases.md,6,49,55,body-v1,637c98fe895d843b050c02eff3f56c1e9ba3128888c5c0267dedd7871e70864c,"{""v"":1,""headingPath"":[""问档 DocAsk 工程案例（2026-11-11 v10 原文交付版）"",""案例六：怎样处理编号合法却指错段落的问题""],""startLine"":49,""endLine"":55,""sourceHash"":""637c98fe895d843b050c02eff3f56c1e9ba3128888c5c0267dedd7871e70864c"",""indexVersion"":""body-v1"",""ordinal"":6,""documentName"":""02_engineering_cases.md""}","旧式交付让模型同时维护自由正文和引用数组。编号在合法范围内，只能说明它指向某条来源，不能证明这条来源支持正文；即使额外检查一段短引存在于原文，也不能据此验证任意改写。
+
+公开执行器改用 sourceAnswer。模型提交最多三个 citationId、各自片段中的连续原文锚点及可选 full/partial 覆盖状态，不提交 answer、text、reason 或自编编号。服务端检查来源身份、锚点和访问范围，按真实来源去重编号，完整展示选中命中的正文。编号与正文从同一个来源记录产生，不再由模型配对两套内容。
+
+输出明确称为“资料原文”。片段内的否定、条件和例外会一起保留，不因模型改写而被删成无条件结论。代码、HTML和原有数字标记作为原文显示，不充当新的回答引用。这个机制不判断原作者是否正确，也不保证选中片段足以回答所有问题。
+
+只覆盖部分版本、数据或子问题时，coverage 必须选择 partial，服务端附加固定的部分覆盖提示；省略覆盖字段按 full 处理。没有可支持部分时，insufficient:true 与 sources、coverage 互斥，而且必须先真实检索。非法类型、未知覆盖值及自由原因字段被拒绝。覆盖声明仍来自模型，固定提示不构成语义证明。",542
+3e1ef170-d49d-4fd3-845c-2b1d5a849fb3,02_engineering_cases.md,7,59,65,body-v1,637c98fe895d843b050c02eff3f56c1e9ba3128888c5c0267dedd7871e70864c,"{""v"":1,""headingPath"":[""问档 DocAsk 工程案例（2026-11-11 v10 原文交付版）"",""案例七：模型没有正确交付时，怎样避免空答复成功""],""startLine"":59,""endLine"":65,""sourceHash"":""637c98fe895d843b050c02eff3f56c1e9ba3128888c5c0267dedd7871e70864c"",""indexVersion"":""body-v1"",""ordinal"":7,""documentName"":""02_engineering_cases.md""}","需要知识回答时先实际检索，再单独使用 sourceAnswer 交付来源，或在真实检索后返回不足信号。同一批次混合 KnowledgeTool 与最终交付会先被拒绝，不会先执行一部分工具或在证据尚未取得时落答案。
+
+格式、来源 ID 或锚点无效时，系统给一次修正机会。再次无效或适当模型故障后，已有本轮登记检索来源时可以交付明确标注的“原文参考”，不要求模型此前已经成功交付sourceAnswer。如果没有既有本轮来源且此前尚未完成可读检索，服务端仍用原始问题执行正常受限 KnowledgeTool检查可读性，但不发布这次服务端读取的近邻，只给固定服务未完成/未确认提示。已有可读的无匹配检索不被重复执行。没有可用工具、获准知识库或可读检索时报告失败，不能伪装成已经查过资料。
+
+正常不足提示必须发生在真实检索之后；NO_MATCH 表示该次检索没有匹配片段，已有片段也可能不足以确认问题。服务调用失败不是NO_MATCH，也不能证明整个知识库不存在相关知识。真实不足、正常原文、部分覆盖、参考回退和服务未完成是不同的结果，运行有交付不能单独算问题答对。
+
+达到20步上限仍未交付内容时，运行记为 ERROR，不再把循环结束等同于有答复。只有日期的问题在 getDate 成功后可由服务端直接展示实际日期；同时包含日期和知识点的问题会继续检索，最后保留日期与原文资料，不以单个日期提前结束。",597
+24edbc22-9968-4832-b72c-654c8921ba7d,02_engineering_cases.md,8,69,73,body-v1,637c98fe895d843b050c02eff3f56c1e9ba3128888c5c0267dedd7871e70864c,"{""v"":1,""headingPath"":[""问档 DocAsk 工程案例（2026-11-11 v10 原文交付版）"",""案例八：模型故障为什么需要分类与有界处理""],""startLine"":69,""endLine"":73,""sourceHash"":""637c98fe895d843b050c02eff3f56c1e9ba3128888c5c0267dedd7871e70864c"",""indexVersion"":""body-v1"",""ordinal"":8,""documentName"":""02_engineering_cases.md""}","连接问题、读取超时、限流、上游服务故障和返回内容无法解析，不是同一种错误。问档根据可取得的状态码和异常类型分类，在有限预算内重试适合重试的请求，并记录安全的诊断信息；不会把所有失败都归因于429。
+
+对历史记录只报已知事实：一次验证中的5次模型失败，只有1次具有明确的429证据，其余旧记录不足以确定具体原因。本版增加分类和调用记录，是为了让后续故障能够区分，而不是补造旧故障的原因。
+
+模型仍无法完成时，已有本轮真实检索来源可以给出未确认的原文参考，来源存在不等于相关性已经验证。此前没有既有本轮来源时，必要的服务端读取只检查可读性，不发布这些任意近邻。回退不重复执行已完成工具，也不尝试外部副作用。未知编程异常、运行取消、租约失效和线程中断不能被包装成正常回退成功。",335
+abeac7f8-7a6f-4faa-90b6-f2c903be9b37,02_engineering_cases.md,9,77,79,body-v1,637c98fe895d843b050c02eff3f56c1e9ba3128888c5c0267dedd7871e70864c,"{""v"":1,""headingPath"":[""问档 DocAsk 工程案例（2026-11-11 v10 原文交付版）"",""案例九：失败的旧问题如何进入下一轮""],""startLine"":77,""endLine"":79,""sourceHash"":""637c98fe895d843b050c02eff3f56c1e9ba3128888c5c0267dedd7871e70864c"",""indexVersion"":""body-v1"",""ordinal"":9,""documentName"":""02_engineering_cases.md""}","失败、取消或中断的运行可能只留下用户提问。直接拼接历史会让旧问题看起来仍待执行，旧工具结果也可能被误用为本轮证据。
+
+问档按运行整理输入：已回答轮次保留相关上下文，未完成旧轮只把提问作为背景，丢弃其工具结果，并说明它不是当前待办。本轮来源登记只接受本轮实际执行后的检索返回。用户仍可以明确要求重答上一题，这种情况下会重新取证。",163
+5dba999d-d1af-414f-b5a0-ea9615e83c0e,02_engineering_cases.md,10,83,89,body-v1,637c98fe895d843b050c02eff3f56c1e9ba3128888c5c0267dedd7871e70864c,"{""v"":1,""headingPath"":[""问档 DocAsk 工程案例（2026-11-11 v10 原文交付版）"",""案例十：检索分数下降时怎样区分实现与计分问题""],""startLine"":83,""endLine"":89,""sourceHash"":""637c98fe895d843b050c02eff3f56c1e9ba3128888c5c0267dedd7871e70864c"",""indexVersion"":""body-v1"",""ordinal"":10,""documentName"":""02_engineering_cases.md""}","从标题向量改为正文分块后，旧 frozen-v1 判据下 Hit@3 从0.850降到0.600。旧判据要求片段行号包含标题行，而正文片段从正文开始计行、标题保存在章节路径，因此两种表示的证据定位不同。
+
+项目保留旧判据与旧结果，另行冻结 body-window-v2：核对证据正文、所需事实与章节标题，不再要求标题必须落在正文片段的行号范围内。两组已保存检索结果按同一新口径重新计分，没有重跑向量模型或数据库。
+
+在50题冻结集的40道有答案题上，标题索引与正文索引的 Hit@1 分别为0.650、0.875，前三条结果的证据单元覆盖分别为34/44、43/44。新口径是看过旧结果后提出的诊断口径，不能作为事先设定的独立盲测。
+
+当前仍存在排序、干扰片段与资料不足处理的改进空间。混合检索和重排尚未实现，向量距离拒答阈值未启用；新增100题学习资料另行维护，不属于这组历史评测语料，原文交付也不会自动提升这些检索指标。",412
+56bd6682-6d86-481c-ba52-b104e5ae7831,02_engineering_cases.md,11,93,95,body-v1,637c98fe895d843b050c02eff3f56c1e9ba3128888c5c0267dedd7871e70864c,"{""v"":1,""headingPath"":[""问档 DocAsk 工程案例（2026-11-11 v10 原文交付版）"",""案例十一：请求间隔怎样进入实际游客运行""],""startLine"":93,""endLine"":95,""sourceHash"":""637c98fe895d843b050c02eff3f56c1e9ba3128888c5c0267dedd7871e70864c"",""indexVersion"":""body-v1"",""ordinal"":11,""documentName"":""02_engineering_cases.md""}","仅在配置里填写模型请求间隔，不保证手工创建的对象已经接入节流。游客执行器曾手工new运行工厂，而门控依赖Spring字段注入，手工对象因此保持默认NONE。现在容器工厂和游客工厂都要求显式传入同一个必需的ModelRequestGate，并由实际公开运行时回归验证发送前预约门控的路径。
+
+发送前的节流等待和重试退避分片检查取消、租约失效及线程中断。后续重试所需时隙超过20秒重试开始窗口时不再发送该请求；这不是整轮运行的20秒期限。候选验证采用10秒请求间隔、单worker配置，这属于调用压力控制，不是检索算法改进，也不能保证上游永远不会限流。",274
+2129674a-dc5b-4932-a3b2-d1329556ec0c,02_engineering_cases.md,12,99,103,body-v1,637c98fe895d843b050c02eff3f56c1e9ba3128888c5c0267dedd7871e70864c,"{""v"":1,""headingPath"":[""问档 DocAsk 工程案例（2026-11-11 v10 原文交付版）"",""案例十二：同步调用期限和受限传输执行器""],""startLine"":99,""endLine"":103,""sourceHash"":""637c98fe895d843b050c02eff3f56c1e9ba3128888c5c0267dedd7871e70864c"",""indexVersion"":""body-v1"",""ordinal"":12,""documentName"":""02_engineering_cases.md""}","连接5秒、HTTP读取30秒不能单独保证整次模型调用最多30秒。新实现用ModelCallDeadline包住每次同步供应商调用，期限取LLM读取设置，当前为30秒；调用方等待到期后取消Future，拒绝迟到结果继续进入Agent交付。发送前节流等待和Agent的多步循环不在这一次请求预算内。
+
+一个模型运行服务的客户端共享最多4个传输执行槽，使用无等待队列的交接方式。供应商忽略中断时仍占用原槽直到实际返回，不会不断创建替代线程或堆积排队。槽耗尽返回安全的不可用诊断；超时取消不承诺远端请求立即停止，但已经取消的Future不会把晚结果交回调用方。
+
+默认模型选项关闭内部自动工具执行，显式要求开启也会被拒绝。传输线程只调用供应商，Agent工具执行、权限检查与消息写入仍在调用线程及正常守卫下完成，不能让迟到模型在内部执行工具或写数据库。",372
+f390b1c2-9929-4739-a924-f584d4942834,02_engineering_cases.md,13,107,109,body-v1,637c98fe895d843b050c02eff3f56c1e9ba3128888c5c0267dedd7871e70864c,"{""v"":1,""headingPath"":[""问档 DocAsk 工程案例（2026-11-11 v10 原文交付版）"",""案例十三：复合问题的原文参考怎样分配预算""],""startLine"":107,""endLine"":109,""sourceHash"":""637c98fe895d843b050c02eff3f56c1e9ba3128888c5c0267dedd7871e70864c"",""indexVersion"":""body-v1"",""ordinal"":13,""documentName"":""02_engineering_cases.md""}","把各次检索的第一名混成一个总体排名，或直接取最早一组的前三条，都可能让一个子问题占满参考预算。参考选择现在按本轮实际完成的检索序号分组，先从每组取一条，再轮流补下一排名候选，并执行授权过滤与同一来源范围去重，最多保留三项。
+
+这个机制让多组已完成检索有机会被保留，减少第一组挤掉另一子问题证据的情况。它不比较不同查询的语义置信度，不证明原文一定相关或问题已答全；超过三项预算时仍可能缺项。输出始终注明自动整理未完成和原文参考，不能称为经过语义核验的完整答案。",229
+448f9b69-f737-4926-8fe1-7d8873e72094,02_engineering_cases.md,14,113,113,body-v1,637c98fe895d843b050c02eff3f56c1e9ba3128888c5c0267dedd7871e70864c,"{""v"":1,""headingPath"":[""问档 DocAsk 工程案例（2026-11-11 v10 原文交付版）"",""本地验证与生产边界""],""startLine"":113,""endLine"":113,""sourceHash"":""637c98fe895d843b050c02eff3f56c1e9ba3128888c5c0267dedd7871e70864c"",""indexVersion"":""body-v1"",""ordinal"":14,""documentName"":""02_engineering_cases.md""}",2026-11-11包含分块进展修复的发布准备稿已完成单元468项，464通过、4项既有Windows环境条件跳过，其中新增5项分块进展与真实触发原件回归通过。同步调用期限、四槽无队列、手动工具守卫与检索组参考分配检查继续保留；同发布代码的真实PostgreSQL集成70项全部通过、无跳过。生产切换与实际公开问答另行验收，不用本地通过数预测线上回答准确率或可用率。,183
+1128fa13-0054-4d28-abea-e85091da7767,02_engineering_cases.md,15,117,121,body-v1,637c98fe895d843b050c02eff3f56c1e9ba3128888c5c0267dedd7871e70864c,"{""v"":1,""headingPath"":[""问档 DocAsk 工程案例（2026-11-11 v10 原文交付版）"",""案例十四：正文分块为什么必须严格前进""],""startLine"":117,""endLine"":121,""sourceHash"":""637c98fe895d843b050c02eff3f56c1e9ba3128888c5c0267dedd7871e70864c"",""indexVersion"":""body-v1"",""ordinal"":15,""documentName"":""02_engineering_cases.md""}","合法小文档也可能让分块循环失去进展。一个段落自身能放进预算，但与下一段合并会超预算时，当前块可能只包含一个atom，即`last == first`。原`nextStart`重叠起点计算在这条分支返回原index，外层while再次输出完全相同的Range，持续追加直到Java堆内存耗尽。原文解析正常和单块大小有界，都不能证明整个循环会结束。
+
+修复要求下一起点严格大于first：重叠起点本来已前进时保留它，否则使用`first + 1`。当前atom已经包含在输出块中，因此继续到下一个atom既不会重发同一块，也不跳过尚未处理的内容；可保留的重叠仍在预算内处理。
+
+本地检查覆盖独立段落能放下但合并超预算、重叠配置及相邻内容覆盖，既验证有界完成，也验证没有无限重复同一Range或漏掉必要内容；正常预算内的重叠仍可保留。触发原件保持不变，在受限堆回归中能够完成分块，并通过预算和行号检查。不能通过缩短文档绕开缺陷；实际导入与生产结果仍按发布记录验收，不预报上线收益。",437
+0fe79712-17e7-437a-a850-ad7c20af77f8,02_java_concurrency.md,0,3,3,body-v1,1449ad02dc02a02a4f54ff1ec5b3b29d76113168187151bc9ef12e99a786889e,"{""v"":1,""headingPath"":[""Java 高频面试学习笔记：并发与线程池""],""startLine"":3,""endLine"":3,""sourceHash"":""1449ad02dc02a02a4f54ff1ec5b3b29d76113168187151bc9ef12e99a786889e"",""indexVersion"":""body-v1"",""ordinal"":0,""documentName"":""02_java_concurrency.md""}",基于小林coding公开资料学习整理，非官方原文、非官方知识库。以下十题覆盖并发复习中的常见核心主题；“高频”是复习优先级，不是统计榜单。整理日期：2026-11-11，涉及 HotSpot 或 JDK 实现时明确版本边界。,112
+8541abc4-e9b0-426d-a503-c595849de9c3,02_java_concurrency.md,1,7,9,body-v1,1449ad02dc02a02a4f54ff1ec5b3b29d76113168187151bc9ef12e99a786889e,"{""v"":1,""headingPath"":[""Java 高频面试学习笔记：并发与线程池"",""Q01 volatile 能保证什么，为什么 volatile int 的自增仍不安全？""],""startLine"":7,""endLine"":9,""sourceHash"":""1449ad02dc02a02a4f54ff1ec5b3b29d76113168187151bc9ef12e99a786889e"",""indexVersion"":""body-v1"",""ordinal"":1,""documentName"":""02_java_concurrency.md""}","volatile 主要提供可见性和特定的有序性保证：对该变量的写，happens-before 后续对同一变量的读，适合发布停止标志等简单状态。它不会把任意复合操作变成原子操作。`count++` 包含读取、计算和写回，即使 count 是 volatile，两个线程仍可能读到同一旧值，最后丢失一次更新。计数可使用 AtomicInteger，多个字段必须保持整体约束时通常需要同一把锁。happens-before 描述可观察结果的保证，不等于禁止全部底层重排；JMM 的工作内存也是抽象模型，不能直接等同于线程栈或某一层 CPU 缓存。
+
+来源：[小林coding：Java并发编程面试题](https://xiaolincoding.com/interview/juc.html)。",345
+d5fe9f20-50a2-4fd8-bf3c-220d67315d04,02_java_concurrency.md,2,13,15,body-v1,1449ad02dc02a02a4f54ff1ec5b3b29d76113168187151bc9ef12e99a786889e,"{""v"":1,""headingPath"":[""Java 高频面试学习笔记：并发与线程池"",""Q02 synchronized 与 ReentrantLock 有哪些差别？""],""startLine"":13,""endLine"":15,""sourceHash"":""1449ad02dc02a02a4f54ff1ec5b3b29d76113168187151bc9ef12e99a786889e"",""indexVersion"":""body-v1"",""ordinal"":2,""documentName"":""02_java_concurrency.md""}","两者都能提供互斥、可重入和正确使用下的可见性。synchronized 依赖监视器，退出同步区域时由语言机制释放锁；ReentrantLock 需要显式加锁，并在 finally 中 unlock。后者提供 `tryLock()`、超时获取、`lockInterruptibly()`、可选公平策略，以及多个 Condition，适合需要取消或分别等待多个条件的场景。公平锁也不等于操作系统调度完全公平，通常还要权衡吞吐。性能应根据竞争程度与 JDK 实现测量，不能固定断言一种总比另一种快。传统“偏向锁、轻量级锁、重量级锁”是版本相关实现，不能原样套到所有现代 JDK。
+
+来源：[小林coding：Java并发编程面试题](https://xiaolincoding.com/interview/juc.html)。",360
+a6a62d87-adfb-43d8-b9d0-a526c141f112,02_java_concurrency.md,3,19,21,body-v1,1449ad02dc02a02a4f54ff1ec5b3b29d76113168187151bc9ef12e99a786889e,"{""v"":1,""headingPath"":[""Java 高频面试学习笔记：并发与线程池"",""Q03 CAS 是什么，ABA 问题为什么需要版本信息？""],""startLine"":19,""endLine"":21,""sourceHash"":""1449ad02dc02a02a4f54ff1ec5b3b29d76113168187151bc9ef12e99a786889e"",""indexVersion"":""body-v1"",""ordinal"":3,""documentName"":""02_java_concurrency.md""}","CAS 是比较并交换：只有内存中的当前值等于预期旧值，才原子地写入新值，否则失败。Java 原子类利用这类机制实现并发更新，失败后可能重试。CAS 只比较当前值，无法知道它曾从 A 变为 B 又变回 A，因此某些依赖中间状态的算法会出现 ABA 问题，可使用带版本戳的 `AtomicStampedReference` 等方案区分。不是所有计数场景都受 ABA 影响，应先分析业务语义。竞争激烈时反复失败会消耗 CPU，而且单个变量的 CAS 不能自动保证多个字段共同变化；必要时将状态合并，或改用锁保护整体操作。
+
+来源：[小林coding：Java并发编程面试题](https://xiaolincoding.com/interview/juc.html)。",331
+6601b5c9-4f1f-4d4e-ae47-7cd5821b47ad,02_java_concurrency.md,4,25,27,body-v1,1449ad02dc02a02a4f54ff1ec5b3b29d76113168187151bc9ef12e99a786889e,"{""v"":1,""headingPath"":[""Java 高频面试学习笔记：并发与线程池"",""Q04 AQS 解决什么问题，它和 CAS、ReentrantLock 是什么关系？""],""startLine"":25,""endLine"":27,""sourceHash"":""1449ad02dc02a02a4f54ff1ec5b3b29d76113168187151bc9ef12e99a786889e"",""indexVersion"":""body-v1"",""ordinal"":4,""documentName"":""02_java_concurrency.md""}","AQS 是构建锁和同步器的基础框架，负责同步状态、等待队列、阻塞与唤醒；CAS 是其中可能使用的一种原子更新手段，两者不在同一抽象层。具体同步器解释 state 的含义，例如 ReentrantLock 用它记录持有与重入次数，Semaphore 用它表达可用许可。获取失败的线程由框架组织排队，并可通过 LockSupport 挂起，释放后再唤醒候选者重试。被唤醒不代表已经获得资源。AQS 支持独占和共享模式，也不是每次状态修改都必须 CAS；独占持有者重入或释放时，可能在已建立的独占条件下更新状态。
+
+来源：[小林coding：Java并发编程面试题](https://xiaolincoding.com/interview/juc.html)。",327
+2ae50886-1697-4bc9-b97b-8959aa29684c,02_java_concurrency.md,5,31,33,body-v1,1449ad02dc02a02a4f54ff1ec5b3b29d76113168187151bc9ef12e99a786889e,"{""v"":1,""headingPath"":[""Java 高频面试学习笔记：并发与线程池"",""Q05 ThreadLocal 为什么可能内存滞留，在线程池里如何使用？""],""startLine"":31,""endLine"":33,""sourceHash"":""1449ad02dc02a02a4f54ff1ec5b3b29d76113168187151bc9ef12e99a786889e"",""indexVersion"":""body-v1"",""ordinal"":5,""documentName"":""02_java_concurrency.md""}","ThreadLocal 让每个线程保存自己的变量值，值实际挂在该线程的 ThreadLocalMap 中；它不会自动复制对象，也不是跨线程身份传播方案。Map 的 Entry 对 ThreadLocal 键使用弱引用，对 value 仍持有强引用。键被回收后，value 不一定立即清除；线程池工作线程长期存活，任务结束却没有清理时，就可能保留大对象，或让下一任务读到旧身份。通常把设置和使用放入 try，并在 finally 中调用 `remove()`。跨线程执行应显式传递所需上下文；即使使用上下文传播工具，也要明确生命周期，不能假设请求线程中的值会自动出现在已有池化线程中。
+
+来源：[小林coding：Java并发编程面试题](https://xiaolincoding.com/interview/juc.html)。",365
+5901b988-fa99-4ccc-81b3-e9b9db5e0616,02_java_concurrency.md,6,37,39,body-v1,1449ad02dc02a02a4f54ff1ec5b3b29d76113168187151bc9ef12e99a786889e,"{""v"":1,""headingPath"":[""Java 高频面试学习笔记：并发与线程池"",""Q06 ThreadPoolExecutor 的七个参数和任务提交流程是什么？""],""startLine"":37,""endLine"":39,""sourceHash"":""1449ad02dc02a02a4f54ff1ec5b3b29d76113168187151bc9ef12e99a786889e"",""indexVersion"":""body-v1"",""ordinal"":6,""documentName"":""02_java_concurrency.md""}","七个参数是 corePoolSize、maximumPoolSize、keepAliveTime、unit、workQueue、threadFactory、handler，分别控制核心数量、最大数量、空闲存活、时间单位、等待队列、线程创建和拒绝处理。运行状态正常时，工作线程少于核心数通常先创建线程；达到核心数后先尝试入队；入队失败才尝试扩到最大数，仍无法接收则拒绝。入队后实现还会复查关闭状态及是否缺少工作线程。采用无界队列时，积压往往不会促使线程数扩到 maximumPoolSize，因此最大数不能代替队列容量管理。配置应同时考虑任务耗时、下游容量、排队时间和拒绝语义。
+
+来源：[小林coding：Java并发编程面试题](https://xiaolincoding.com/interview/juc.html)。",362
+45b436cf-d06d-44f3-829a-4fb7bf01f961,02_java_concurrency.md,7,43,45,body-v1,1449ad02dc02a02a4f54ff1ec5b3b29d76113168187151bc9ef12e99a786889e,"{""v"":1,""headingPath"":[""Java 高频面试学习笔记：并发与线程池"",""Q07 线程池四种拒绝策略有什么区别，队列满了就一定拒绝吗？""],""startLine"":43,""endLine"":45,""sourceHash"":""1449ad02dc02a02a4f54ff1ec5b3b29d76113168187151bc9ef12e99a786889e"",""indexVersion"":""body-v1"",""ordinal"":7,""documentName"":""02_java_concurrency.md""}","队列满后若还可增加工作线程，线程池会先尝试扩容；池已关闭或已无法接收新任务时才进入拒绝处理。AbortPolicy 抛 RejectedExecutionException，让调用者明确感知失败；CallerRunsPolicy 在池未关闭时由提交线程执行，会把压力传回调用方，但池关闭时会丢弃。DiscardPolicy 静默丢弃新任务；DiscardOldestPolicy 在池未关闭时移除队列头，再尝试提交，队头不一定是时间上最早的任务。需要可靠交付的任务不适合静默丢弃。自定义策略可记录失败或写入可靠存储，但要限制重试，避免过载时无限循环。
+
+来源：[小林coding：Java并发编程面试题](https://xiaolincoding.com/interview/juc.html)。",349
+93e3448d-3fbb-4dc0-8d6c-9bc041cfc0ec,02_java_concurrency.md,8,49,51,body-v1,1449ad02dc02a02a4f54ff1ec5b3b29d76113168187151bc9ef12e99a786889e,"{""v"":1,""headingPath"":[""Java 高频面试学习笔记：并发与线程池"",""Q08 sleep、wait 与 interrupt 的区别是什么？""],""startLine"":49,""endLine"":51,""sourceHash"":""1449ad02dc02a02a4f54ff1ec5b3b29d76113168187151bc9ef12e99a786889e"",""indexVersion"":""body-v1"",""ordinal"":8,""documentName"":""02_java_concurrency.md""}","sleep 用于让当前线程休眠，不会释放已持有的锁；Object.wait 用于条件等待，调用前必须持有该对象的监视器，并且只释放这个监视器。收到通知后，等待线程仍要重新获得锁才能继续，所以条件检查应放在 while 中，处理虚假唤醒和条件再次变化。interrupt 是协作式取消信号，不会强行停止普通代码；sleep、wait 等操作可抛 InterruptedException 并清除中断标志。无法继续完成任务时应向上传递，或恢复标志后退出。`isInterrupted()` 只检查状态，`Thread.interrupted()` 检查当前线程并清除状态，不能混用。
+
+来源：[小林coding：Java并发编程面试题](https://xiaolincoding.com/interview/juc.html)。",363
+264f9ac5-8588-4f8a-b612-15517da02fa9,02_java_concurrency.md,9,55,57,body-v1,1449ad02dc02a02a4f54ff1ec5b3b29d76113168187151bc9ef12e99a786889e,"{""v"":1,""headingPath"":[""Java 高频面试学习笔记：并发与线程池"",""Q09 ConcurrentHashMap 线程安全，为什么 containsKey 后 put 仍有竞争？""],""startLine"":55,""endLine"":57,""sourceHash"":""1449ad02dc02a02a4f54ff1ec5b3b29d76113168187151bc9ef12e99a786889e"",""indexVersion"":""body-v1"",""ordinal"":9,""documentName"":""02_java_concurrency.md""}","以 JDK 8 为例，ConcurrentHashMap 用数组、链表和树组织数据，结合 CAS、局部同步与可见性机制处理读写，扩容时可由多个线程协作迁移；JDK 7 的主要机制则是 Segment 分段锁。单个操作安全不等于任意操作序列原子：两个线程都可能先判断键不存在，再各自 put。需要“没有才放入”时用 `putIfAbsent()`，同键计算可用 compute 或 merge。计算回调应短小，避免长时间远程调用；这些接口也不提供多键事务。它不接受 null 键或值，迭代是弱一致的，而且不会自动保护 value 内部可变字段的后续修改。
+
+来源：[小林coding：Java并发编程面试题](https://xiaolincoding.com/interview/juc.html)。",350
+d0f4c0a9-89e7-4f67-b99b-efefd3add962,02_java_concurrency.md,10,61,63,body-v1,1449ad02dc02a02a4f54ff1ec5b3b29d76113168187151bc9ef12e99a786889e,"{""v"":1,""headingPath"":[""Java 高频面试学习笔记：并发与线程池"",""Q10 死锁的必要条件有哪些，怎么排查和避免？""],""startLine"":61,""endLine"":63,""sourceHash"":""1449ad02dc02a02a4f54ff1ec5b3b29d76113168187151bc9ef12e99a786889e"",""indexVersion"":""body-v1"",""ordinal"":10,""documentName"":""02_java_concurrency.md""}","经典资源死锁需要同时满足互斥、持有并等待、不可剥夺、循环等待。两个线程按相反顺序获取两把锁，就是常见例子。排查时获取线程转储，查看线程等待的锁与持有者，串起等待关系；`jcmd <pid> Thread.print -l` 或 jstack 可辅助识别部分 Java 监视器和同步器死锁。避免时优先统一锁顺序、缩短持锁范围、减少嵌套，必要时使用带超时的 tryLock 并设计清理和重试。超时不会自动回滚已经完成的业务动作。线程池中任务占满工作线程后再等待同池子任务，也可能造成饥饿型停滞，不能只找两个 synchronized 互相等待。
+
+来源：[小林coding：Java并发编程面试题](https://xiaolincoding.com/interview/juc.html)。",344
+41203ab5-6415-440a-8e8f-638c5c7a91fc,03_contribution_map.md,0,3,3,body-v1,0625af7bcc55100be8d92b1c9b035c6ba19dc81f74b2a0c19d6050f3764ec44b,"{""v"":1,""headingPath"":[""问档 DocAsk 能力归属（2026-11-11 v10 原文交付版）""],""startLine"":3,""endLine"":3,""sourceHash"":""0625af7bcc55100be8d92b1c9b035c6ba19dc81f74b2a0c19d6050f3764ec44b"",""indexVersion"":""body-v1"",""ordinal"":0,""documentName"":""03_contribution_map.md""}",问档 DocAsk 基于开源 JChatMind 继续开发，保留上游 MIT 许可与版权声明。本文区分继承能力、新增实现和验证边界；代码归属可结合仓库的 docs/provenance.md 核对。,99
+f02c5a05-d2a4-40b9-815a-263ffa1b9b06,03_contribution_map.md,1,7,13,body-v1,0625af7bcc55100be8d92b1c9b035c6ba19dc81f74b2a0c19d6050f3764ec44b,"{""v"":1,""headingPath"":[""问档 DocAsk 能力归属（2026-11-11 v10 原文交付版）"",""哪些能力继承自 JChatMind""],""startLine"":7,""endLine"":13,""sourceHash"":""0625af7bcc55100be8d92b1c9b035c6ba19dc81f74b2a0c19d6050f3764ec44b"",""indexVersion"":""body-v1"",""ordinal"":1,""documentName"":""03_contribution_map.md""}","- Java、Spring Boot、Spring AI 的 Agent 示例基础，以及 React 前端脚手架。
+- Think–Execute 循环、状态机和步骤上限；关闭框架内部自动工具执行，由应用调用工具并回填结果。
+- 工具声明与注册框架，及把助手模型、提示词、工具和知识库范围保存为配置的方式。
+- 会话和消息持久化、SSE 状态推送，以及 Dockerfile、Compose、Nginx 部署模板。
+- Markdown 章节解析、标题向量化与 pgvector 基础检索。
+
+手动 Agent 循环、基础 Tool Calling、SSE 和最初的标题检索不是本仓库从零创造的能力。",300
+48e39334-8a23-4f8d-a4fd-4e9d569f68b4,03_contribution_map.md,2,17,25,body-v1,0625af7bcc55100be8d92b1c9b035c6ba19dc81f74b2a0c19d6050f3764ec44b,"{""v"":1,""headingPath"":[""问档 DocAsk 能力归属（2026-11-11 v10 原文交付版）"",""本仓库新增了什么""],""startLine"":17,""endLine"":25,""sourceHash"":""0625af7bcc55100be8d92b1c9b035c6ba19dc81f74b2a0c19d6050f3764ec44b"",""indexVersion"":""body-v1"",""ordinal"":2,""documentName"":""03_contribution_map.md""}","**可靠执行与权限控制。** 将对话执行改为 PostgreSQL 持久化队列，消息、快照和任务同事务提交，使用幂等约束、SKIP LOCKED 领取、租约心跳和条件写回。排队任务可在重启后继续领取，已开始的任务中断后不自动重放；提交身份随任务保存，领取及工具调用前复核权限和配置。
+
+**正文索引、来源定位与评测。** 标题向量扩展为正文分块和版本化索引，片段带文档哈希、章节路径、行号及生效版本；用冻结题集对比新旧检索，并保留逐题结果和归因。
+
+**公开资料原文交付。** 新增 sourceAnswer 通道，模型选择本轮来源、连续原文锚点和可选full/partial覆盖状态，服务端完整展示命中片段并编号，对partial显示固定未完整覆盖提示。非法交付有一次修正机会；已有本轮检索来源的故障可给未确认原文参考，未取得既有本轮来源时只给服务未完成提示。空答复不能只因到达步骤上限就被记成成功。
+
+**模型调用边界。** 在继承的手动Agent工具循环之外，新增实际门控显式装配、同步供应商调用期限、共享最多4个传输槽且无等待队列的执行器，以及对内部自动工具执行的默认关闭和显式启用拒绝。工具执行、权限复核与消息写入继续由Agent调用线程管理。
+
+其他新增支撑包括账号与资源隔离、系统模型目录和密钥加密、游客入口、Markdown 原文预览、持久化导入和文件清理队列、历史输入整理、运行追踪与统一检查脚本。",608
+3ddc41f9-7e57-49be-856f-a16d4a6af2b3,03_contribution_map.md,3,29,31,body-v1,0625af7bcc55100be8d92b1c9b035c6ba19dc81f74b2a0c19d6050f3764ec44b,"{""v"":1,""headingPath"":[""问档 DocAsk 能力归属（2026-11-11 v10 原文交付版）"",""公开执行器实际开放哪些工具""],""startLine"":29,""endLine"":31,""sourceHash"":""0625af7bcc55100be8d92b1c9b035c6ba19dc81f74b2a0c19d6050f3764ec44b"",""indexVersion"":""body-v1"",""ordinal"":3,""documentName"":""03_contribution_map.md""}","公开执行器只装配 KnowledgeTool、getDate、sourceAnswer 和 terminate。知识回答通过 sourceAnswer 的来源选择交付，不接受自由 answer、text、reason 或模型正文绕过；getDate 的成功结果由服务端取得并显示，复合问题还需要继续检索。
+
+sourceAnswer 没有被作为通用组件注入全部账号工具，因此公开体验的新交付策略不会把账号侧普通工具操作悄悄换成另一套语义。旧 directAnswer 与 groundedAnswer 实现及历史消息仍保留兼容，但它们不是当前公开知识问答的交付通道。",283
+354f8180-1ad2-4f7a-a4fe-89513382b9c0,03_contribution_map.md,4,35,41,body-v1,0625af7bcc55100be8d92b1c9b035c6ba19dc81f74b2a0c19d6050f3764ec44b,"{""v"":1,""headingPath"":[""问档 DocAsk 能力归属（2026-11-11 v10 原文交付版）"",""资料原文与引用能核验到哪一步""],""startLine"":35,""endLine"":41,""sourceHash"":""0625af7bcc55100be8d92b1c9b035c6ba19dc81f74b2a0c19d6050f3764ec44b"",""indexVersion"":""body-v1"",""ordinal"":4,""documentName"":""03_contribution_map.md""}","模型选择的 citationId 必须属于本轮真实完成的知识检索，原文锚点必须出现在这个命中片段自身，来源还必须通过访问校验。最多接收三项选择，重复来源按实际范围去重；展示编号与完整片段由同一份来源记录生成。
+
+服务端不展示模型改写的陈述，也不拼接模型提供的“资料不足原因”。原文引用块保留片段内的前提、否定和例外，资料不足使用固定说明。仅有短引存在于来源中，不能证明任意改写在语义上成立，所以这里采用明确的原文交付，不宣称完成了语义蕴含判断。
+
+coverage省略或为full表示模型声明完整覆盖，partial只通过固定提示声明尚未覆盖部分，不允许附加自由原因。insufficient:true要求省略sources和coverage，并且发生在真实检索后；这些形状和来源检查都不能证明覆盖声明在语义上成立。
+
+这仍不能保证原文事实绝对正确、资料已经覆盖所有问题，或模型选中的片段总是最相关。历史50题评测中的检索效果与新的交付方式是不同维度。",426
+8c1387a4-9fde-4977-b7f6-ffc8b847d4f6,03_contribution_map.md,5,45,56,body-v1,0625af7bcc55100be8d92b1c9b035c6ba19dc81f74b2a0c19d6050f3764ec44b,"{""v"":1,""headingPath"":[""问档 DocAsk 能力归属（2026-11-11 v10 原文交付版）"",""可靠执行当前有哪些保护""],""startLine"":45,""endLine"":56,""sourceHash"":""0625af7bcc55100be8d92b1c9b035c6ba19dc81f74b2a0c19d6050f3764ec44b"",""indexVersion"":""body-v1"",""ordinal"":5,""documentName"":""03_contribution_map.md""}","| 场景 | 当前处理 |
+| --- | --- |
+| 重复提交 | 同一身份、会话、幂等键及相同内容取得原运行，冲突内容拒绝 |
+| 排队期间重启 | 尚未执行任务继续领取；已开始而结果未知的任务记中断，不自动重放 |
+| 取消、租约失效及迟到结果 | 锁定任务后检查状态、取消和租约；消息与成功终态写前写后用数据库当前时刻复核，不满足则回滚 |
+| 锁等待及线程中断 | 等待有预算，阻塞后复查；中断、取消和租约失效不进入正常答复回退 |
+| 混合检索与交付批次 | 批次先校验，再执行，不能边取证边提前保存最终答复 |
+| 20步内始终没有答复 | 以 ERROR 结束，不记空答复成功 |
+| 模型故障或交付不合法 | 分类、有界重试或一次修正；已有本轮来源时明确参考，没有既有本轮来源则只给未确认提示 |
+| 同步模型调用超期 | 每次请求按当前30秒设置限制调用方等待，取消Future并丢弃晚结果；不包含节流等待或整轮Agent循环 |
+| 供应商忽略取消 | 仍占原有传输槽直到返回；共享最多4槽且无等待队列，满时拒绝新传输而不无界增长 |
+| 复合问题的参考预算 | 按真实检索组轮流取候选，授权过滤并按来源范围去重，最多三项；不声称完整或相关性已获证明 |",540
+3bf01bea-ddb8-4f8b-870f-5bac20cd518c,03_contribution_map.md,6,58,60,body-v1,0625af7bcc55100be8d92b1c9b035c6ba19dc81f74b2a0c19d6050f3764ec44b,"{""v"":1,""headingPath"":[""问档 DocAsk 能力归属（2026-11-11 v10 原文交付版）"",""可靠执行当前有哪些保护""],""startLine"":58,""endLine"":60,""sourceHash"":""0625af7bcc55100be8d92b1c9b035c6ba19dc81f74b2a0c19d6050f3764ec44b"",""indexVersion"":""body-v1"",""ordinal"":6,""documentName"":""03_contribution_map.md""}","历史验证包括真实PostgreSQL用例、同机双实例强杀、账号与游客访问检查、来源行号核对及保存的真实问答。2026-11-11包含分块进展修复的发布准备稿单元468项中464通过、4项已有Windows环境条件跳过，新增5项分块进展与触发原件回归通过；同发布代码的真实PostgreSQL集成70项全部通过、无跳过。来源选择、条件保留、同步期限、受限执行器、手动工具守卫及检索组分配按对应检查说明，不用本地通过数或运行完成率代替生产和内容质量验收。
+
+没有既有本轮来源且此前尚未完成可读检索时，服务端仍用原始问题执行受限KnowledgeTool检查可读性，但不发布这次服务端读取的任意近邻。已有本轮来源只是模型已实际检索取得资料，不表示sourceAnswer交付或相关性已经通过；参考按实际完成组分配三项预算，也可能含干扰或未覆盖全部子问题。回退不是检索级拒答，也不是已经验证的语义答案。",397
+c9798a08-a2d0-42fa-9f16-4ec2e9d1024d,03_contribution_map.md,7,64,64,body-v1,0625af7bcc55100be8d92b1c9b035c6ba19dc81f74b2a0c19d6050f3764ec44b,"{""v"":1,""headingPath"":[""问档 DocAsk 能力归属（2026-11-11 v10 原文交付版）"",""正文分块的进展边界""],""startLine"":64,""endLine"":64,""sourceHash"":""0625af7bcc55100be8d92b1c9b035c6ba19dc81f74b2a0c19d6050f3764ec44b"",""indexVersion"":""body-v1"",""ordinal"":7,""documentName"":""03_contribution_map.md""}",正文分块属于本仓库扩展的索引链路。一段自身能放进预算、合并下一段却超预算时，旧重叠起点可能停留在原index，循环不断生成同一Range并耗尽堆内存。修复使nextStart严格前进：必要时从first到first加一，当前已输出atom不再重复，同时不跳过未处理atom。保持原件的本地回归与通用段落、重叠检查已验证有界完成及覆盖；实际导入另行核验。这项修复不改变下方历史检索计分数字，也不等于实现混合检索或重排。,208
+b96fc3b2-9dc6-41b3-b482-b3eb2c4b79b7,03_contribution_map.md,8,68,70,body-v1,0625af7bcc55100be8d92b1c9b035c6ba19dc81f74b2a0c19d6050f3764ec44b,"{""v"":1,""headingPath"":[""问档 DocAsk 能力归属（2026-11-11 v10 原文交付版）"",""当前正文检索链路""],""startLine"":68,""endLine"":70,""sourceHash"":""0625af7bcc55100be8d92b1c9b035c6ba19dc81f74b2a0c19d6050f3764ec44b"",""indexVersion"":""body-v1"",""ordinal"":8,""documentName"":""03_contribution_map.md""}","Markdown 按标题分段，再按约640个估算 token 的窗口、80个重叠切成正文片段。章节路径与正文一起生成 BGE-M3 的1024维向量，记录来源哈希、行号和索引版本。
+
+候选索引核对文档集合、来源哈希与向量模型后原子发布。查询只检索获准知识库的生效版本，按向量 L2 距离取前三条；当前是单路向量检索，没有关键词混合检索，也没有重排。",174
+edef89a9-5f1d-4bd6-874f-3a1ec68117e1,03_contribution_map.md,9,74,89,body-v1,0625af7bcc55100be8d92b1c9b035c6ba19dc81f74b2a0c19d6050f3764ec44b,"{""v"":1,""headingPath"":[""问档 DocAsk 能力归属（2026-11-11 v10 原文交付版）"",""50题检索评测说明了什么""],""startLine"":74,""endLine"":89,""sourceHash"":""0625af7bcc55100be8d92b1c9b035c6ba19dc81f74b2a0c19d6050f3764ec44b"",""indexVersion"":""body-v1"",""ordinal"":9,""documentName"":""03_contribution_map.md""}","评测使用四份冻结文档，与后来的项目介绍及100题学习资料分别维护。50题包含40道有答案题、10道无答案题，dev为30题、test为20题。下面的命中指标只统计40道有答案题，44是它们涉及的必需证据单元数。
+
+按正文窗口 body-window-v2 口径对两组已保存结果重新计分：
+
+| 指标 | 标题向量检索 | 正文分块检索 |
+| --- | --- | --- |
+| Hit@1：首条命中至少一项所需证据的题目比例 | 26/40，即0.650 | 35/40，即0.875 |
+| Hit@3：前三条至少命中一项所需证据的题目比例 | 34/40，即0.850 | 40/40，即1.000 |
+| 前三条结果的必需证据单元覆盖 | 34/44 | 43/44 |
+| MRR@3：首个相关结果排名倒数的均值 | 0.738 | 0.933 |
+
+Hit@1 增加22.5个百分点，反映这组样本的首位相关性改善。Hit@3 为1.000不等于全部事实都覆盖，也不等于回答准确率100%。
+
+body-window-v2 是看到旧结果后另行冻结的诊断口径，要求片段覆盖证据正文、包含所需事实，并在片段或章节路径中核对标题。旧 frozen-v1 要求片段行号完整覆盖标题行，在旧口径下标题索引 Hit@3 为0.850，正文索引为0.600，旧结果仍保留。
+
+旧口径下未覆盖的18个必需证据单元中，17个涉及标题边界，1个是真实检索缺口。两组只用保存的结果重新计分，没有重新检索；小语料和事后口径不能证明大规模未知数据上的效果。报告与冻结记录位于 evaluation/runs/body-window-v2-report.md 和 evaluation/datasets/criteria-v2.json。",762
+3dd88105-20bb-42d0-aa83-68d6f03b6808,03_contribution_map.md,10,93,96,body-v1,0625af7bcc55100be8d92b1c9b035c6ba19dc81f74b2a0c19d6050f3764ec44b,"{""v"":1,""headingPath"":[""问档 DocAsk 能力归属（2026-11-11 v10 原文交付版）"",""检索仍有哪些缺口""],""startLine"":93,""endLine"":96,""sourceHash"":""0625af7bcc55100be8d92b1c9b035c6ba19dc81f74b2a0c19d6050f3764ec44b"",""indexVersion"":""body-v1"",""ordinal"":10,""documentName"":""03_contribution_map.md""}","- **排序和干扰**：相似内容可能同时召回，不能宣称正文分块已经消除干扰。
+- **检索级拒答**：向量距离阈值开关未启用，历史冻结集的10道无答案题在检索阶段没有被拒绝。公开交付时的不足提示或原文参考，不等于已经建立了可靠的检索阈值。
+- **混合检索和重排**：尚未实现，需要新增相应测试后实测，不能预报收益。
+- **学习库效果**：100题学习资料提供更多内容和检索场景，尚不能套用历史50题指标作为它的成绩。",210
+b7038dba-d4a7-4ed6-b2d2-4ad8e39eda17,03_contribution_map.md,11,100,102,body-v1,0625af7bcc55100be8d92b1c9b035c6ba19dc81f74b2a0c19d6050f3764ec44b,"{""v"":1,""headingPath"":[""问档 DocAsk 能力归属（2026-11-11 v10 原文交付版）"",""其他边界与学习资料来源""],""startLine"":100,""endLine"":102,""sourceHash"":""0625af7bcc55100be8d92b1c9b035c6ba19dc81f74b2a0c19d6050f3764ec44b"",""indexVersion"":""body-v1"",""ordinal"":11,""documentName"":""03_contribution_map.md""}","当前没有逐字正文流式、完整 PDF 或 Word 解析、自动切换备用模型，以及任意外部调用的 exactly-once。原文参考降级不等于切换了另一个模型。跨主机、网络分区、时钟漂移和多模型效果成本对比尚缺验证。
+
+学习资料参考小林 coding 的公开文章独立整理，覆盖 Java、JVM、Spring、MySQL、Redis、网络和操作系统，并保留逐题来源。整理稿不代表原作者官方答案，“高频”表达复习优先级，不表示经过统计的考频排名。",220
+85bd12e9-5644-42c5-88e9-0da671b34eb6,03_jvm.md,0,3,3,body-v1,035a388de1a9a7c0f425c2baedc6e38f053b92b9aed92563dac7b89fe9742119,"{""v"":1,""headingPath"":[""Java 高频面试学习笔记：JVM 与垃圾回收""],""startLine"":3,""endLine"":3,""sourceHash"":""035a388de1a9a7c0f425c2baedc6e38f053b92b9aed92563dac7b89fe9742119"",""indexVersion"":""body-v1"",""ordinal"":0,""documentName"":""03_jvm.md""}",基于小林coding公开资料学习整理，非官方原文、非官方知识库。本文归纳 JVM 复习中的常见重点；“高频”表示复习优先级，不代表统计排名。整理日期：2026-11-11。规范概念与 HotSpot 的版本实现分别说明。,110
+3242e6a9-e2f9-44f4-bb54-450f03f3fc02,03_jvm.md,1,7,9,body-v1,035a388de1a9a7c0f425c2baedc6e38f053b92b9aed92563dac7b89fe9742119,"{""v"":1,""headingPath"":[""Java 高频面试学习笔记：JVM 与垃圾回收"",""Q01 JVM 运行时数据区与 Java 内存模型 JMM 是一回事吗？""],""startLine"":7,""endLine"":9,""sourceHash"":""035a388de1a9a7c0f425c2baedc6e38f053b92b9aed92563dac7b89fe9742119"",""indexVersion"":""body-v1"",""ordinal"":1,""documentName"":""03_jvm.md""}","JVM 运行时数据区回答数据保存在哪里：堆保存对象和数组，方法区保存类级信息；每个线程有自己的虚拟机栈、本地方法栈和程序计数器，堆与方法区在线程间共享。JMM 回答多个线程如何正确观察共享数据，重点是可见性、原子性、有序性和 happens-before。JMM 的“主内存、工作内存”是抽象描述，不能直接对应堆与栈。方法区是虚拟机规范概念，JDK 8 及以后 HotSpot 用元空间保存类元数据，不能因此说方法区被取消。直接内存位于堆外，但不属于规范定义的这五类运行时数据区。
+
+来源：[小林coding：Java虚拟机面试题](https://xiaolincoding.com/interview/jvm.html)。",313
+43c679ef-84c6-4507-bd3b-ca4831c6c5ac,03_jvm.md,2,13,15,body-v1,035a388de1a9a7c0f425c2baedc6e38f053b92b9aed92563dac7b89fe9742119,"{""v"":1,""headingPath"":[""Java 高频面试学习笔记：JVM 与垃圾回收"",""Q02 堆和栈分别保存什么，-Xmx 与 -Xss 调整的是哪里？""],""startLine"":13,""endLine"":15,""sourceHash"":""035a388de1a9a7c0f425c2baedc6e38f053b92b9aed92563dac7b89fe9742119"",""indexVersion"":""body-v1"",""ordinal"":2,""documentName"":""03_jvm.md""}","方法调用会在当前线程栈中形成栈帧，保存局部变量、操作数栈和返回信息；局部变量可以保存对象引用，被引用的普通对象和数组通常在堆中。`-Xms` 与 `-Xmx` 控制堆初始容量和最大容量，`-Xss` 控制线程栈大小。深递归可能产生 StackOverflowError，大数组无法分配则可能产生堆 OutOfMemoryError，两者不能混为一谈。把引用设为 null 只可能减少一条引用链，不会立即释放对象。增加线程栈有时可容纳更深调用，却也提高大量线程的本地内存需求，应先检查递归终止条件和线程数量。
+
+来源：[小林coding：Java虚拟机面试题](https://xiaolincoding.com/interview/jvm.html)。",326
+a8194b56-3260-49d9-93fd-8f3e6fe8dc45,03_jvm.md,3,19,21,body-v1,035a388de1a9a7c0f425c2baedc6e38f053b92b9aed92563dac7b89fe9742119,"{""v"":1,""headingPath"":[""Java 高频面试学习笔记：JVM 与垃圾回收"",""Q03 元空间在堆里吗，为什么还会出现 Metaspace OOM？""],""startLine"":19,""endLine"":21,""sourceHash"":""035a388de1a9a7c0f425c2baedc6e38f053b92b9aed92563dac7b89fe9742119"",""indexVersion"":""body-v1"",""ordinal"":3,""documentName"":""03_jvm.md""}","JDK 8 及以后的 HotSpot 将类元数据放在使用本地内存的元空间，元空间不属于 Java 堆。改用本地内存不代表容量无限：它受进程可用内存及 `-XX:MaxMetaspaceSize` 等限制，仍可能报 `OutOfMemoryError: Metaspace`。`MetaspaceSize` 主要是触发相关 GC 的初始阈值，不是固定预分配容量。大量生成代理类、反复创建类加载器却无法卸载，都是排查方向；应沿引用链找出谁仍持有类加载器。还要区分 JIT 的 Code Cache、元空间和堆中的字符串对象，不能把所有“类相关数据”都算进元空间。
+
+来源：[小林coding：Java虚拟机面试题](https://xiaolincoding.com/interview/jvm.html)。",352
+3aae8b2d-f33a-4d04-80ab-ee4ff692d48e,03_jvm.md,4,25,27,body-v1,035a388de1a9a7c0f425c2baedc6e38f053b92b9aed92563dac7b89fe9742119,"{""v"":1,""headingPath"":[""Java 高频面试学习笔记：JVM 与垃圾回收"",""Q04 类加载有哪些阶段，加载就一定执行静态代码块吗？""],""startLine"":25,""endLine"":27,""sourceHash"":""035a388de1a9a7c0f425c2baedc6e38f053b92b9aed92563dac7b89fe9742119"",""indexVersion"":""body-v1"",""ordinal"":4,""documentName"":""03_jvm.md""}","常用划分是加载、连接、初始化；连接再分验证、准备和解析。加载把字节码转为运行时类信息，验证检查合法性，准备为静态字段建立初始状态，解析处理符号引用，初始化执行静态赋值与静态代码块形成的类初始化逻辑。加载并不等于初始化，`User.class`、创建 `User[]` 或通常的 `loadClass()` 不会因为这些动作就执行 User 的静态代码块。new、调用静态方法等主动使用才按规则触发初始化。准备阶段对带 ConstantValue 的字段有特殊处理，不能把所有 static final 字段都当成编译期常量；类初始化也不同于实例构造方法。
+
+来源：[小林coding：Java虚拟机面试题](https://xiaolincoding.com/interview/jvm.html)。",350
+52e68ab9-57e2-4252-a841-e78e728af063,03_jvm.md,5,31,33,body-v1,035a388de1a9a7c0f425c2baedc6e38f053b92b9aed92563dac7b89fe9742119,"{""v"":1,""headingPath"":[""Java 高频面试学习笔记：JVM 与垃圾回收"",""Q05 双亲委派是什么，能保证同名类在整个 JVM 里只有一份吗？""],""startLine"":31,""endLine"":33,""sourceHash"":""035a388de1a9a7c0f425c2baedc6e38f053b92b9aed92563dac7b89fe9742119"",""indexVersion"":""body-v1"",""ordinal"":5,""documentName"":""03_jvm.md""}","常规类加载器在需要加载类时，先检查是否已加载，再优先委派给父加载器；父层无法完成时，当前加载器再尝试自己的查找逻辑。这有助于复用上层定义的类，并避免应用路径中的同名类型轻易覆盖核心类。它是一种常用策略，不是所有自定义加载器都必须遵守的规则。JVM 中类型身份还包括定义它的类加载器，因此两个加载器分别定义同一全限定名，仍可能得到不同类型并出现转换失败。JDK 8 常见的扩展类加载器在 JDK 9 起被平台类加载器替代；回答时应区分版本，不把 rt.jar 和扩展目录机制套到现代 JDK。
+
+来源：[小林coding：Java虚拟机面试题](https://xiaolincoding.com/interview/jvm.html)。",318
+88e56497-2586-4825-b5f9-b4cae03aed34,03_jvm.md,6,37,39,body-v1,035a388de1a9a7c0f425c2baedc6e38f053b92b9aed92563dac7b89fe9742119,"{""v"":1,""headingPath"":[""Java 高频面试学习笔记：JVM 与垃圾回收"",""Q06 GC 怎样判断对象可回收，循环引用会阻止回收吗？""],""startLine"":37,""endLine"":39,""sourceHash"":""035a388de1a9a7c0f425c2baedc6e38f053b92b9aed92563dac7b89fe9742119"",""indexVersion"":""body-v1"",""ordinal"":6,""documentName"":""03_jvm.md""}","常见 Java 垃圾收集器通过可达性分析判断对象存活，从 GC Roots 出发沿引用关系访问对象。根的常见来源包括线程栈中的引用、存活类的静态字段、JNI 引用以及 JVM 需要保持的对象。两个对象相互引用，但整体已无法从根到达，仍可能被回收，因此循环引用并不是可达性分析的障碍。对象不可达也不代表马上释放，要等相应回收过程。强、软、弱、虚引用会影响对象的可达性与通知语义；弱引用不保证对象一直存活。文件、数据库连接等外部资源应及时显式关闭，不能把 GC 当作业务资源释放时机的保证。
+
+来源：[小林coding：Java虚拟机面试题](https://xiaolincoding.com/interview/jvm.html)。",316
+03b3f8d1-5d07-4ce4-b0f8-ef582d13b005,03_jvm.md,7,43,45,body-v1,035a388de1a9a7c0f425c2baedc6e38f053b92b9aed92563dac7b89fe9742119,"{""v"":1,""headingPath"":[""Java 高频面试学习笔记：JVM 与垃圾回收"",""Q07 标记清除、复制和标记整理各有什么取舍？""],""startLine"":43,""endLine"":45,""sourceHash"":""035a388de1a9a7c0f425c2baedc6e38f053b92b9aed92563dac7b89fe9742119"",""indexVersion"":""body-v1"",""ordinal"":7,""documentName"":""03_jvm.md""}","标记清除先识别存活对象，再回收不可达对象，避免大规模移动，但可能留下内存碎片。复制把存活对象迁移到另一片空间，之后整体回收原区域，分配更规整，代价是复制开销和预留空间。标记整理在确定存活对象后移动它们以压紧空间，减少碎片，但需要协调引用更新。具体收集器可能按区域和阶段组合这些手段，不能只凭一个算法名称推断停顿或吞吐。分代设计利用许多对象很快死亡的现象，让年轻区域回收与长期存活区域区别处理；不同收集器的物理布局和回收范围不同，不能认为所有 JVM 都固定采用同一套比例与算法。
+
+来源：[小林coding：Java虚拟机面试题](https://xiaolincoding.com/interview/jvm.html)。",312
+2a3d1dbc-1443-406c-8a74-ceac777c776a,03_jvm.md,8,49,51,body-v1,035a388de1a9a7c0f425c2baedc6e38f053b92b9aed92563dac7b89fe9742119,"{""v"":1,""headingPath"":[""Java 高频面试学习笔记：JVM 与垃圾回收"",""Q08 G1 的 Region、Mixed GC 与停顿目标应该怎么理解？""],""startLine"":49,""endLine"":51,""sourceHash"":""035a388de1a9a7c0f425c2baedc6e38f053b92b9aed92563dac7b89fe9742119"",""indexVersion"":""body-v1"",""ordinal"":8,""documentName"":""03_jvm.md""}","G1 将堆拆成多个 Region，保留年轻代和老年代的逻辑划分，但它们不必各占一整块连续地址。Young GC 回收年轻区域，Mixed GC 同时选择部分老年代区域，后者并不等于整个堆的 Full GC。并发标记可以与应用线程共同推进，但部分阶段和对象转移仍需要 Stop-The-World，所以 G1 不是“完全无停顿”。`-XX:MaxGCPauseMillis` 是调度时参考的目标，不是每次停顿的硬保证。超过单个 Region 一半的大对象按 Humongous 方式分配，可能引发连续区域不足与空间浪费；频繁大对象分配应先考虑分批和流式处理，再根据日志调整参数。
+
+来源：[小林coding：Java虚拟机面试题](https://xiaolincoding.com/interview/jvm.html)。",361
+a0a9157d-5630-47d8-8a5a-3c76fa084e99,03_jvm.md,9,55,57,body-v1,035a388de1a9a7c0f425c2baedc6e38f053b92b9aed92563dac7b89fe9742119,"{""v"":1,""headingPath"":[""Java 高频面试学习笔记：JVM 与垃圾回收"",""Q09 内存泄漏和 OOM 有何区别，应该怎样开始排查？""],""startLine"":55,""endLine"":57,""sourceHash"":""035a388de1a9a7c0f425c2baedc6e38f053b92b9aed92563dac7b89fe9742119"",""indexVersion"":""body-v1"",""ordinal"":9,""documentName"":""03_jvm.md""}","内存泄漏指业务不再需要的对象仍被长期引用，GC 无法回收；OOM 指申请内存失败，可能来自泄漏，也可能来自合理数据量超过容量、一次性大分配或本地资源不足。先读异常类型，区分 Java heap space、Metaspace、direct buffer 和无法创建本地线程，再关联请求量、分配速率、GC 后占用和线程数量。`jcmd <pid> GC.heap_info`、JFR 和 GC 日志可帮助观察；必要时保存堆快照，用支配树及到 GC Roots 的路径查持有者。堆快照可能带来停顿和磁盘消耗，应结合运行条件操作，不能一出现 OOM 就只调大 -Xmx。
+
+来源：[小林coding：Java虚拟机面试题](https://xiaolincoding.com/interview/jvm.html)。",355
+fa5b2c59-c8d2-444f-84e2-db993cc88fb5,03_jvm.md,10,61,63,body-v1,035a388de1a9a7c0f425c2baedc6e38f053b92b9aed92563dac7b89fe9742119,"{""v"":1,""headingPath"":[""Java 高频面试学习笔记：JVM 与垃圾回收"",""Q10 TLAB 与逃逸分析是什么，对象一定在栈上或堆上实际分配吗？""],""startLine"":61,""endLine"":63,""sourceHash"":""035a388de1a9a7c0f425c2baedc6e38f053b92b9aed92563dac7b89fe9742119"",""indexVersion"":""body-v1"",""ordinal"":10,""documentName"":""03_jvm.md""}","TLAB 是线程本地分配缓冲区，常见 HotSpot 收集器可在堆里给线程划出一小段分配空间，减少创建对象时争抢共享分配指针。它位于堆，不是线程栈，分配后的对象也可以被其他线程引用，仍由 GC 管理。逃逸分析则研究对象是否会离开当前方法或线程；在满足优化条件时，JIT 可能做标量替换、消除分配或不必要的锁。没有逃逸不等于必然优化成功，也不能简单说“局部对象一定在栈上”。规范层面对象和数组由堆承载，实际执行可能连完整对象都没有构造，答题时应把通常布局与编译优化分开。
+
+来源：[小林coding：Java虚拟机面试题](https://xiaolincoding.com/interview/jvm.html)。",307
+bbade5f4-0d73-45ba-8784-5d7e797dba16,04_spring_transactions.md,0,3,3,body-v1,4674f776b906dcf82d512b062d67cce594299fb25fb3106e8fe39a58b195f815,"{""v"":1,""headingPath"":[""Java 高频面试学习笔记：Spring 与事务""],""startLine"":3,""endLine"":3,""sourceHash"":""4674f776b906dcf82d512b062d67cce594299fb25fb3106e8fe39a58b195f815"",""indexVersion"":""body-v1"",""ordinal"":0,""documentName"":""04_spring_transactions.md""}",基于小林coding公开资料学习整理，非官方原文、非官方知识库。以下主题按 Java 后端复习价值选取，“高频”不表示统计排名。整理日期：2026-11-11。事务默认讨论 Spring 代理模式及常见 JDBC 本地事务；版本、代理类型和事务管理器会影响边界。,131
+cfdfcff3-7985-4526-aab0-b308dd320d90,04_spring_transactions.md,1,7,9,body-v1,4674f776b906dcf82d512b062d67cce594299fb25fb3106e8fe39a58b195f815,"{""v"":1,""headingPath"":[""Java 高频面试学习笔记：Spring 与事务"",""Q01 Spring IoC 与 DI 有什么关系，为什么常用构造器注入？""],""startLine"":7,""endLine"":9,""sourceHash"":""4674f776b906dcf82d512b062d67cce594299fb25fb3106e8fe39a58b195f815"",""indexVersion"":""body-v1"",""ordinal"":1,""documentName"":""04_spring_transactions.md""}","IoC 是把对象创建和依赖组装的控制权交给外部容器，DI 是通过构造器、Setter 或字段把依赖传给对象的一种实现方式。业务组件依赖接口，由容器选择具体实现，便于替换与测试；不使用 Spring、手动把依赖传入构造器，也属于依赖注入。必需依赖通常放在构造器，能清楚表达对象创建所需条件，支持 final 引用，也能直接用替身对象做单元测试。final 只限制引用重新赋值，不让依赖对象自动线程安全。候选 Bean 不唯一时可用 Qualifier 或 Primary 明确选择，不应靠碰巧匹配的名称掩盖设计歧义。
+
+来源：[小林coding：Spring面试题](https://xiaolincoding.com/interview/spring.html)。",332
+4dbade6d-96cb-4eee-adff-384a1ca368e5,04_spring_transactions.md,2,13,15,body-v1,4674f776b906dcf82d512b062d67cce594299fb25fb3106e8fe39a58b195f815,"{""v"":1,""headingPath"":[""Java 高频面试学习笔记：Spring 与事务"",""Q02 Spring 的 singleton Bean 天然线程安全吗，prototype 是每个请求一个吗？""],""startLine"":13,""endLine"":15,""sourceHash"":""4674f776b906dcf82d512b062d67cce594299fb25fb3106e8fe39a58b195f815"",""indexVersion"":""body-v1"",""ordinal"":2,""documentName"":""04_spring_transactions.md""}","singleton 表示同一容器、同一 Bean 定义通常复用一个实例，不表示该对象的方法自动加锁。无状态 Service 较容易安全共享；如果把当前用户、临时请求数据放在成员字段，多请求并发时仍可能互相覆盖。prototype 表示每次向容器请求该 Bean 时创建新对象，并不等于每个 HTTP 请求自动创建一个。直接把 prototype 注入 singleton，通常只在单例创建时获取一次；每次需要新实例时可使用 ObjectProvider 等方式。request 作用域才对应 Web 请求生命周期。prototype 的创建初始化由容器完成，交付后的销毁和资源清理通常由使用方负责。
+
+来源：[小林coding：Spring面试题](https://xiaolincoding.com/interview/spring.html)。",374
+02dc86a9-09e9-4113-a941-b76b56ed6a70,04_spring_transactions.md,3,19,21,body-v1,4674f776b906dcf82d512b062d67cce594299fb25fb3106e8fe39a58b195f815,"{""v"":1,""headingPath"":[""Java 高频面试学习笔记：Spring 与事务"",""Q03 Spring Bean 从创建到销毁经历哪些主要步骤？""],""startLine"":19,""endLine"":21,""sourceHash"":""4674f776b906dcf82d512b062d67cce594299fb25fb3106e8fe39a58b195f815"",""indexVersion"":""body-v1"",""ordinal"":3,""documentName"":""04_spring_transactions.md""}","可以按实例化、依赖填充、初始化前处理、初始化回调、初始化后处理、使用、销毁来理解。初始化回调包括 PostConstruct、InitializingBean 和配置的 init 方法，不同扩展点处在各自阶段；BeanPostProcessor 可处理或替换实例，AOP 代理常在相应后置处理流程中产生。BeanFactoryPostProcessor 则主要在普通 Bean 创建前修改定义信息，两者不能混为一谈。构造器执行完不代表属性已注入或代理已准备好，因此不要在初始化回调中默认当前对象的事务代理已经生效。容器关闭时会管理单例的销毁回调，prototype 对象的后续清理通常需要调用方负责。
+
+来源：[小林coding：Spring面试题](https://xiaolincoding.com/interview/spring.html)。",375
+8022244c-4837-437a-9a28-dfdac792a4b8,04_spring_transactions.md,4,25,27,body-v1,4674f776b906dcf82d512b062d67cce594299fb25fb3106e8fe39a58b195f815,"{""v"":1,""headingPath"":[""Java 高频面试学习笔记：Spring 与事务"",""Q04 Spring AOP 怎样实现，JDK 动态代理和 CGLIB 有什么限制？""],""startLine"":25,""endLine"":27,""sourceHash"":""4674f776b906dcf82d512b062d67cce594299fb25fb3106e8fe39a58b195f815"",""indexVersion"":""body-v1"",""ordinal"":4,""documentName"":""04_spring_transactions.md""}","Spring AOP 通常在目标对象外建立代理，把事务、日志等通知组织成拦截器链，外部通过代理调用匹配方法时执行增强。JDK 动态代理面向接口，CGLIB 通过生成目标类的子类实现类代理；后者无法覆盖 private 或 final 方法，也不能为 final 类正常创建这种子类代理。代理选择既看目标类型，也看配置，Spring Boot 常见默认配置偏向类代理，不能仅凭“实现了接口”判断一定使用 JDK 代理。自己 new 的对象和直接 this 自调用通常绕过 Spring 代理。Spring AOP 以方法执行为主要连接点，不能直接等同于 AspectJ 的编译期或类加载期织入。
+
+来源：[小林coding：Spring面试题](https://xiaolincoding.com/interview/spring.html)。",371
+3eff1574-7679-41d7-b8c9-9d54abb7749a,04_spring_transactions.md,5,31,33,body-v1,4674f776b906dcf82d512b062d67cce594299fb25fb3106e8fe39a58b195f815,"{""v"":1,""headingPath"":[""Java 高频面试学习笔记：Spring 与事务"",""Q05 Spring 三级缓存能解决所有循环依赖吗？""],""startLine"":31,""endLine"":33,""sourceHash"":""4674f776b906dcf82d512b062d67cce594299fb25fb3106e8fe39a58b195f815"",""indexVersion"":""body-v1"",""ordinal"":5,""documentName"":""04_spring_transactions.md""}","常见三级缓存分别保存最终单例、已生成的早期引用、用于取得早期引用的工厂。允许循环依赖时，某个单例完成实例化后可先暴露工厂；其他 Bean 确实需要它时，再按需产生原始引用或早期代理，避免依赖方持有原对象、外部却拿到另一套代理引用。它主要处理特定的单例 Setter 或字段依赖，双方都必须先在构造器中获得对方、或 prototype 之间循环，不能靠这套机制解决。Spring Boot 2.6 起默认禁止循环依赖，`spring.main.allow-circular-references=true` 也只是允许尝试支持的情况。优先拆分职责或用协调服务，不能把开启配置当作通用修复。
+
+来源：[小林coding：Spring面试题](https://xiaolincoding.com/interview/spring.html)。",368
+03329f03-fa10-4426-8fba-35448a025c64,04_spring_transactions.md,6,37,39,body-v1,4674f776b906dcf82d512b062d67cce594299fb25fb3106e8fe39a58b195f815,"{""v"":1,""headingPath"":[""Java 高频面试学习笔记：Spring 与事务"",""Q06 this 调用带有 @Transactional 的方法，事务到底会不会生效？""],""startLine"":37,""endLine"":39,""sourceHash"":""4674f776b906dcf82d512b062d67cce594299fb25fb3106e8fe39a58b195f815"",""indexVersion"":""body-v1"",""ordinal"":6,""documentName"":""04_spring_transactions.md""}","默认代理模式下，this 调用不会再次经过事务拦截器，所以被调用方法上的事务配置不会因为这个调用而启用。但如果外层方法已经通过代理开启事务，内层数据库操作仍可能参与外层已有事务。比如外层 REQUIRED 方法内部调用标记 REQUIRES_NEW 的方法，实际可能没有创建预期的独立事务，而是仍在原事务里执行。需要独立事务时，常见做法是拆到另一个 Spring Bean，经代理调用，或使用 TransactionTemplate 明确划分边界。异步任务也不会自动继承调用线程的 JDBC 事务；它若通过自己的代理开事务，那是另一个事务。
+
+来源：[小林coding：Spring面试题](https://xiaolincoding.com/interview/spring.html)。",345
+76fb5802-e1f6-4c21-9419-60a0bfd4fa6c,04_spring_transactions.md,7,43,45,body-v1,4674f776b906dcf82d512b062d67cce594299fb25fb3106e8fe39a58b195f815,"{""v"":1,""headingPath"":[""Java 高频面试学习笔记：Spring 与事务"",""Q07 @Transactional 默认遇到哪些异常回滚，为什么 catch 后还可能提交？""],""startLine"":43,""endLine"":45,""sourceHash"":""4674f776b906dcf82d512b062d67cce594299fb25fb3106e8fe39a58b195f815"",""indexVersion"":""body-v1"",""ordinal"":7,""documentName"":""04_spring_transactions.md""}","常见默认规则是 RuntimeException 和 Error 触发回滚，受检异常默认不触发；业务需要时可设置 `rollbackFor = Exception.class`，具体仍以项目回滚规则和管理器为准。事务拦截器在代理调用边界观察结果，如果目标方法把异常捕获后正常返回，又没有将事务标记 rollback-only，就可能正常提交。反过来，内层参与同一事务的方法已将事务标为只能回滚，外层仅仅 catch 并不能恢复可提交状态，提交时可能得到 UnexpectedRollbackException。排查时先确认调用是否经过代理、异常是否符合规则以及传播行为，不应把“抛异常却没回滚”一律归因于注解失效。
+
+来源：[小林coding：Spring面试题](https://xiaolincoding.com/interview/spring.html)。",382
+8c44b058-6cf9-40e0-91c4-648fe9bd0073,04_spring_transactions.md,8,49,51,body-v1,4674f776b906dcf82d512b062d67cce594299fb25fb3106e8fe39a58b195f815,"{""v"":1,""headingPath"":[""Java 高频面试学习笔记：Spring 与事务"",""Q08 REQUIRED、REQUIRES_NEW 和 NESTED 有什么差别？""],""startLine"":49,""endLine"":51,""sourceHash"":""4674f776b906dcf82d512b062d67cce594299fb25fb3106e8fe39a58b195f815"",""indexVersion"":""body-v1"",""ordinal"":8,""documentName"":""04_spring_transactions.md""}","REQUIRED 在已有事务中参与执行，没有事务时新建，是常见默认选项。REQUIRES_NEW 挂起外层事务并创建独立事务，内层提交后，外层后续回滚不会撤销它；JDBC 场景通常还要额外占用连接，需考虑连接池容量和相互等待。NESTED 通常利用同一物理事务中的保存点，内层可以回滚到保存点，但外层最终回滚时仍撤销内层修改，内层成功不代表独立提交。NESTED 依赖事务管理器和底层资源支持，不能直接套到所有 JPA/JTA 场景。传播行为处理方法间的事务关系，隔离级别处理并发事务的数据可见性，两者回答方向不同。
+
+来源：[小林coding：Spring面试题](https://xiaolincoding.com/interview/spring.html)。",333
+fe1d11c8-fcc8-4682-a9ea-22d64ad75fc8,04_spring_transactions.md,9,55,57,body-v1,4674f776b906dcf82d512b062d67cce594299fb25fb3106e8fe39a58b195f815,"{""v"":1,""headingPath"":[""Java 高频面试学习笔记：Spring 与事务"",""Q09 Spring Boot 自动配置怎样生效，spring.factories 还在用吗？""],""startLine"":55,""endLine"":57,""sourceHash"":""4674f776b906dcf82d512b062d67cce594299fb25fb3106e8fe39a58b195f815"",""indexVersion"":""body-v1"",""ordinal"":9,""documentName"":""04_spring_transactions.md""}","SpringBootApplication 组合配置类、组件扫描和自动配置入口。自动配置导入选择器读取候选配置，处理排除与排序，再由 ConditionalOnClass、ConditionalOnMissingBean、ConditionalOnProperty 等条件决定配置及 Bean 是否注册。它不是把依赖包里的全部类扫描成 Bean，用户自己提供组件后，相关条件可让默认配置退让。版本上，Boot 2.6 及以前常从 spring.factories 的 EnableAutoConfiguration 条目注册，2.7 引入 AutoConfiguration.imports，3.x 起不再用旧条目注册自动配置类。spring.factories 仍可服务其他扩展点，因此不能说整个文件机制被废弃。
+
+来源：[小林coding：Spring面试题](https://xiaolincoding.com/interview/spring.html)。",432
+36082ee0-19fb-4e4f-9b47-7b13a672d4ae,04_spring_transactions.md,10,61,63,body-v1,4674f776b906dcf82d512b062d67cce594299fb25fb3106e8fe39a58b195f815,"{""v"":1,""headingPath"":[""Java 高频面试学习笔记：Spring 与事务"",""Q10 Spring MVC 一次请求如何到达 Controller，统一异常处理在哪一层？""],""startLine"":61,""endLine"":63,""sourceHash"":""4674f776b906dcf82d512b062d67cce594299fb25fb3106e8fe39a58b195f815"",""indexVersion"":""body-v1"",""ordinal"":10,""documentName"":""04_spring_transactions.md""}","普通 Servlet 请求先经过过滤器链，到达 DispatcherServlet 后，由 HandlerMapping 找到处理器与拦截器，再选择 HandlerAdapter 完成参数解析、校验和方法调用。返回对象时，RestController 常通过消息转换器写成响应体；返回视图时则走视图解析与渲染，两条路径不能混淆。Controller 请求处理中的异常由 HandlerExceptionResolver 体系处理，ExceptionHandler 与 ControllerAdvice 是常用入口。过滤器在进入 DispatcherServlet 前抛出的异常，以及独立线程的异常，不会自动被同一套 Advice 接住。需要统一修改 JSON 响应时，应考虑 ResponseBodyAdvice，而非假设 postHandle 执行时响应还没有写出。
+
+来源：[小林coding：Spring面试题](https://xiaolincoding.com/interview/spring.html)。",459
+5e9bf25c-2dc5-477c-b30a-e77636be5008,05_mysql_indexes_sql.md,0,3,3,body-v1,974b239f1744f66123abd1c7425992701361d35b65c3d66b63213123a388a67c,"{""v"":1,""headingPath"":[""Java 面试知识库：MySQL 索引与 SQL""],""startLine"":3,""endLine"":3,""sourceHash"":""974b239f1744f66123abd1c7425992701361d35b65c3d66b63213123a388a67c"",""indexVersion"":""body-v1"",""ordinal"":0,""documentName"":""05_mysql_indexes_sql.md""}",整理日期：2026-11-11。本文依据小林 coding 的公开文章编写，是面向面试复习的原创学习总结，非官方原文或逐句转载。“高频”表示备考优先级，不代表统计排名。除特别说明外，以 MySQL 8.0、InnoDB 为讨论前提；示例表名和数据仅用于解释原理。,131
+54e4735d-8195-4937-83f8-b4b1b054b225,05_mysql_indexes_sql.md,1,7,11,body-v1,974b239f1744f66123abd1c7425992701361d35b65c3d66b63213123a388a67c,"{""v"":1,""headingPath"":[""Java 面试知识库：MySQL 索引与 SQL"",""Q01 一条 SELECT 语句在 MySQL 中怎样执行？""],""startLine"":7,""endLine"":11,""sourceHash"":""974b239f1744f66123abd1c7425992701361d35b65c3d66b63213123a388a67c"",""indexVersion"":""body-v1"",""ordinal"":1,""documentName"":""05_mysql_indexes_sql.md""}","查询一般经过连接与身份校验、语法解析、预处理、优化和执行。解析器检查语法并构造语法树，预处理解析表和字段，优化器比较访问路径成本，执行器调用存储引擎读取记录并返回结果。索引查找、数据页访问等由存储引擎完成，不能把整条查询都归到优化器。
+
+MySQL 8.0 已移除 Server 层的 Query Cache，但 InnoDB 的 Buffer Pool 仍然缓存数据页和索引页，命中后无需每次访问磁盘。例如主键点查慢，除了检查执行计划，还要区分锁等待、连接排队、磁盘读取和结果传输；看到一个慢查询，不能直接认定是“没有索引”。
+
+参考：[执行一条 select 语句，期间发生了什么？](https://xiaolincoding.com/mysql/base/how_select.html)",348
+f010fc18-f086-42c7-bee1-9875db55505d,05_mysql_indexes_sql.md,2,15,19,body-v1,974b239f1744f66123abd1c7425992701361d35b65c3d66b63213123a388a67c,"{""v"":1,""headingPath"":[""Java 面试知识库：MySQL 索引与 SQL"",""Q02 为什么 InnoDB 常用 B+ 树，而不是哈希表或二叉树？""],""startLine"":15,""endLine"":19,""sourceHash"":""974b239f1744f66123abd1c7425992701361d35b65c3d66b63213123a388a67c"",""indexVersion"":""body-v1"",""ordinal"":2,""documentName"":""05_mysql_indexes_sql.md""}","B+ 树的一个页能容纳较多索引项，分支多、树高相对低，适合按页读取的存储系统。内部节点主要保存导航用的键和指针，叶子层保存索引记录并按键有序连接，因此既能做等值定位，也适合范围扫描和按索引顺序读取。二叉树的分支少，数据量大时路径通常更长。
+
+哈希结构擅长等值查找，却不能直接提供有序范围扫描，例如 `id BETWEEN 100 AND 200`。树高也不等于一次查询必然发生同样次数的磁盘读取：上层页可能已在 Buffer Pool 中；主键宽度、页大小、记录大小和填充程度都会影响树高，不能背成“千万行固定三次磁盘 I/O”。
+
+参考：[索引常见面试题](https://xiaolincoding.com/mysql/index/index_interview.html)",339
+c7bf5266-8cc9-46c2-a3cf-ebfd6472c87d,05_mysql_indexes_sql.md,3,23,27,body-v1,974b239f1744f66123abd1c7425992701361d35b65c3d66b63213123a388a67c,"{""v"":1,""headingPath"":[""Java 面试知识库：MySQL 索引与 SQL"",""Q03 聚簇索引、二级索引、回表分别是什么？""],""startLine"":23,""endLine"":27,""sourceHash"":""974b239f1744f66123abd1c7425992701361d35b65c3d66b63213123a388a67c"",""indexVersion"":""body-v1"",""ordinal"":3,""documentName"":""05_mysql_indexes_sql.md""}","InnoDB 把行记录组织在聚簇索引的叶子页中，通常使用主键作为聚簇键；二级索引的叶子记录包含二级索引列和对应主键。通过二级索引找到主键后，再去聚簇索引获取缺少的列，这一步叫回表。例如 `name` 有索引时，查询某人的其他未索引字段通常需要回表。
+
+若只查询二级索引已经包含的列，则有机会形成覆盖索引，减少回表。未显式声明主键时，引擎会寻找合适的非空唯一索引，否则生成内部行标识。主键过长会放大所有二级索引；随机主键可能增加页分裂，但是否换成递增键还要结合写入分布、唯一性和业务需求判断。
+
+参考：[索引常见面试题](https://xiaolincoding.com/mysql/index/index_interview.html)",319
+5243f6ed-c68f-4052-912e-27b07807d3ec,05_mysql_indexes_sql.md,4,31,35,body-v1,974b239f1744f66123abd1c7425992701361d35b65c3d66b63213123a388a67c,"{""v"":1,""headingPath"":[""Java 面试知识库：MySQL 索引与 SQL"",""Q04 联合索引的最左前缀原则是什么，遇到范围条件就全部失效吗？""],""startLine"":31,""endLine"":35,""sourceHash"":""974b239f1744f66123abd1c7425992701361d35b65c3d66b63213123a388a67c"",""indexVersion"":""body-v1"",""ordinal"":4,""documentName"":""05_mysql_indexes_sql.md""}","联合索引 `(a,b,c)` 按列的先后次序排序，先按第一列，再在第一列相等时比较后面的列。`a=1 AND b=2` 可构造较窄的查找范围，SQL 中条件的书写顺序不决定索引顺序；只按后缀列筛选，通常无法像完整前缀一样直接定位。
+
+范围条件主要影响后续列继续缩小扫描区间的能力，不等于整棵索引失效。后续列仍可能用于索引下推、覆盖查询；某些包含边界的条件还能参与构造边界。优化器也可能选择索引全扫描或特定条件下的跳跃扫描。分析时要区分“用于定位”“用于过滤”“仅用于覆盖”，不能只看查询里有没有范围符号。
+
+参考：[索引常见面试题](https://xiaolincoding.com/mysql/index/index_interview.html)、[索引失效有哪些？](https://xiaolincoding.com/mysql/index/index_lose.html)",392
+50ba75ec-0860-408b-a6c5-af6438d5021b,05_mysql_indexes_sql.md,5,39,43,body-v1,974b239f1744f66123abd1c7425992701361d35b65c3d66b63213123a388a67c,"{""v"":1,""headingPath"":[""Java 面试知识库：MySQL 索引与 SQL"",""Q05 覆盖索引和索引下推 ICP 有什么区别？""],""startLine"":39,""endLine"":43,""sourceHash"":""974b239f1744f66123abd1c7425992701361d35b65c3d66b63213123a388a67c"",""indexVersion"":""body-v1"",""ordinal"":5,""documentName"":""05_mysql_indexes_sql.md""}","覆盖索引表示查询需要的列可以从某个索引取得，通常不必为了获取其他列而回表。索引下推则是把可仅凭索引列判断的部分条件交给存储引擎，先过滤候选索引记录，再回表读取剩余列。前者减少取整行的必要性，后者减少需要取整行的次数。
+
+例如有 `(name,age)` 索引，按姓名前缀查找并筛年龄，同时还需要住址，年龄条件可通过 ICP 提前过滤，但住址仍可能要回表。执行计划的 `Using index` 和 `Using index condition` 含义不同。覆盖查询在某些 MVCC 可见性检查情形仍可能访问聚簇记录，因此“覆盖索引绝不访问主键页”不是无条件保证。
+
+参考：[索引失效有哪些？](https://xiaolincoding.com/mysql/index/index_lose.html)、[索引常见面试题](https://xiaolincoding.com/mysql/index/index_interview.html)",421
+51378295-0644-446f-a74d-c651e1de99dd,05_mysql_indexes_sql.md,6,47,51,body-v1,974b239f1744f66123abd1c7425992701361d35b65c3d66b63213123a388a67c,"{""v"":1,""headingPath"":[""Java 面试知识库：MySQL 索引与 SQL"",""Q06 对索引列使用函数、计算或隐式类型转换有什么风险？""],""startLine"":47,""endLine"":51,""sourceHash"":""974b239f1744f66123abd1c7425992701361d35b65c3d66b63213123a388a67c"",""indexVersion"":""body-v1"",""ordinal"":6,""documentName"":""05_mysql_indexes_sql.md""}","普通索引按列的原值排序，对列做函数或运算后，优化器通常不能直接把条件转换为该索引的有效查找范围。例如 `YEAR(created_at)=2026` 可考虑改为时间区间，`id+1=10` 可改为 `id=9`，但改写必须保持空值、时区和溢出等语义一致。
+
+字符串列与数字比较时，可能需要逐行转换索引列；手机号等标识符应按字段类型绑定参数，避免前导零和转换问题。函数索引或匹配表达式的生成列索引可支持特定函数条件，所以不能断言“用了函数就绝对不能走任何索引”。最终结合字段类型、排序规则、实际参数和执行计划判断，不能只凭 SQL 外观下结论。
+
+参考：[索引失效有哪些？](https://xiaolincoding.com/mysql/index/index_lose.html)",341
+0de4ca82-97f2-42a8-b60d-b59d6b237043,05_mysql_indexes_sql.md,7,55,59,body-v1,974b239f1744f66123abd1c7425992701361d35b65c3d66b63213123a388a67c,"{""v"":1,""headingPath"":[""Java 面试知识库：MySQL 索引与 SQL"",""Q07 LIKE、OR、低区分度条件是不是一定导致索引失效？""],""startLine"":55,""endLine"":59,""sourceHash"":""974b239f1744f66123abd1c7425992701361d35b65c3d66b63213123a388a67c"",""indexVersion"":""body-v1"",""ordinal"":7,""documentName"":""05_mysql_indexes_sql.md""}","不能一概而论。`name LIKE '张%'` 有固定前缀，通常能形成范围；`LIKE '%张%'` 缺少左边界，通常不能做同样的范围定位，但仍可能使用覆盖索引扫描。`OR` 一侧没有可用访问路径时常倾向全表扫描，两侧均有合适索引时也可能采用 Index Merge。
+
+低区分度列不是绝对不能建索引：某个少见状态可能很有选择性，联合其他条件也可能有效。若查询返回大部分记录，优化器即使知道有索引，也可能认为连续扫描比大量回表更便宜。排查时应同时检查数据分布、统计信息与结果集大小；“没有选择索引”和“无法形成索引范围”是不同原因。
+
+参考：[索引失效有哪些？](https://xiaolincoding.com/mysql/index/index_lose.html)、[索引常见面试题](https://xiaolincoding.com/mysql/index/index_interview.html)",406
+14aaeae4-6f34-466f-a2c3-763baac410c5,05_mysql_indexes_sql.md,8,63,67,body-v1,974b239f1744f66123abd1c7425992701361d35b65c3d66b63213123a388a67c,"{""v"":1,""headingPath"":[""Java 面试知识库：MySQL 索引与 SQL"",""Q08 怎样用 EXPLAIN 定位慢 SQL？""],""startLine"":63,""endLine"":67,""sourceHash"":""974b239f1744f66123abd1c7425992701361d35b65c3d66b63213123a388a67c"",""indexVersion"":""body-v1"",""ordinal"":8,""documentName"":""05_mysql_indexes_sql.md""}","先确定慢查询的实际参数和数据量，再用 `EXPLAIN` 查看连接顺序、访问类型、候选索引与实际索引，以及预估扫描行数和过滤比例。`key` 说明选了哪个索引，`key_len` 辅助判断用于查找的索引部分，不能仅凭“用了索引”就宣布优化完成。
+
+还要看排序、临时表和回表成本；`Using filesort` 表示需要额外排序，并不必然已写磁盘。MySQL 8.0 支持的 `EXPLAIN ANALYZE` 会真实执行所分析的查询，可比较实际行数、循环次数和耗时，但线上大查询需要控制成本。优化后应在相近负载和参数分布下复测，关注扫描量和尾延迟，避免拿缓存冷热差异当成收益。
+
+参考：[执行一条 select 语句，期间发生了什么？](https://xiaolincoding.com/mysql/base/how_select.html)、[索引常见面试题](https://xiaolincoding.com/mysql/index/index_interview.html)",443
+9ad8b1e5-393c-4d1f-baef-9eca7e0e1745,05_mysql_indexes_sql.md,9,71,75,body-v1,974b239f1744f66123abd1c7425992701361d35b65c3d66b63213123a388a67c,"{""v"":1,""headingPath"":[""Java 面试知识库：MySQL 索引与 SQL"",""Q09 为什么深分页慢，游标分页和延迟关联各解决什么？""],""startLine"":71,""endLine"":75,""sourceHash"":""974b239f1744f66123abd1c7425992701361d35b65c3d66b63213123a388a67c"",""indexVersion"":""body-v1"",""ordinal"":9,""documentName"":""05_mysql_indexes_sql.md""}","`LIMIT 100000,20` 通常要先找到满足条件的前十万零二十条，再丢弃前十万条；如果过程中还大量回表，成本会更高。仅把返回数量设为二十，并不意味着引擎只处理二十条记录。延迟关联先从较窄的覆盖索引取得目标主键，再取完整行，可以减少无用回表，但没有消除偏移扫描。
+
+连续翻页可记录上一页的排序键，用 `WHERE id>:lastId ORDER BY id LIMIT 20` 做游标分页。按时间排序时要增加唯一键作为并列值的判定依据，并配套联合索引。游标分页不适合任意跳页，数据并发修改也可能影响跨页结果；导出是否需要固定快照，应由业务一致性要求决定。
+
+参考：[MySQL 分页有什么性能问题？怎么优化？](https://xiaolincoding.com/mysql/index/limit.html)",359
+f2977cdb-5703-490f-8d48-7a7bb6c5d9cc,05_mysql_indexes_sql.md,10,79,83,body-v1,974b239f1744f66123abd1c7425992701361d35b65c3d66b63213123a388a67c,"{""v"":1,""headingPath"":[""Java 面试知识库：MySQL 索引与 SQL"",""Q10 COUNT(*)、COUNT(1)、COUNT(列) 有什么区别？""],""startLine"":79,""endLine"":83,""sourceHash"":""974b239f1744f66123abd1c7425992701361d35b65c3d66b63213123a388a67c"",""indexVersion"":""body-v1"",""ordinal"":10,""documentName"":""05_mysql_indexes_sql.md""}","`COUNT(*)` 统计符合条件的行数，`COUNT(1)` 的常量永不为空，通常采用相同优化，不能说星号会读取全部列。`COUNT(col)` 只统计该表达式非空的行，如果列允许为空，结果本来就可能不同，不能为了所谓性能直接互换。
+
+InnoDB 需要按照当前事务可见性统计，不能用一个全局行数同时回答所有快照，因此大表精确计数仍有扫描成本。可用较窄索引减少读取量，但过滤条件和执行计划也会影响选择。需要估算时可利用统计信息并说明不精确；使用独立计数表时，要把增减与业务写入的事务、重试幂等及修复机制一起设计，不能把缓存计数天然当作强一致真值。
+
+参考：[count(*) 和 count(1) 有什么区别？哪个性能最好？](https://xiaolincoding.com/mysql/index/count.html)",364
+720e9a3c-6eea-4a3c-af40-b5be2b4827c0,06_mysql_transactions_locks.md,0,3,3,body-v1,f7b5ca0f64c2e5bed45eeb78d0163f685a8404629844ff43f2cdd86bef69b6ee,"{""v"":1,""headingPath"":[""Java 面试知识库：MySQL 事务、MVCC 与锁""],""startLine"":3,""endLine"":3,""sourceHash"":""f7b5ca0f64c2e5bed45eeb78d0163f685a8404629844ff43f2cdd86bef69b6ee"",""indexVersion"":""body-v1"",""ordinal"":0,""documentName"":""06_mysql_transactions_locks.md""}",整理日期：2026-11-11。本文依据小林 coding 的公开文章编写，是原创学习总结，非官方原文。“高频”表示备考优先级，没有统计排名含义。主要讨论 MySQL 8.0 的 InnoDB；隔离级别、索引、访问方式和具体版本会影响锁行为，示例不替代实际执行计划与锁信息。,137
+a71443fb-5452-4e13-b74f-4af00e257a4c,06_mysql_transactions_locks.md,1,7,11,body-v1,f7b5ca0f64c2e5bed45eeb78d0163f685a8404629844ff43f2cdd86bef69b6ee,"{""v"":1,""headingPath"":[""Java 面试知识库：MySQL 事务、MVCC 与锁"",""Q01 事务的 ACID 分别是什么，由什么机制支持？""],""startLine"":7,""endLine"":11,""sourceHash"":""f7b5ca0f64c2e5bed45eeb78d0163f685a8404629844ff43f2cdd86bef69b6ee"",""indexVersion"":""body-v1"",""ordinal"":1,""documentName"":""06_mysql_transactions_locks.md""}","原子性要求事务整体提交或回滚；一致性要求业务约束在事务前后成立；隔离性约束并发操作互相可见和干扰的方式；持久性要求成功提交的修改在约定故障模型下可以恢复。它们不是四个孤立开关，数据库也不会自动理解“转账总额守恒”等所有业务规则。
+
+InnoDB 用 undo 支持撤销修改，用 redo 和刷盘策略支持崩溃恢复，用锁与 MVCC 实现不同隔离语义。一致性还依赖正确事务边界、唯一约束及应用校验。数据库事务不能自动回滚已经发送的邮件或远端接口调用；此类跨系统副作用需要幂等、可靠事件或补偿设计，不能把加上 `BEGIN` 当成跨服务原子性的证明。
+
+参考：[事务隔离级别是怎么实现的？](https://xiaolincoding.com/mysql/transaction/mvcc.html)、[MySQL 日志：undo log、redo log、binlog 有什么用？](https://xiaolincoding.com/mysql/log/how_update.html)",442
+5cd4cfd8-debf-4e9a-8220-b1e36f27fe5f,06_mysql_transactions_locks.md,2,15,19,body-v1,f7b5ca0f64c2e5bed45eeb78d0163f685a8404629844ff43f2cdd86bef69b6ee,"{""v"":1,""headingPath"":[""Java 面试知识库：MySQL 事务、MVCC 与锁"",""Q02 四种隔离级别和脏读、不可重复读、幻读如何对应？""],""startLine"":15,""endLine"":19,""sourceHash"":""f7b5ca0f64c2e5bed45eeb78d0163f685a8404629844ff43f2cdd86bef69b6ee"",""indexVersion"":""body-v1"",""ordinal"":2,""documentName"":""06_mysql_transactions_locks.md""}","脏读是读到其他事务未提交的数据；不可重复读通常指同一事务再次读取某行时值已变化；幻读关注相同谓词匹配的记录集合变化。读未提交允许脏读，读提交避免脏读，可重复读提供更稳定的一致性读，串行化要求结果等价于某种串行执行。
+
+SQL 标准描述的是隔离语义，具体数据库实现不完全相同。InnoDB 默认可重复读，普通一致性读依靠 MVCC，范围锁定读则可借助间隙锁和临键锁限制插入。不能把“标准允许幻读”直接推成所有重复查询必然幻读，也不能说串行化让全库所有事务都排成一个队列；不冲突的访问仍可能并发，代价取决于实际冲突范围。
+
+参考：[事务隔离级别是怎么实现的？](https://xiaolincoding.com/mysql/transaction/mvcc.html)、[MySQL 可重复读隔离级别，完全解决幻读了吗？](https://xiaolincoding.com/mysql/transaction/phantom.html)",418
+a0f1413d-edd2-47a8-9a67-0e475730beda,06_mysql_transactions_locks.md,3,23,27,body-v1,f7b5ca0f64c2e5bed45eeb78d0163f685a8404629844ff43f2cdd86bef69b6ee,"{""v"":1,""headingPath"":[""Java 面试知识库：MySQL 事务、MVCC 与锁"",""Q03 MVCC 和 Read View 如何判断一个版本是否可见？""],""startLine"":23,""endLine"":27,""sourceHash"":""f7b5ca0f64c2e5bed45eeb78d0163f685a8404629844ff43f2cdd86bef69b6ee"",""indexVersion"":""body-v1"",""ordinal"":3,""documentName"":""06_mysql_transactions_locks.md""}","MVCC 结合记录的事务标识、undo 版本链和 Read View，让一致性读寻找对当前快照可见的版本，减少普通读与写之间的阻塞。它不是在事务开始时复制整张表；旧版本可以通过 undo 中的撤销信息重建。
+
+Read View 保存创建者、活跃读写事务集合和事务编号边界。自己的修改通常可见；早于低边界的已提交版本可见，达到高边界的新版本不可见；落在中间则检查生成者在创建快照时是否仍活跃。不可见就沿版本链查找。这里判断的是快照建立时的状态，不是查询瞬间对方是否已经提交。长事务持续持有旧视图，会延迟历史版本清理并增加空间和查询成本。
+
+参考：[事务隔离级别是怎么实现的？](https://xiaolincoding.com/mysql/transaction/mvcc.html)",343
+90ea62a3-7be7-4b7a-a747-78c9f9bc39e6,06_mysql_transactions_locks.md,4,31,35,body-v1,f7b5ca0f64c2e5bed45eeb78d0163f685a8404629844ff43f2cdd86bef69b6ee,"{""v"":1,""headingPath"":[""Java 面试知识库：MySQL 事务、MVCC 与锁"",""Q04 读提交 RC 和可重复读 RR 的 Read View 何时创建？""],""startLine"":31,""endLine"":35,""sourceHash"":""f7b5ca0f64c2e5bed45eeb78d0163f685a8404629844ff43f2cdd86bef69b6ee"",""indexVersion"":""body-v1"",""ordinal"":4,""documentName"":""06_mysql_transactions_locks.md""}","在读提交下，每条普通一致性读通常创建新的 Read View，所以后一条查询可看到期间新提交的修改。在可重复读下，通常在事务第一次一致性读时建立视图，后续一致性读复用它；`BEGIN` 本身不等于已经为普通查询拍好了快照。
+
+RR 下使用 `START TRANSACTION WITH CONSISTENT SNAPSHOT` 可以在开启时建立一致性快照。这个规则不能套给 `UPDATE`、`DELETE` 或 `SELECT ... FOR UPDATE`，它们需要依据当前记录和锁进行处理。自己的更新也可能被本事务后续读取看到，所以“事务中任何查询永远看同一份数据”过于绝对。排查时应记录第一条快照读发生的时间，并检查连接是否一直没有提交。
+
+参考：[事务隔离级别是怎么实现的？](https://xiaolincoding.com/mysql/transaction/mvcc.html)、[MySQL 可重复读隔离级别，完全解决幻读了吗？](https://xiaolincoding.com/mysql/transaction/phantom.html)",484
+b9901d2f-90e3-49e3-900f-88ceada353a1,06_mysql_transactions_locks.md,5,39,43,body-v1,f7b5ca0f64c2e5bed45eeb78d0163f685a8404629844ff43f2cdd86bef69b6ee,"{""v"":1,""headingPath"":[""Java 面试知识库：MySQL 事务、MVCC 与锁"",""Q05 快照读与当前读有什么区别，RR 是否完全杜绝幻读？""],""startLine"":39,""endLine"":43,""sourceHash"":""f7b5ca0f64c2e5bed45eeb78d0163f685a8404629844ff43f2cdd86bef69b6ee"",""indexVersion"":""body-v1"",""ordinal"":5,""documentName"":""06_mysql_transactions_locks.md""}","在 RC、RR 下，普通 `SELECT` 通常是快照读，读取 Read View 可见的历史版本；`SELECT ... FOR UPDATE`、`FOR SHARE` 及更新删除相关操作属于当前读，会按操作申请锁，遇到冲突锁可能等待。当前读不能理解为直接读取别人的未提交数据。
+
+RR 中，持续使用同一快照可保持查询视图稳定；从一开始就对目标范围做适当锁定读，可阻止其他事务向受保护间隙插入。但先做快照读、后做当前读，或本事务更新了原先不可见的新记录，观察到的集合可能变化。业务若要“检查不存在后插入”，应结合唯一约束和明确的并发控制，不能仅凭默认隔离级别保证不重复。
+
+参考：[MySQL 可重复读隔离级别，完全解决幻读了吗？](https://xiaolincoding.com/mysql/transaction/phantom.html)、[MySQL 是怎么加锁的？](https://xiaolincoding.com/mysql/lock/how_to_lock.html)",446
+5eae6537-8080-498f-884c-e05da76ba0c1,06_mysql_transactions_locks.md,6,47,51,body-v1,f7b5ca0f64c2e5bed45eeb78d0163f685a8404629844ff43f2cdd86bef69b6ee,"{""v"":1,""headingPath"":[""Java 面试知识库：MySQL 事务、MVCC 与锁"",""Q06 行锁、表锁、意向锁和 MDL 分别保护什么？""],""startLine"":47,""endLine"":51,""sourceHash"":""f7b5ca0f64c2e5bed45eeb78d0163f685a8404629844ff43f2cdd86bef69b6ee"",""indexVersion"":""body-v1"",""ordinal"":6,""documentName"":""06_mysql_transactions_locks.md""}","InnoDB 行级锁主要作用在索引记录或索引间隙上，记录锁有共享和排他模式。意向锁是表级标记，用于表达事务准备持有行级共享锁或排他锁，帮助表级操作快速判断冲突；它不等于把整张表的数据都锁死，也不应与插入意向锁混淆。
+
+显式表锁约束整表访问，MDL 元数据锁则保护表结构，普通查询同样会取得相应 MDL，避免使用中的结构被并发修改。长事务不结束可能让 `ALTER TABLE` 等待，即使它没有更新数据。定位时要先区分等待的是行锁还是元数据锁；一个查询没走合适索引而锁住大量记录，也不应简单描述为“自动升级成了表锁”。
+
+参考：[MySQL 是怎么加锁的？](https://xiaolincoding.com/mysql/lock/how_to_lock.html)、[事务隔离级别是怎么实现的？](https://xiaolincoding.com/mysql/transaction/mvcc.html)",405
+93d1c62b-505c-401f-8df4-4e9e4b1f176b,06_mysql_transactions_locks.md,7,55,59,body-v1,f7b5ca0f64c2e5bed45eeb78d0163f685a8404629844ff43f2cdd86bef69b6ee,"{""v"":1,""headingPath"":[""Java 面试知识库：MySQL 事务、MVCC 与锁"",""Q07 间隙锁、临键锁的范围怎样理解，唯一等值查询有什么区别？""],""startLine"":55,""endLine"":59,""sourceHash"":""f7b5ca0f64c2e5bed45eeb78d0163f685a8404629844ff43f2cdd86bef69b6ee"",""indexVersion"":""body-v1"",""ordinal"":7,""documentName"":""06_mysql_transactions_locks.md""}","记录锁保护已存在的索引记录，间隙锁保护两条索引记录之间的空隙以阻止插入，临键锁是两者结合，通常表示左开右闭的区间。间隙锁之间可以兼容，不意味着拿了间隙锁就能自由插入；插入仍需与其他事务已持有的间隙保护协调。
+
+在 RR 下，对完整唯一键做等值锁定查询，命中现有记录通常可只加记录锁；查找不存在的值可能锁住其所在间隙。非唯一索引或范围扫描则可能保护更宽范围，二级索引访问也可能涉及聚簇记录锁。RC 通常减少搜索用的间隙锁，但外键和重复键检查等仍有例外。实际范围以访问路径及 `performance_schema.data_locks` 为准。
+
+参考：[MySQL 是怎么加锁的？](https://xiaolincoding.com/mysql/lock/how_to_lock.html)",346
+e5df18a7-752e-4abc-86e3-861d6ff41c04,06_mysql_transactions_locks.md,8,63,67,body-v1,f7b5ca0f64c2e5bed45eeb78d0163f685a8404629844ff43f2cdd86bef69b6ee,"{""v"":1,""headingPath"":[""Java 面试知识库：MySQL 事务、MVCC 与锁"",""Q08 MySQL 死锁如何产生、排查和处理？""],""startLine"":63,""endLine"":67,""sourceHash"":""f7b5ca0f64c2e5bed45eeb78d0163f685a8404629844ff43f2cdd86bef69b6ee"",""indexVersion"":""body-v1"",""ordinal"":8,""documentName"":""06_mysql_transactions_locks.md""}","死锁是多个事务形成等待环，例如甲已锁第一行再等第二行，乙已锁第二行再等第一行；先查不存在再插入，也可能因间隙锁与插入意向形成死锁。普通锁等待不一定是死锁，延长等待时间不能消除等待环。
+
+可查看 `SHOW ENGINE INNODB STATUS`、锁等待关系及相关事务 SQL，结合索引和访问顺序分析。启用死锁检测时，InnoDB 通常选择一个事务回滚，应用应回滚整理连接状态，再对整个业务事务做有限重试。固定加锁顺序、缩短事务、减少扫描范围、用唯一约束表达唯一性均有帮助。重试还要约束外部副作用，不能只重发最后一条 SQL 或无上限重试。
+
+参考：[MySQL 死锁了，怎么办？](https://xiaolincoding.com/mysql/lock/deadlock.html)",344
+d1e2f66a-94dd-476a-bc43-c10f0ff6fdc9,06_mysql_transactions_locks.md,9,71,75,body-v1,f7b5ca0f64c2e5bed45eeb78d0163f685a8404629844ff43f2cdd86bef69b6ee,"{""v"":1,""headingPath"":[""Java 面试知识库：MySQL 事务、MVCC 与锁"",""Q09 undo log、redo log、binlog 的职责有何不同？""],""startLine"":71,""endLine"":75,""sourceHash"":""f7b5ca0f64c2e5bed45eeb78d0163f685a8404629844ff43f2cdd86bef69b6ee"",""indexVersion"":""body-v1"",""ordinal"":9,""documentName"":""06_mysql_transactions_locks.md""}","undo 属于 InnoDB 的撤销信息，用于事务回滚，并帮助 MVCC 重建历史版本；redo 记录恢复数据页修改所需的信息，用于崩溃恢复；binlog 位于 Server 层，记录逻辑变更事件，主要用于复制和时间点恢复。三者解决的问题不同，不能互相替代。
+
+数据页会先在 Buffer Pool 中修改为脏页，再按策略写回。WAL 的关键约束是相关 redo 要先于脏页持久化，并不是每次更新都立即把整页写盘。尚未提交的修改也可能进入磁盘，恢复时仍需处理未完成事务，不能认为“宕机后内存一丢就自然回滚”。更新或删除产生的 undo 也不一定提交即删除，还要等旧快照不再需要，由清理流程回收。
+
+参考：[MySQL 日志：undo log、redo log、binlog 有什么用？](https://xiaolincoding.com/mysql/log/how_update.html)",396
+b8a629f3-89bb-4af3-949f-8c54be797f44,06_mysql_transactions_locks.md,10,79,83,body-v1,f7b5ca0f64c2e5bed45eeb78d0163f685a8404629844ff43f2cdd86bef69b6ee,"{""v"":1,""headingPath"":[""Java 面试知识库：MySQL 事务、MVCC 与锁"",""Q10 redo 与 binlog 为什么需要两阶段提交，双一参数能保证什么？""],""startLine"":79,""endLine"":83,""sourceHash"":""f7b5ca0f64c2e5bed45eeb78d0163f685a8404629844ff43f2cdd86bef69b6ee"",""indexVersion"":""body-v1"",""ordinal"":10,""documentName"":""06_mysql_transactions_locks.md""}","开启 binlog 时，同一个事务既影响引擎恢复状态，又影响复制日志，若两份日志对提交结果判断不同，就可能让本机恢复和从库重放产生分歧。内部两阶段提交通过 prepare、binlog 持久化与 commit 等步骤协调，并在崩溃恢复时根据事务标识和日志完整性作出提交或回滚判断。
+
+`innodb_flush_log_at_trx_commit=1` 与 `sync_binlog=1` 通常称为双一，要求提交相关日志按策略同步持久化，可配合组提交减少开销。它们依赖底层存储兑现持久化语义，不保证误删后自动恢复，也不保证异步从库已经收到每笔事务。备份、复制延迟监控和恢复演练仍有各自作用，不能把参数配置说成“任何故障都零丢失”。
+
+参考：[MySQL 日志：undo log、redo log、binlog 有什么用？](https://xiaolincoding.com/mysql/log/how_update.html)",414
+92caec9e-a50e-480c-bebd-8e0ff14d5d62,07_redis_structures_persistence.md,0,3,3,body-v1,f07d75443d981a1ff3c6cbfde270deec215a24b406f140a444f711f0cf2de709,"{""v"":1,""headingPath"":[""Java 面试知识库：Redis 数据结构与持久化""],""startLine"":3,""endLine"":3,""sourceHash"":""f07d75443d981a1ff3c6cbfde270deec215a24b406f140a444f711f0cf2de709"",""indexVersion"":""body-v1"",""ordinal"":0,""documentName"":""07_redis_structures_persistence.md""}",整理日期：2026-11-11。本文根据小林 coding 公开资料编写，是原创复习总结，非官方原文。“高频”仅表示备考优先级，不是统计排行。主要比较 Redis 6.x、7.0，涉及 7.2 的变化会单独说明；数据类型、对象编码和具体数据结构是不同层次。,128
+83b660d2-aba3-4137-8079-a45897ef2282,07_redis_structures_persistence.md,1,7,11,body-v1,f07d75443d981a1ff3c6cbfde270deec215a24b406f140a444f711f0cf2de709,"{""v"":1,""headingPath"":[""Java 面试知识库：Redis 数据结构与持久化"",""Q01 Redis 常见数据类型如何选型？""],""startLine"":7,""endLine"":11,""sourceHash"":""f07d75443d981a1ff3c6cbfde270deec215a24b406f140a444f711f0cf2de709"",""indexVersion"":""body-v1"",""ordinal"":1,""documentName"":""07_redis_structures_persistence.md""}","String 适合缓存序列化对象、计数器等；Hash 适合按字段读取对象；List 表达有顺序的列表；Set 用于成员去重及交并差；Zset 适合带分值排序、排行榜和时间有序集合。选择应从操作方式出发，例如频繁只改一个字段，可比较 Hash 与整段对象重写的成本。
+
+位图适合紧凑的二值状态，HyperLogLog 适合允许误差的去重计数，Stream 提供消息流与消费组等能力。不要把业务数据类型与底层编码混在一起，Hash 类型不保证任何大小都使用哈希表；List 也不是完整消息中间件。一次原子计数不等于“计数加下单”整体原子，多条命令和外部数据库操作仍需要单独设计并发与失败处理。
+
+参考：[Redis 常见面试题](https://xiaolincoding.com/redis/base/redis_interview.html)",371
+5645f627-c4f1-4f3c-9d64-40a1fa051ad5,07_redis_structures_persistence.md,2,15,19,body-v1,f07d75443d981a1ff3c6cbfde270deec215a24b406f140a444f711f0cf2de709,"{""v"":1,""headingPath"":[""Java 面试知识库：Redis 数据结构与持久化"",""Q02 Redis String 为什么使用 SDS，int、embstr、raw 是什么？""],""startLine"":15,""endLine"":19,""sourceHash"":""f07d75443d981a1ff3c6cbfde270deec215a24b406f140a444f711f0cf2de709"",""indexVersion"":""body-v1"",""ordinal"":2,""documentName"":""07_redis_structures_persistence.md""}","SDS 记录字符串长度和分配空间，读取长度无需像传统零结尾字符串那样逐字节扫描，能够保存包含零字节的二进制数据；修改时会检查容量并按需要扩展，减少调用者管理缓冲区的负担。二进制安全不表示数据经过加密，保存令牌或个人资料仍需保护访问权限。
+
+String 对象可能采用整数编码 `int`，短字符串可用把对象头与字符串紧邻分配的 `embstr`，较长或发生相应修改后使用 `raw`。这些编码是实现和内存取舍，并非三种业务数据类型；具体转换阈值要结合版本，用 `OBJECT ENCODING key` 观察。大字符串的复制、网络传输和持久化仍有成本，不能由常数时间取长度推导出所有字符串操作都很快。
+
+参考：[Redis 数据结构](https://xiaolincoding.com/redis/data_struct/data_struct.html)、[Redis 常见面试题](https://xiaolincoding.com/redis/base/redis_interview.html)",452
+6d373a42-d17c-45be-8f09-b90813a8461c,07_redis_structures_persistence.md,3,23,27,body-v1,f07d75443d981a1ff3c6cbfde270deec215a24b406f140a444f711f0cf2de709,"{""v"":1,""headingPath"":[""Java 面试知识库：Redis 数据结构与持久化"",""Q03 Redis Hash 在 6.x、7.0 中有什么编码差异？""],""startLine"":23,""endLine"":27,""sourceHash"":""f07d75443d981a1ff3c6cbfde270deec215a24b406f140a444f711f0cf2de709"",""indexVersion"":""body-v1"",""ordinal"":3,""documentName"":""07_redis_structures_persistence.md""}","小 Hash 为节省指针和分配开销，会使用紧凑编码。Redis 6.x 常见的是 ziplist，Redis 7.0 改为 listpack；超过元素数量或字段、值长度等配置限制后，通常转换为哈希表。不能只看字段数量，还要看单个字段和值的长度，以及实例采用的实际配置。
+
+哈希表便于按字段快速定位，紧凑编码则通过扫描换取小对象的内存节省。ziplist 的节点记录前一节点长度，特殊扩容可能引起后续长度字段连锁调整；listpack 改变了这种布局依赖，但插入大元素仍可能移动连续内存。排查时可结合 `HLEN`、`OBJECT ENCODING` 与内存占用，不能把 Hash 类型一律描述成平均常数时间的字典。
+
+参考：[Redis 数据结构](https://xiaolincoding.com/redis/data_struct/data_struct.html)、[Redis 常见面试题](https://xiaolincoding.com/redis/base/redis_interview.html)",459
+e01b8a91-a3ae-4a22-8a22-9ec4e39a9697,07_redis_structures_persistence.md,4,31,35,body-v1,f07d75443d981a1ff3c6cbfde270deec215a24b406f140a444f711f0cf2de709,"{""v"":1,""headingPath"":[""Java 面试知识库：Redis 数据结构与持久化"",""Q04 Redis List、quicklist、ziplist、listpack 是什么关系？""],""startLine"":31,""endLine"":35,""sourceHash"":""f07d75443d981a1ff3c6cbfde270deec215a24b406f140a444f711f0cf2de709"",""indexVersion"":""body-v1"",""ordinal"":4,""documentName"":""07_redis_structures_persistence.md""}","List 是业务上可从两端操作的列表类型，quicklist 则把多个紧凑容器用双向链表连接起来，兼顾两端操作与内存利用。Redis 6.x 的 quicklist 节点内部通常使用 ziplist；Redis 7.0 的普通 packed 节点改为 listpack，不能仍说新版本 List 就是单个压缩列表。
+
+Redis 7.2 还允许小 List 直接采用 listpack，超过相关大小限制后转为 quicklist。紧凑容器并不支持任意位置都常数时间访问，`LRANGE` 大范围读取和中间位置查找仍可能昂贵。两端弹出能实现简单队列，但消费者拿到元素后崩溃会带来交付问题；若需要确认、重投递和消费组，需选择相应结构或补充协议。
+
+参考：[Redis 数据结构](https://xiaolincoding.com/redis/data_struct/data_struct.html)、[Redis 常见面试题](https://xiaolincoding.com/redis/base/redis_interview.html)",472
+a584c558-1034-4015-95a5-0d82d6a85344,07_redis_structures_persistence.md,5,39,43,body-v1,f07d75443d981a1ff3c6cbfde270deec215a24b406f140a444f711f0cf2de709,"{""v"":1,""headingPath"":[""Java 面试知识库：Redis 数据结构与持久化"",""Q05 Zset 为什么同时需要跳表和哈希表？""],""startLine"":39,""endLine"":43,""sourceHash"":""f07d75443d981a1ff3c6cbfde270deec215a24b406f140a444f711f0cf2de709"",""indexVersion"":""body-v1"",""ordinal"":5,""documentName"":""07_redis_structures_persistence.md""}","以 Redis 7.0 为例，大型 Zset 的跳表编码实际包含跳表与字典：跳表按分值、成员顺序组织记录，便于范围和排名操作；字典以成员查找分值，便于 `ZSCORE` 这类访问。两者服务不同的查询方向，不能说 Zset 只维护一张跳表。
+
+小 Zset 可直接采用 listpack，成员与分值紧凑保存，不额外维护同样的字典；Redis 6.x 的小型编码通常还是 ziplist。跳表范围查询的成本还包括返回元素数量，`ZRANGE` 一次取走几十万元素仍可能拖慢实例。相同分值的成员也有确定的次序，但如果业务要按“最早达到此分数”排序，需要额外设计分值或排序规则，不能假定插入顺序会自动保留。
+
+参考：[Redis 常见面试题](https://xiaolincoding.com/redis/base/redis_interview.html)、[Redis 数据结构](https://xiaolincoding.com/redis/data_struct/data_struct.html)",451
+e2afcff6-88aa-411a-a3f1-30823807fb31,07_redis_structures_persistence.md,6,47,51,body-v1,f07d75443d981a1ff3c6cbfde270deec215a24b406f140a444f711f0cf2de709,"{""v"":1,""headingPath"":[""Java 面试知识库：Redis 数据结构与持久化"",""Q06 Redis 为什么快，它真的是完全单线程吗？""],""startLine"":47,""endLine"":51,""sourceHash"":""f07d75443d981a1ff3c6cbfde270deec215a24b406f140a444f711f0cf2de709"",""indexVersion"":""body-v1"",""ordinal"":6,""documentName"":""07_redis_structures_persistence.md""}","Redis 的常见优势来自内存访问、适合操作的数据结构、事件驱动的网络处理，以及多数命令在主线程串行执行而减少共享数据竞争。但进程并非只有一个线程：后台任务可处理刷盘、关闭文件和异步内存释放；生成快照、重写日志还会使用子进程。
+
+Redis 6 起可以配置 I/O 线程分担部分网络读写工作，这不意味着普通键值命令已经在多个工作线程同时执行。串行执行只说明单条命令的相关操作不会被另一条普通命令插入，多次 `GET`、计算、`SET` 仍可能发生应用层竞争。大键、慢脚本、集中到期、磁盘压力和网络带宽都能造成延迟，不能用“全在内存”或“单线程”解释所有性能现象。
+
+参考：[Redis 常见面试题](https://xiaolincoding.com/redis/base/redis_interview.html)",358
+1667155e-bc86-4fc4-b432-6c9752420556,07_redis_structures_persistence.md,7,55,59,body-v1,f07d75443d981a1ff3c6cbfde270deec215a24b406f140a444f711f0cf2de709,"{""v"":1,""headingPath"":[""Java 面试知识库：Redis 数据结构与持久化"",""Q07 RDB 的 SAVE、BGSAVE 和 fork 写时复制如何工作？""],""startLine"":55,""endLine"":59,""sourceHash"":""f07d75443d981a1ff3c6cbfde270deec215a24b406f140a444f711f0cf2de709"",""indexVersion"":""body-v1"",""ordinal"":7,""documentName"":""07_redis_structures_persistence.md""}","RDB 保存某个时间点的数据快照。`SAVE` 在主线程生成文件，会阻塞请求处理；`BGSAVE` 通过 fork 创建子进程写快照，父进程通常可继续服务。fork 初始共享物理页，父进程修改共享页时触发写时复制，子进程仍能读取原来的快照内容。
+
+后台生成不等于完全没有阻塞：fork 复制页表需要时间，写时复制会增加内存和处理成本，磁盘竞争也可能影响业务。复制单位是内存页，不是“每写一个键就完整复制数据库”。故障时可能丢失最近成功快照之后的修改；如果连续快照失败，数据缺口还会扩大。应检查最近成功时间、子进程状态和额外内存，而不是只检查是否配置了定时保存。
+
+参考：[RDB 快照是怎么实现的？](https://xiaolincoding.com/redis/storage/rdb.html)、[Redis 大 Key 对持久化有什么影响？](https://xiaolincoding.com/redis/storage/bigkey_aof_rdb.html)",436
+bdd8b988-ad43-4511-9f26-7cb69a8ebed3,07_redis_structures_persistence.md,8,63,67,body-v1,f07d75443d981a1ff3c6cbfde270deec215a24b406f140a444f711f0cf2de709,"{""v"":1,""headingPath"":[""Java 面试知识库：Redis 数据结构与持久化"",""Q08 AOF 的 always、everysec、no 三种刷盘策略怎样取舍？""],""startLine"":63,""endLine"":67,""sourceHash"":""f07d75443d981a1ff3c6cbfde270deec215a24b406f140a444f711f0cf2de709"",""indexVersion"":""body-v1"",""ordinal"":8,""documentName"":""07_redis_structures_persistence.md""}","AOF 记录写操作用于恢复，命令进入 Redis 的日志缓冲后，`write` 通常只是把内容交给操作系统页缓存；只有按要求同步持久化，才能应对掉电等故障。`appendfsync always` 更强调每次相关写入的持久化，`everysec` 由后台周期同步，`no` 主要把同步时机交给操作系统。
+
+三者在延迟和丢失风险之间取舍，不能把“写进文件”直接等同于“已落硬盘”。每秒策略常以约一秒数据风险作说明，但调度、磁盘阻塞和故障模式会影响窗口，不是所有异常下都严格最多一秒。后台 fsync 也不表示主线程永不受磁盘影响；写入大键或磁盘拥塞仍可能拖慢日志写入和后续请求。
+
+参考：[AOF 持久化是怎么实现的？](https://xiaolincoding.com/redis/storage/aof.html)、[Redis 大 Key 对持久化有什么影响？](https://xiaolincoding.com/redis/storage/bigkey_aof_rdb.html)",445
+db69a075-ed80-4de3-88ea-f3edfde6d5f1,07_redis_structures_persistence.md,9,71,75,body-v1,f07d75443d981a1ff3c6cbfde270deec215a24b406f140a444f711f0cf2de709,"{""v"":1,""headingPath"":[""Java 面试知识库：Redis 数据结构与持久化"",""Q09 AOF 重写如何缩小日志，Redis 7 的 MP-AOF 有何变化？""],""startLine"":71,""endLine"":75,""sourceHash"":""f07d75443d981a1ff3c6cbfde270deec215a24b406f140a444f711f0cf2de709"",""indexVersion"":""body-v1"",""ordinal"":9,""documentName"":""07_redis_structures_persistence.md""}","AOF 重写依据当前内存数据生成恢复所需的表示，不是简单复制旧日志，也不是每个键一定只能用一条命令表示。多次覆盖写入的历史过程通常不必保留，因此可缩小文件并加快恢复。重写由子进程处理，期间的新写入还必须可靠记录，不能只保留 fork 时的快照。
+
+Redis 7.0 引入多文件 AOF，通过基础文件、增量文件和清单管理恢复顺序；重写期间的新操作进入增量文件，成功后切换清单，避免沿用旧版本“最后一次合并整块重写缓冲区”的描述。基础文件可随配置采用 RDB 或 AOF 形式。fork 与写时复制成本依然存在，重写失败应保留可恢复的旧文件组合，不能把后台重写视为无成本压缩。
+
+参考：[AOF 持久化是怎么实现的？](https://xiaolincoding.com/redis/storage/aof.html)",358
+a26e052a-0df3-4c15-8bad-6a8ce30ece81,07_redis_structures_persistence.md,10,79,83,body-v1,f07d75443d981a1ff3c6cbfde270deec215a24b406f140a444f711f0cf2de709,"{""v"":1,""headingPath"":[""Java 面试知识库：Redis 数据结构与持久化"",""Q10 RDB、AOF、混合持久化应如何选择？""],""startLine"":79,""endLine"":83,""sourceHash"":""f07d75443d981a1ff3c6cbfde270deec215a24b406f140a444f711f0cf2de709"",""indexVersion"":""body-v1"",""ordinal"":10,""documentName"":""07_redis_structures_persistence.md""}","RDB 适合紧凑快照、备份和较快加载，但数据恢复点受最近成功快照限制；AOF 可更频繁记录增量，恢复成本取决于日志规模和形式。混合持久化用快照表示基础数据，再重放增量，结合两者特点；Redis 7 的多文件实现应按清单及对应版本理解，不能一律套成单文件前后拼接。
+
+选择依据是可接受的数据损失、恢复时间、写入压力、磁盘和内存预算。缓存数据若可从数据库重建，可接受不同的持久化取舍，但必须考虑重建期间的回源冲击；若 Redis 保存不可重建状态，更需要备份和恢复演练。主从复制不是历史备份，误删可能同步传播；同时开 RDB 和 AOF 也不意味着能免疫所有磁盘与人为故障。
+
+参考：[RDB 快照是怎么实现的？](https://xiaolincoding.com/redis/storage/rdb.html)、[AOF 持久化是怎么实现的？](https://xiaolincoding.com/redis/storage/aof.html)",422
+77b2009f-d1fd-4ec2-b220-e07357d50b84,08_redis_cache_concurrency.md,0,3,3,body-v1,6982cfaa9d97b2d37cc93ba71040ea36c206350345b717c0c1eb7616847c580a,"{""v"":1,""headingPath"":[""Java 面试知识库：Redis 缓存一致性与并发""],""startLine"":3,""endLine"":3,""sourceHash"":""6982cfaa9d97b2d37cc93ba71040ea36c206350345b717c0c1eb7616847c580a"",""indexVersion"":""body-v1"",""ordinal"":0,""documentName"":""08_redis_cache_concurrency.md""}",整理日期：2026-11-11。本文依据小林 coding 公开资料编写，是原创学习总结，非官方原文。“高频”代表备考优先级，不是统计排名。示例以 Redis 6/7 和关系数据库组合为背景；缓存一致性、锁的互斥与故障恢复都需要明确边界，不能作无条件保证。,128
+174168fc-c0ce-4a43-ae57-ebf36190d3d8,08_redis_cache_concurrency.md,1,7,11,body-v1,6982cfaa9d97b2d37cc93ba71040ea36c206350345b717c0c1eb7616847c580a,"{""v"":1,""headingPath"":[""Java 面试知识库：Redis 缓存一致性与并发"",""Q01 Cache Aside 为什么常用先更新数据库，再删除缓存？""],""startLine"":7,""endLine"":11,""sourceHash"":""6982cfaa9d97b2d37cc93ba71040ea36c206350345b717c0c1eb7616847c580a"",""indexVersion"":""body-v1"",""ordinal"":1,""documentName"":""08_redis_cache_concurrency.md""}","旁路缓存的读流程是先查缓存，未命中再查数据库并回填；写流程通常先成功提交数据库事务，再删除相应缓存。删除比主动重建聚合数据更轻，也避免两个并发写请求按不同顺序更新缓存而留下旧值。数据库是权威数据源，缓存是允许失效后重建的副本。
+
+这个顺序仍不是强一致协议：一个慢读可能在数据库更新前取得旧值，等新事务提交并删缓存后才把旧值写回；删除失败也会留下旧缓存。TTL、可靠失效和版本判断可以约束风险，但要说明收敛的前提。账户余额等必须即时正确的决策应访问权威状态并使用事务保护，不能把“先库后删”说成任意并发与故障下都一致。
+
+参考：[数据库和缓存如何保证一致性？](https://xiaolincoding.com/redis/architecture/mysql_redis_consistency.html)",354
+2a139b6f-2412-4cfe-b37e-b3d39c922b98,08_redis_cache_concurrency.md,2,15,19,body-v1,6982cfaa9d97b2d37cc93ba71040ea36c206350345b717c0c1eb7616847c580a,"{""v"":1,""headingPath"":[""Java 面试知识库：Redis 缓存一致性与并发"",""Q02 缓存删除失败怎样补偿，延迟双删能保证一致性吗？""],""startLine"":15,""endLine"":19,""sourceHash"":""6982cfaa9d97b2d37cc93ba71040ea36c206350345b717c0c1eb7616847c580a"",""indexVersion"":""body-v1"",""ordinal"":2,""documentName"":""08_redis_cache_concurrency.md""}","删除失败应有可靠、可观测的重试来源，例如数据库事务内写入待失效事件，再由后台投递；也可订阅 binlog 驱动缓存失效。消费者成功删除后再确认，处理重复事件并监控积压、失败和最长滞后。若数据库已提交但连“重试事件”都没持久化，进程退出就可能永远漏删。
+
+延迟双删是隔一段时间再删一次，试图覆盖慢读回填旧值的窗口；睡眠时长无法覆盖所有网络延迟、暂停和副本滞后，因此只能减少特定竞态，不能证明强一致。TTL 同样是兜底而非瞬间一致，过期前仍可能读旧值。需要更严格语义时，应结合版本控制、串行化访问或直接读取数据库，并说明额外成本。
+
+参考：[数据库和缓存如何保证一致性？](https://xiaolincoding.com/redis/architecture/mysql_redis_consistency.html)、[系统设计面试题](https://xiaolincoding.com/interview/systemdesign.html)",424
+3a8333ef-2966-484e-949e-515231654cd8,08_redis_cache_concurrency.md,3,23,27,body-v1,6982cfaa9d97b2d37cc93ba71040ea36c206350345b717c0c1eb7616847c580a,"{""v"":1,""headingPath"":[""Java 面试知识库：Redis 缓存一致性与并发"",""Q03 缓存穿透是什么，空值缓存与布隆过滤器有什么边界？""],""startLine"":23,""endLine"":27,""sourceHash"":""6982cfaa9d97b2d37cc93ba71040ea36c206350345b717c0c1eb7616847c580a"",""indexVersion"":""body-v1"",""ordinal"":3,""documentName"":""08_redis_cache_concurrency.md""}","缓存穿透是请求的数据在缓存和数据库都不存在，导致不断回源却无法用正常值建立缓存。可先做参数校验、鉴权和限流，再对确定不存在的结果缓存短期空值，或用布隆过滤器在回源前判断成员是否可能存在。空值应与系统错误区分，数据库超时不能缓存成“对象不存在”。
+
+标准布隆过滤器对已经正确加入的集合没有假阴性，但有假阳性；实际数据库新增未及时加入过滤器时，仍会出现业务层误拦。空值缓存也可能短暂遮住后来新增的数据，需要失效或合理 TTL。Redis 6/7 的基础服务不能默认假定安装了 RedisBloom 扩展，是否有相应命令要查部署；位图、自建过滤器也需要维护容量和更新流程。
+
+参考：[什么是缓存雪崩、击穿、穿透？](https://xiaolincoding.com/redis/cluster/cache_problem.html)",364
+d3bd404b-ce0d-44e6-b345-f483843613db,08_redis_cache_concurrency.md,4,31,35,body-v1,6982cfaa9d97b2d37cc93ba71040ea36c206350345b717c0c1eb7616847c580a,"{""v"":1,""headingPath"":[""Java 面试知识库：Redis 缓存一致性与并发"",""Q04 热点缓存击穿如何解决，互斥重建要注意什么？""],""startLine"":31,""endLine"":35,""sourceHash"":""6982cfaa9d97b2d37cc93ba71040ea36c206350345b717c0c1eb7616847c580a"",""indexVersion"":""body-v1"",""ordinal"":4,""documentName"":""08_redis_cache_concurrency.md""}","击穿通常是某个被密集访问的热点键失效，许多请求同时回源。可对同一键合并重建请求：拿锁者再次检查缓存，仍缺失才查库回填；其他请求做有界等待后重读，或者按业务容忍度返回旧值。锁等待失败不能无条件各自查询数据库，否则保护在高峰时失效。
+
+逻辑过期可以保留旧值，由一个后台任务刷新，以可用性换取短时间陈旧；它不适合所有强实时数据，且首次没有旧值时仍需处理冷启动。重建锁还需要持有者标识、租约和正确释放，业务执行超过租约时应防迟到回填覆盖新值。单进程请求合并只能约束本实例，多实例是否共享锁要结合回源容量设计。
+
+参考：[什么是缓存雪崩、击穿、穿透？](https://xiaolincoding.com/redis/cluster/cache_problem.html)、[多节点争抢资源，Redis 分布式锁是怎么实现的？](https://xiaolincoding.com/redis/module/setnx.html)",410
+6a6e9a67-9072-4f97-ab4d-e024186fa585,08_redis_cache_concurrency.md,5,39,43,body-v1,6982cfaa9d97b2d37cc93ba71040ea36c206350345b717c0c1eb7616847c580a,"{""v"":1,""headingPath"":[""Java 面试知识库：Redis 缓存一致性与并发"",""Q05 缓存雪崩和击穿有什么区别，Redis 故障时能全部回源吗？""],""startLine"":39,""endLine"":43,""sourceHash"":""6982cfaa9d97b2d37cc93ba71040ea36c206350345b717c0c1eb7616847c580a"",""indexVersion"":""body-v1"",""ordinal"":5,""documentName"":""08_redis_cache_concurrency.md""}","雪崩关注大量键同时失效或整个缓存服务不可用，击穿主要集中于单个热点键。批量到期可通过在 TTL 上增加随机偏移、预热和错峰刷新降低集中压力；缓存实例故障则需要高可用、连接超时和熔断等措施，给 TTL 加随机数解决不了整台 Redis 不可达。
+
+故障时不能默认把全部流量放到数据库，原本被缓存吸收的请求可能瞬间超过数据库容量。应按业务优先级设置回源并发上限、有限重试、降级或旧值服务，必要时拒绝部分请求。恢复后也要分批预热，避免所有实例一起抢建缓存。持续监控命中率、回源量、数据库连接池和尾延迟，才能区分缓存冷启动与缓存故障。
+
+参考：[什么是缓存雪崩、击穿、穿透？](https://xiaolincoding.com/redis/cluster/cache_problem.html)",344
+bb267b5e-c623-469a-8589-47bffa0e5c2d,08_redis_cache_concurrency.md,6,47,51,body-v1,6982cfaa9d97b2d37cc93ba71040ea36c206350345b717c0c1eb7616847c580a,"{""v"":1,""headingPath"":[""Java 面试知识库：Redis 缓存一致性与并发"",""Q06 过期删除与内存淘汰有什么区别，LRU 和 LFU 怎么选？""],""startLine"":47,""endLine"":51,""sourceHash"":""6982cfaa9d97b2d37cc93ba71040ea36c206350345b717c0c1eb7616847c580a"",""indexVersion"":""body-v1"",""ordinal"":6,""documentName"":""08_redis_cache_concurrency.md""}","过期删除处理已经到达 TTL 的键，Redis 结合访问时检查和主动周期清理，不保证到期瞬间就物理释放内存。内存淘汰是在达到 `maxmemory` 等条件时，按策略挑选键回收，可能删除尚未过期的键。因此“没有过期时间”不代表不会被淘汰。
+
+`allkeys` 策略考虑全部键，`volatile` 策略只在设有过期时间的键中选择；`noeviction` 通常拒绝需要增加内存的写操作，并非让所有查询停服。LRU 关注最近访问，LFU 结合访问频度与衰减，Redis 实现带有采样或近似机制。选择要看访问分布并观察命中率，不能断言 LFU 永远更好；锁、不可重建状态和普通缓存混用时尤其要审查淘汰风险。
+
+参考：[Redis 过期删除策略和内存淘汰策略有什么区别？](https://xiaolincoding.com/redis/module/strategy.html)",388
+4f2f4e3f-cf0d-48ae-8ad3-e056c3c832a0,08_redis_cache_concurrency.md,7,55,59,body-v1,6982cfaa9d97b2d37cc93ba71040ea36c206350345b717c0c1eb7616847c580a,"{""v"":1,""headingPath"":[""Java 面试知识库：Redis 缓存一致性与并发"",""Q07 Redis 分布式锁为什么需要原子加锁、唯一值和 Lua 解锁？""],""startLine"":55,""endLine"":59,""sourceHash"":""6982cfaa9d97b2d37cc93ba71040ea36c206350345b717c0c1eb7616847c580a"",""indexVersion"":""body-v1"",""ordinal"":7,""documentName"":""08_redis_cache_concurrency.md""}","可用 `SET lock:key owner NX PX 30000` 把不存在时设置和租约一起完成，避免分开 `SETNX`、`EXPIRE` 期间崩溃留下无期限锁。每次持锁使用唯一 owner，释放时用 Lua 原子比较 owner 并删除，不能先 GET 再 DEL，更不能无条件删锁，否则可能删除已经属于别人的新锁。
+
+租约到期不会强制停止旧业务线程，看门狗续期也可能因暂停或网络故障失败。需要防旧持有者迟到写入时，应由资源端校验版本、状态或可靠的 fencing token；主从异步复制后的故障切换也可能丢失锁记录。锁可以减少竞争，但订单唯一性、库存约束等最终业务正确性还要由数据库约束或条件更新兜底。
+
+参考：[多节点争抢资源，Redis 分布式锁是怎么实现的？](https://xiaolincoding.com/redis/module/setnx.html)、[系统设计面试题](https://xiaolincoding.com/interview/systemdesign.html)",455
+93e0ef20-c0e0-48a8-81e4-df0f8c52c8d6,08_redis_cache_concurrency.md,8,63,67,body-v1,6982cfaa9d97b2d37cc93ba71040ea36c206350345b717c0c1eb7616847c580a,"{""v"":1,""headingPath"":[""Java 面试知识库：Redis 缓存一致性与并发"",""Q08 Lua、MULTI/EXEC、WATCH 和 Pipeline 分别解决什么？""],""startLine"":63,""endLine"":67,""sourceHash"":""6982cfaa9d97b2d37cc93ba71040ea36c206350345b717c0c1eb7616847c580a"",""indexVersion"":""body-v1"",""ordinal"":8,""documentName"":""08_redis_cache_concurrency.md""}","Lua 适合把依赖前一步结果的判断与修改放在服务端执行，在执行期间避免其他普通命令插入。`MULTI/EXEC` 将命令排队后一并执行，`WATCH` 可检测关注键是否变化并让事务放弃，Pipeline 主要减少网络往返，并不把一组命令自动变成隔离的事务。
+
+Redis 的事务或脚本不提供关系数据库那样的通用回滚：执行阶段出错时，已完成的写入不会自动撤销，因此应先验证参数和键类型，再开始修改。原子执行也不等于已经持久化或复制成功。长脚本会占用命令执行线程，多键操作在 Cluster 中还受同槽等限制。设计扣减库存时，既要检查非负条件，也要考虑客户端超时后不知道结果而重复提交。
+
+参考：[Redis 常见面试题](https://xiaolincoding.com/redis/base/redis_interview.html)、[多节点争抢资源，Redis 分布式锁是怎么实现的？](https://xiaolincoding.com/redis/module/setnx.html)",447
+64924fef-f6c9-4ad1-a071-11a11c63bbdb,08_redis_cache_concurrency.md,9,71,75,body-v1,6982cfaa9d97b2d37cc93ba71040ea36c206350345b717c0c1eb7616847c580a,"{""v"":1,""headingPath"":[""Java 面试知识库：Redis 缓存一致性与并发"",""Q09 主从复制、Sentinel、Cluster 的职责和一致性边界是什么？""],""startLine"":71,""endLine"":75,""sourceHash"":""6982cfaa9d97b2d37cc93ba71040ea36c206350345b717c0c1eb7616847c580a"",""indexVersion"":""body-v1"",""ordinal"":9,""documentName"":""08_redis_cache_concurrency.md""}","主从复制让副本跟随主节点的数据变化，Sentinel 负责监控和主从故障转移，Cluster 通过槽把键分布到多个主节点并配合副本。它们分别涉及数据冗余、故障检测和容量分片，不能把“有哨兵”当成数据已经分片，也不能把副本数量当作可线性增加的写吞吐量。
+
+常见复制是异步的，主节点已响应而副本还没收到的修改，在故障转移时仍可能丢失；从库读取也可能滞后。Cluster 使用 16384 个槽，多键脚本、事务等需要考虑键是否在同槽，可通过 hash tag 组织，但也可能形成热点。提高副本数量和复制等待可减少部分风险，不能由此承诺强一致或零丢失，更不能用实时副本替代历史备份。
+
+参考：[Redis 常见面试题](https://xiaolincoding.com/redis/base/redis_interview.html)",364
+ef49c815-e8ac-4d29-86d8-37d38bfd3d7f,08_redis_cache_concurrency.md,10,79,83,body-v1,6982cfaa9d97b2d37cc93ba71040ea36c206350345b717c0c1eb7616847c580a,"{""v"":1,""headingPath"":[""Java 面试知识库：Redis 缓存一致性与并发"",""Q10 BigKey 与 HotKey 有什么区别，怎样定位和治理？""],""startLine"":79,""endLine"":83,""sourceHash"":""6982cfaa9d97b2d37cc93ba71040ea36c206350345b717c0c1eb7616847c580a"",""indexVersion"":""body-v1"",""ordinal"":10,""documentName"":""08_redis_cache_concurrency.md""}","BigKey 是单个值很大或集合元素很多，HotKey 是某个键访问特别密集，两者可以同时出现。大键容易放大序列化、网络传输、遍历、删除和持久化成本；热点键即使很小，也可能让某个节点的请求量和带宽过载，平均分配槽并不能自动拆散同一个热键。
+
+定位可结合慢日志、命令统计、采样扫描、`MEMORY USAGE` 和访问指标，避免在线上直接用 `KEYS *` 或一次读取整个大集合。治理包括分页访问、拆分数据、设置合理上限、对热点做本地缓存或请求合并。`UNLINK` 可把适合异步回收的内存释放移出主线程，但不会消除所有解析、网络和持久化成本；拆分也要保留业务所需的原子边界。
+
+参考：[Redis 大 Key 对持久化有什么影响？](https://xiaolincoding.com/redis/storage/bigkey_aof_rdb.html)、[Redis 常见面试题](https://xiaolincoding.com/redis/base/redis_interview.html)",451
+2689ed27-2566-4c8f-b20a-d78a3636ef8f,09_computer_networks.md,0,3,3,body-v1,71acad6060a7274db5b7297630e48c833cd047edd028418aae420c6f7b088b53,"{""v"":1,""headingPath"":[""计算机网络高频基础题：10题学习整理""],""startLine"":3,""endLine"":3,""sourceHash"":""71acad6060a7274db5b7297630e48c833cd047edd028418aae420c6f7b088b53"",""indexVersion"":""body-v1"",""ordinal"":0,""documentName"":""09_computer_networks.md""}",本文是参照小林 coding 官方公开教程独立组织的学习问答，不是官方原文或逐段摘录。选题用于覆盖常见基础机制，不代表经过统计的考频排名；每题附可继续阅读的官方来源。整理日期：2026-11-11。,99
+c59a4ad2-b5c3-49cf-aae0-1dc92113361a,09_computer_networks.md,1,7,11,body-v1,71acad6060a7274db5b7297630e48c833cd047edd028418aae420c6f7b088b53,"{""v"":1,""headingPath"":[""计算机网络高频基础题：10题学习整理"",""Q01 TCP 和 UDP 有什么区别，怎样选择？""],""startLine"":7,""endLine"":11,""sourceHash"":""71acad6060a7274db5b7297630e48c833cd047edd028418aae420c6f7b088b53"",""indexVersion"":""body-v1"",""ordinal"":1,""documentName"":""09_computer_networks.md""}","**答法：** TCP 提供面向连接、按序交付的可靠字节流，双方维护序列号、确认、重传和窗口等状态。UDP 以数据报为单位发送，不建立同样的连接状态，也不保证到达、顺序或去重。需要完整传输文件和业务数据时常选 TCP；允许部分丢失、重视时效或需要自行控制传输策略时，可考虑 UDP。
+
+**机制与边界：** TCP 的可靠性不等于业务处理成功，收到传输确认只能说明对端协议栈确认了字节，不能证明数据库已经提交。UDP 也不等于应用必然不可靠，应用可以在其上实现确认、重传和拥塞控制，QUIC 就是例子。选择协议要结合消息时效、完整性和额外实现成本，不能只背“一个快、一个慢”。
+
+**来源：** [小林 coding：TCP 三次握手与四次挥手面试题](https://xiaolincoding.com/network/3_tcp/tcp_interview.html)",386
+b2e05783-2783-4e1c-bcb1-09940587d668,09_computer_networks.md,2,15,19,body-v1,71acad6060a7274db5b7297630e48c833cd047edd028418aae420c6f7b088b53,"{""v"":1,""headingPath"":[""计算机网络高频基础题：10题学习整理"",""Q02 TCP 为什么需要三次握手，两次不行吗？""],""startLine"":15,""endLine"":19,""sourceHash"":""71acad6060a7274db5b7297630e48c833cd047edd028418aae420c6f7b088b53"",""indexVersion"":""body-v1"",""ordinal"":2,""documentName"":""09_computer_networks.md""}","**答法：** 客户端发送 SYN 告知初始序号，服务端用 SYN 加 ACK 确认并给出自己的序号，客户端再确认服务端序号。三次交互使双方完成序号同步，服务端只有收到最终确认才进入正常的已建立状态。重点是确认这是一轮有效的新连接，不能只概括成“检查两边能否收发”。
+
+**机制与边界：** 网络中滞留的旧 SYN 可能在很久以后到达。两次握手会使服务端过早把历史请求当成新连接；保留最后一次确认，客户端可以识别不匹配的响应并拒绝旧连接。第三个报文可以携带数据，但这不意味着前两次在所有扩展机制下都绝不允许带数据。解释普通握手时，应与 TCP Fast Open 等扩展分开。
+
+**来源：** [小林 coding：TCP 三次握手与四次挥手面试题](https://xiaolincoding.com/network/3_tcp/tcp_interview.html)",386
+517d02f5-4e1f-4c17-abb0-270ad001defd,09_computer_networks.md,3,23,27,body-v1,71acad6060a7274db5b7297630e48c833cd047edd028418aae420c6f7b088b53,"{""v"":1,""headingPath"":[""计算机网络高频基础题：10题学习整理"",""Q03 TCP 为什么通常四次挥手，TIME_WAIT 有什么作用？""],""startLine"":23,""endLine"":27,""sourceHash"":""71acad6060a7274db5b7297630e48c833cd047edd028418aae420c6f7b088b53"",""indexVersion"":""body-v1"",""ordinal"":3,""documentName"":""09_computer_networks.md""}","**答法：** TCP 是全双工连接，两个方向需要分别关闭。主动方发送 FIN 表示自己不再发送，对端确认后仍可把剩余数据发完，再发送自己的 FIN，主动方最后确认。通常因此看到四个报文；如果被动方没有待发数据，确认与自己的 FIN 可以合并，抓包也可能只有三次。
+
+**机制与边界：** 正常关闭时，主动关闭方在确认对端 FIN 后进入 TIME_WAIT，等待两倍最大报文生存时间，减少旧连接残留报文影响后续连接，并能在对端重传 FIN 时再次确认。不能把 TIME_WAIT 固定归给客户端，服务端也能主动关闭。遇到大量这类连接，应先看短连接、关闭方向和连接复用，不要为减少状态数量直接牺牲正常关闭语义。
+
+**来源：** [小林 coding：TCP 三次握手与四次挥手面试题](https://xiaolincoding.com/network/3_tcp/tcp_interview.html)、[TCP 四次挥手可以变成三次吗](https://xiaolincoding.com/network/3_tcp/tcp_three_fin.html)",481
+8c10ed51-0adc-4a87-918c-18ca9c06488d,09_computer_networks.md,4,31,35,body-v1,71acad6060a7274db5b7297630e48c833cd047edd028418aae420c6f7b088b53,"{""v"":1,""headingPath"":[""计算机网络高频基础题：10题学习整理"",""Q04 TCP 的流量控制与拥塞控制有什么区别？""],""startLine"":31,""endLine"":35,""sourceHash"":""71acad6060a7274db5b7297630e48c833cd047edd028418aae420c6f7b088b53"",""indexVersion"":""body-v1"",""ordinal"":4,""documentName"":""09_computer_networks.md""}","**答法：** 流量控制保护接收方，接收方通告剩余接收窗口，避免发送速度超过应用读取和缓冲能力。拥塞控制保护网络，发送方依据确认、丢包等反馈调整拥塞窗口，避免过多在途数据加重拥堵。两者同时生效，发送上限受接收窗口与拥塞窗口中的较小值约束。
+
+**机制与边界：** 发送方当前还能发送多少，还要扣除已经发出但尚未确认的数据。接收窗口为零时会通过窗口探测等待恢复，并不等于网络断开。经典拥塞算法包含慢启动、拥塞避免和丢包后的调整，具体增长与回退规则取决于实现；不能把某种算法的固定初值或每次减半规则当作所有 TCP 的永久规则。增大接收缓冲区也不能自动消除链路拥塞。
+
+**来源：** [小林 coding：TCP 重传、滑动窗口、流量控制、拥塞控制](https://xiaolincoding.com/network/3_tcp/tcp_feature.html)",382
+eb0edbb6-543d-46f3-ba3e-75bbc6d9d341,09_computer_networks.md,5,39,43,body-v1,71acad6060a7274db5b7297630e48c833cd047edd028418aae420c6f7b088b53,"{""v"":1,""headingPath"":[""计算机网络高频基础题：10题学习整理"",""Q05 TCP 粘包是什么，怎样正确读取一条消息？""],""startLine"":39,""endLine"":43,""sourceHash"":""71acad6060a7274db5b7297630e48c833cd047edd028418aae420c6f7b088b53"",""indexVersion"":""body-v1"",""ordinal"":5,""documentName"":""09_computer_networks.md""}","**答法：** TCP 保留字节顺序，不保留应用每次发送的消息边界。两次发送可能被一次读取拿到，一次发送也可能分多次读取，所以所谓粘包或拆包本质上是应用缺少分帧协议。常见办法是固定长度、分隔符或长度字段；长度前缀协议先读完整包头，再循环读取指定长度的正文。
+
+**机制与边界：** 读取返回了部分数据通常是正常现象，不能因此判定消息损坏，也不能假设一次读取就获得完整请求。分隔符出现在正文里时需要转义；长度字段必须检查范围，避免异常长度导致过量内存申请。关闭某种发送优化只能影响发送时机，无法让 TCP 变成面向消息的协议。HTTP 等应用层协议已经定义边界，应使用正确解析器而非按网络包切正文。
+
+**来源：** [小林 coding：如何理解 TCP 面向字节流协议](https://www.xiaolincoding.com/network/3_tcp/tcp_stream.html)",397
+c501023b-1552-45e7-9973-e5a706367893,09_computer_networks.md,6,47,51,body-v1,71acad6060a7274db5b7297630e48c833cd047edd028418aae420c6f7b088b53,"{""v"":1,""headingPath"":[""计算机网络高频基础题：10题学习整理"",""Q06 HTTPS 相比 HTTP 多解决了什么，证书有什么用？""],""startLine"":47,""endLine"":51,""sourceHash"":""71acad6060a7274db5b7297630e48c833cd047edd028418aae420c6f7b088b53"",""indexVersion"":""body-v1"",""ordinal"":6,""documentName"":""09_computer_networks.md""}","**答法：** HTTPS 使用 TLS 保护 HTTP 通信，核心目标是机密性、完整性和对端身份认证。客户端验证服务器证书链及域名，双方协商协议、算法和会话密钥，再用对称密码保护大量应用数据。证书把服务器身份与公钥绑定，不能把证书理解为直接加密全部网页内容的工具。
+
+**机制与边界：** 现代 TLS 常用临时密钥交换协商密钥，不能把早期 RSA 传送预主密钥的流程当作所有版本的实现。证书受信任也不代表网站业务内容真实，更不代表用户已获业务权限。HTTPS 保护传输链路，应用日志、终端泄漏和服务端越权仍需单独处理。对于 HTTP/1.1、HTTP/2，通常先建立 TCP 再协商 TLS；HTTP/3 使用 QUIC，不能套用完全相同的握手层次。
+
+**来源：** [小林 coding：HTTP 常见面试题](https://xiaolincoding.com/network/2_http/http_interview.html)",421
+9ffc9432-5a31-4bc5-8936-99f6bfc468c3,09_computer_networks.md,7,55,59,body-v1,71acad6060a7274db5b7297630e48c833cd047edd028418aae420c6f7b088b53,"{""v"":1,""headingPath"":[""计算机网络高频基础题：10题学习整理"",""Q07 GET 与 POST 的区别，是参数位置不同吗？""],""startLine"":55,""endLine"":59,""sourceHash"":""71acad6060a7274db5b7297630e48c833cd047edd028418aae420c6f7b088b53"",""indexVersion"":""body-v1"",""ordinal"":7,""documentName"":""09_computer_networks.md""}","**答法：** 首先看方法语义。GET 用来获取资源，应当安全且幂等；安全表示不请求改变服务端资源状态，幂等表示重复执行的预期效果与执行一次相同。POST 把数据交给资源处理，规范不保证幂等。查询参数和请求体只是常见使用方式，不是两者的根本定义。
+
+**机制与边界：** 幂等不要求响应内容每次完全一样，也不禁止服务器记录访问日志。POST 可以配合业务幂等键实现防重复提交，GET 若被写成删除接口则违背了方法语义。POST 请求体并不天然加密，传输保密需要 HTTPS；URL 长度限制也来自浏览器或服务器实现，不能说 HTTP 规范统一规定了一个长度。GET 请求体缺少通用语义，实际接口不应依赖它被所有中间件支持。
+
+**来源：** [小林 coding：HTTP 常见面试题](https://xiaolincoding.com/network/2_http/http_interview.html)",405
+9ecd93d1-759e-43c6-a1fc-df6274b5680d,09_computer_networks.md,8,63,67,body-v1,71acad6060a7274db5b7297630e48c833cd047edd028418aae420c6f7b088b53,"{""v"":1,""headingPath"":[""计算机网络高频基础题：10题学习整理"",""Q08 HTTP/1.1、HTTP/2 和 HTTP/3 分别改进了什么？""],""startLine"":63,""endLine"":67,""sourceHash"":""71acad6060a7274db5b7297630e48c833cd047edd028418aae420c6f7b088b53"",""indexVersion"":""body-v1"",""ordinal"":8,""documentName"":""09_computer_networks.md""}","**答法：** HTTP/1.1 默认使用持久连接，减少重复建连，但同连接中的响应顺序会限制并发。HTTP/2 用二进制分帧、流标识和头部压缩，在一条连接上交错传输多个请求。HTTP/3 基于 UDP 上的 QUIC，使用独立的可靠流并结合 TLS，改善连接建立、网络切换和跨流阻塞问题。
+
+**机制与边界：** HTTP/2 的多个流仍共用 TCP 字节流，前面的字节丢失会阻塞后面字节交给应用，因此没有消除传输层队头阻塞。QUIC 将可靠交付限制在各流内部，某个流的数据缺口一般不要求其他流一起等待；但同一流仍需按序交付，各流也共享连接拥塞控制和网络带宽。不能简单说 HTTP/3 完全没有等待，或认为用了 UDP 就没有重传和拥塞控制。
+
+**来源：** [小林 coding：HTTP 常见面试题](https://xiaolincoding.com/network/2_http/http_interview.html)",415
+4bb5559d-100e-445a-a504-2695c86631bd,09_computer_networks.md,9,71,75,body-v1,71acad6060a7274db5b7297630e48c833cd047edd028418aae420c6f7b088b53,"{""v"":1,""headingPath"":[""计算机网络高频基础题：10题学习整理"",""Q09 HTTP 强缓存与协商缓存有什么区别？""],""startLine"":71,""endLine"":75,""sourceHash"":""71acad6060a7274db5b7297630e48c833cd047edd028418aae420c6f7b088b53"",""indexVersion"":""body-v1"",""ordinal"":9,""documentName"":""09_computer_networks.md""}","**答法：** 强缓存依据响应中的新鲜度规则判断能否直接使用本地副本，例如 Cache-Control 的 max-age；在可直接复用时，不必向源站验证。协商缓存则携带资源校验信息请求服务器确认，例如用 If-None-Match 携带 ETag。资源未变化时返回304，客户端继续使用已保存的正文，否则接收新版本。
+
+**机制与边界：** 时间校验也可使用 Last-Modified 与 If-Modified-Since，但精度和修改时间表达可能有限，实体标签通常能更明确地标识版本。no-cache 不是禁止保存，而是复用前需要验证；no-store 才表示不应存储。304 不包含资源正文，不能当成重定向到另一个地址。缓存策略还要区分浏览器与共享代理，涉及用户私有数据时不能只为提速放宽共享范围。
+
+**来源：** [小林 coding：HTTP 常见面试题](https://xiaolincoding.com/network/2_http/http_interview.html)",448
+b2c849a2-3795-4576-8fb7-f3d10c474011,09_computer_networks.md,10,79,83,body-v1,71acad6060a7274db5b7297630e48c833cd047edd028418aae420c6f7b088b53,"{""v"":1,""headingPath"":[""计算机网络高频基础题：10题学习整理"",""Q10 从输入网址到页面显示，主要经过哪些步骤？""],""startLine"":79,""endLine"":83,""sourceHash"":""71acad6060a7274db5b7297630e48c833cd047edd028418aae420c6f7b088b53"",""indexVersion"":""body-v1"",""ordinal"":10,""documentName"":""09_computer_networks.md""}","**答法：** 浏览器解析地址并检查可用缓存，必要时通过 DNS 获得目标地址，再建立或复用传输连接。以常见 HTTPS 网站为例，完成对应连接与密钥协商后发送 HTTP 请求，服务端处理并返回响应；浏览器解析文档，继续请求样式、脚本和图片，构建布局并绘制页面。这里是按依赖关系概括，不是所有步骤严格串行。
+
+**机制与边界：** 在网络中，传输层区分端口和连接，IP 负责跨网络寻址与路由，链路层负责当前一跳的传递。DNS、连接和资源都有缓存，所以不是每次访问都重新递归解析、握手或下载所有文件；还可能命中代理或 CDN。IPv4 以太网常通过 ARP 查找下一跳的链路地址，并非跨互联网一直查询目标服务器的 MAC。HTTP/3 的连接流程也不同于传统 TCP 加 TLS。
+
+**来源：** [小林 coding：键入网址到网页显示，期间发生了什么](https://xiaolincoding.com/network/1_base/what_happen_url.html)、[HTTP 常见面试题](https://xiaolincoding.com/network/2_http/http_interview.html)",516
+414b0ee0-81d5-4710-af92-bc1560536a8c,10_operating_systems.md,0,3,3,body-v1,8832e2a81f3266db27ec3d6daad208d890eab0b7fc184c26e57623b690b1cb49,"{""v"":1,""headingPath"":[""操作系统高频基础题：10题学习整理""],""startLine"":3,""endLine"":3,""sourceHash"":""8832e2a81f3266db27ec3d6daad208d890eab0b7fc184c26e57623b690b1cb49"",""indexVersion"":""body-v1"",""ordinal"":0,""documentName"":""10_operating_systems.md""}",本文是参照小林 coding 官方公开教程独立组织的学习问答，不是官方原文或逐段摘录。选题用于覆盖常见基础机制，不代表经过统计的考频排名；每题附可继续阅读的官方来源。涉及具体实现时以所述操作系统和接口为准。整理日期：2026-11-11。,119
+c178ee1f-332e-4ac5-bbfb-22c174f26240,10_operating_systems.md,1,7,11,body-v1,8832e2a81f3266db27ec3d6daad208d890eab0b7fc184c26e57623b690b1cb49,"{""v"":1,""headingPath"":[""操作系统高频基础题：10题学习整理"",""Q01 进程和线程有什么区别，线程为什么通常更轻？""],""startLine"":7,""endLine"":11,""sourceHash"":""8832e2a81f3266db27ec3d6daad208d890eab0b7fc184c26e57623b690b1cb49"",""indexVersion"":""body-v1"",""ordinal"":1,""documentName"":""10_operating_systems.md""}","**答法：** 进程承载地址空间、文件等资源，线程是在进程中执行的一条控制流，也是常见操作系统的调度对象。同一进程的线程共享代码、堆和打开的文件，但各有寄存器状态、程序计数器和栈。不同进程通常拥有独立地址空间，交换数据需要明确的通信机制。
+
+**机制与边界：** 同进程线程切换不用更换整套地址空间，因此一般比跨进程切换轻，但仍有寄存器保存、调度和缓存影响，不能说没有开销。共享资源使通信方便，也意味着一个线程写坏内存可能影响整个进程。具体异常后果取决于运行环境，例如普通 Java 未捕获异常通常结束对应线程，不能套用“任意线程报错必然使进程崩溃”。线程越多也不必然越快，锁竞争和调度会抵消并发收益。
+
+**来源：** [小林 coding：进程、线程基础知识](https://xiaolincoding.com/os/4_process/process_base.html)",390
+603318ed-8718-4e4a-a7c4-8ee5e3bdb11a,10_operating_systems.md,2,15,19,body-v1,8832e2a81f3266db27ec3d6daad208d890eab0b7fc184c26e57623b690b1cb49,"{""v"":1,""headingPath"":[""操作系统高频基础题：10题学习整理"",""Q02 就绪、运行和阻塞怎样转换，上下文切换保存什么？""],""startLine"":15,""endLine"":19,""sourceHash"":""8832e2a81f3266db27ec3d6daad208d890eab0b7fc184c26e57623b690b1cb49"",""indexVersion"":""body-v1"",""ordinal"":2,""documentName"":""10_operating_systems.md""}","**答法：** 就绪表示所需条件已满足、正在等待处理器，运行表示正在获得处理器执行，阻塞表示等待输入输出或其他事件。运行任务时间片耗尽可回到就绪；请求尚未完成的阻塞操作可进入阻塞；等待事件满足后通常先回到就绪，再由调度器安排运行。
+
+**机制与边界：** 切换需要保存和恢复寄存器、程序计数器、栈等执行状态，跨地址空间还涉及内存映射相关状态。并不是把进程的所有内存复制一遍，也不是每次进入内核都必然切到另一个进程。事件发生只说明任务有资格继续，不保证立即抢到处理器。实际调度兼顾响应时间、公平性和吞吐量；增加线程若只增加等待与切换，可能使整体运行更慢，而不是提高并行程度。
+
+**来源：** [小林 coding：进程、线程基础知识](https://xiaolincoding.com/os/4_process/process_base.html)、[进程调度、页面置换、磁盘调度算法](https://xiaolincoding.com/os/5_schedule/schedule.html)",449
+26a38263-a1fa-46c7-b01e-4098ea08aa1d,10_operating_systems.md,3,23,27,body-v1,8832e2a81f3266db27ec3d6daad208d890eab0b7fc184c26e57623b690b1cb49,"{""v"":1,""headingPath"":[""操作系统高频基础题：10题学习整理"",""Q03 进程间有哪些通信方式，共享内存为什么还需要同步？""],""startLine"":23,""endLine"":27,""sourceHash"":""8832e2a81f3266db27ec3d6daad208d890eab0b7fc184c26e57623b690b1cb49"",""indexVersion"":""body-v1"",""ordinal"":3,""documentName"":""10_operating_systems.md""}","**答法：** 常见进程通信包括管道、消息队列、共享内存、信号和套接字。管道适合流式传递，消息队列保留消息单元，信号主要通知事件，套接字既能用于本机也能跨主机通信。共享内存让不同进程的虚拟地址映射到同一批物理页，适合交换较大量的数据。
+
+**机制与边界：** 建立共享映射需要内核参与，但映射后读写共享数据不必每次都在进程间复制一份。共享只解决“看见同一块数据”，不提供操作顺序、互斥或完整消息边界；多进程同时修改仍需锁、信号量或约定好的原子协议。信号量通常表达可用资源数量或同步条件，不负责存放业务数据。选择通信方式还要考虑生命周期、权限、阻塞行为和故障后的清理，不能只比较拷贝次数。
+
+**来源：** [小林 coding：进程间有哪些通信方式](https://www.xiaolincoding.com/os/4_process/process_commu.html)",388
+4a65f89f-4922-4949-93c2-c580500ad211,10_operating_systems.md,4,31,35,body-v1,8832e2a81f3266db27ec3d6daad208d890eab0b7fc184c26e57623b690b1cb49,"{""v"":1,""headingPath"":[""操作系统高频基础题：10题学习整理"",""Q04 互斥锁和自旋锁分别适合什么场景？""],""startLine"":31,""endLine"":35,""sourceHash"":""8832e2a81f3266db27ec3d6daad208d890eab0b7fc184c26e57623b690b1cb49"",""indexVersion"":""body-v1"",""ordinal"":4,""documentName"":""10_operating_systems.md""}","**答法：** 两者都用于保护临界区，主要区别是获取不到锁时如何等待。阻塞型互斥锁让线程进入等待，释放处理器供其他任务运行；自旋锁反复检查锁状态，继续消耗处理器时间。临界区很短、持锁者有机会并行运行时，自旋可能避免睡眠与唤醒成本；等待较长时通常更适合阻塞。
+
+**机制与边界：** 自旋并不等于免费，也不保证更快。持锁线程被调度出去、锁内执行慢操作或竞争激烈时，忙等可能浪费大量处理器资源。实际互斥锁常有用户态快路径或短暂自旋，不能说每次加锁都会进入内核。锁的正确使用还要求所有竞争者遵守同一协议，配套处理可见性与操作顺序；不能用一个普通变量的检查和赋值替代原子的加锁操作。
+
+**来源：** [小林 coding：什么是悲观锁、乐观锁](https://xiaolincoding.com/os/4_process/pessim_and_optimi_lock.html)、[多线程冲突了怎么办](https://xiaolincoding.com/os/4_process/multithread_sync.html)",461
+55acb37b-085b-43a5-9d73-a6fe0f611fcc,10_operating_systems.md,5,39,43,body-v1,8832e2a81f3266db27ec3d6daad208d890eab0b7fc184c26e57623b690b1cb49,"{""v"":1,""headingPath"":[""操作系统高频基础题：10题学习整理"",""Q05 死锁的必要条件是什么，怎样预防和排查？""],""startLine"":39,""endLine"":43,""sourceHash"":""8832e2a81f3266db27ec3d6daad208d890eab0b7fc184c26e57623b690b1cb49"",""indexVersion"":""body-v1"",""ordinal"":5,""documentName"":""10_operating_systems.md""}","**答法：** 死锁是多个执行者相互等待对方持有的资源，无法继续推进。经典必要条件是互斥、持有并等待、不可剥夺和循环等待；破坏其中一个即可避免这类死锁。工程中常用统一的资源获取顺序破坏循环等待，也可以一次申请所需资源，或获取失败后释放已持有资源再重试。
+
+**机制与边界：** 超时只有配合释放资源、退出当前操作或可靠回滚才有意义，超时报错后继续持锁并没有打破依赖环。排查时结合线程栈与锁持有关系，找出谁持有什么、正在等待什么，而不是看到多个线程等待就认定死锁。Java 可用线程转储检查锁环，其他运行时要使用对应工具。反复抢占、释放而没有进展还可能是活锁；长期抢不到资源则可能是饥饿，三者不能混为一谈。
+
+**来源：** [小林 coding：怎么避免死锁](https://xiaolincoding.com/os/4_process/deadlock.html)",384
+023bd4de-57e1-494d-a580-5d20b58dddde,10_operating_systems.md,6,47,51,body-v1,8832e2a81f3266db27ec3d6daad208d890eab0b7fc184c26e57623b690b1cb49,"{""v"":1,""headingPath"":[""操作系统高频基础题：10题学习整理"",""Q06 为什么需要虚拟内存，分页怎样完成地址转换？""],""startLine"":47,""endLine"":51,""sourceHash"":""8832e2a81f3266db27ec3d6daad208d890eab0b7fc184c26e57623b690b1cb49"",""indexVersion"":""body-v1"",""ordinal"":6,""documentName"":""10_operating_systems.md""}","**答法：** 虚拟内存为进程提供独立的地址视图，把程序使用的地址与实际物理位置分开，便于隔离、保护和按需分配。分页把地址分为虚拟页号与页内偏移，内存管理单元根据页表找到物理页，再加上页内偏移完成访问；快表缓存近期地址转换，减少反复查询页表的成本。
+
+**机制与边界：** 多级页表可以只为实际使用的地址范围建立下级表，降低稀疏地址空间的管理成本。分配了虚拟地址不等于已经占用同样多的物理页，首次访问可能才触发分配。快表未命中只是需要继续查页表，不等于缺页；缺页也不一定需要读取磁盘。分页可将不连续物理页映射成连续虚拟空间，但页内仍可能浪费，不能说分页解决了所有内存碎片和容量问题。
+
+**来源：** [小林 coding：为什么要有虚拟内存](https://xiaolincoding.com/os/3_memory/vmem.html)",371
+3854aad4-dabd-46ed-a142-3ac07fde9164,10_operating_systems.md,7,55,59,body-v1,8832e2a81f3266db27ec3d6daad208d890eab0b7fc184c26e57623b690b1cb49,"{""v"":1,""headingPath"":[""操作系统高频基础题：10题学习整理"",""Q07 缺页异常怎样处理，页面置换有哪些常见策略？""],""startLine"":55,""endLine"":59,""sourceHash"":""8832e2a81f3266db27ec3d6daad208d890eab0b7fc184c26e57623b690b1cb49"",""indexVersion"":""body-v1"",""ordinal"":7,""documentName"":""10_operating_systems.md""}","**答法：** 访问的页面尚未建立可用映射，或访问触发保护规则时，处理器会进入缺页异常处理。内核先判断地址和访问权限是否合法；合法的按需访问可能分配零页、处理写时复制或从后备文件调入数据，更新映射后重试指令。非法访问则不能靠分配内存随意放行。
+
+**机制与边界：** 物理内存不足时可能需要回收页面。先进先出按进入顺序淘汰，最近最久未使用依据访问历史，时钟算法用访问位作低成本近似；最优算法需要知道未来，主要作为理论比较标准。可直接丢弃的干净文件页与需要回写的脏页，回收成本不同。缺页并非一定是错误或磁盘读取；但若工作集超过可用内存，频繁换入换出会产生抖动，此时只调一个替换算法往往解决不了容量压力。
+
+**来源：** [小林 coding：进程调度、页面置换、磁盘调度算法](https://xiaolincoding.com/os/5_schedule/schedule.html)、[为什么要有虚拟内存](https://xiaolincoding.com/os/3_memory/vmem.html)",454
+7f7e9434-81c3-4701-b66d-1b8674c17dfb,10_operating_systems.md,8,63,67,body-v1,8832e2a81f3266db27ec3d6daad208d890eab0b7fc184c26e57623b690b1cb49,"{""v"":1,""headingPath"":[""操作系统高频基础题：10题学习整理"",""Q08 用户态和内核态为什么分开，系统调用等于线程切换吗？""],""startLine"":63,""endLine"":67,""sourceHash"":""8832e2a81f3266db27ec3d6daad208d890eab0b7fc184c26e57623b690b1cb49"",""indexVersion"":""body-v1"",""ordinal"":8,""documentName"":""10_operating_systems.md""}","**答法：** 用户态限制应用直接执行特权操作和访问受保护资源，内核态负责设备、内存和调度等系统管理。应用需要文件读写等服务时，通过系统调用进入受控的内核入口，由内核校验参数并执行操作，再返回用户态。硬件中断和异常也可能使处理器转入内核处理，并不只有系统调用这一条途径。
+
+**机制与边界：** 一次系统调用可以在同一个线程上下文中完成，不一定调度别的线程；发生阻塞或其他调度条件时，才可能伴随线程切换。进入和退出内核仍有状态保存、参数检查等成本。普通库函数也不一定对应一次系统调用，库层可能先在用户空间处理或合并操作，因此优化时应核对实际调用路径。
+
+**来源：** [小林 coding：Linux 内核与 Windows 内核](https://xiaolincoding.com/os/2_os_structure/linux_vs_windows.html)、[进程、线程基础知识](https://xiaolincoding.com/os/4_process/process_base.html)",454
+5bd73c5d-05ba-4d16-8864-be8bfe82581e,10_operating_systems.md,9,71,75,body-v1,8832e2a81f3266db27ec3d6daad208d890eab0b7fc184c26e57623b690b1cb49,"{""v"":1,""headingPath"":[""操作系统高频基础题：10题学习整理"",""Q09 select、poll、epoll 有何区别，epoll 就是异步 I/O 吗？""],""startLine"":71,""endLine"":75,""sourceHash"":""8832e2a81f3266db27ec3d6daad208d890eab0b7fc184c26e57623b690b1cb49"",""indexVersion"":""body-v1"",""ordinal"":9,""documentName"":""10_operating_systems.md""}","**答法：** 三者都让一个线程等待多个文件描述符的就绪事件。select 使用描述符集合，常受集合表示范围限制；poll 使用描述符数组，消除了相同的固定集合限制，但两者每次仍需提交和检查关注集合。epoll 在内核保存关注项，通过就绪队列返回发生事件的描述符，适合大量连接、少量活跃的场景。
+
+**机制与边界：** 就绪通知不等于读写已经完成，应用仍需调用读写接口，所以不能直接把 epoll 等同异步 I/O。水平触发在条件仍成立时继续通知；边缘触发通常配合非阻塞读写，持续处理直到暂时不可继续，避免遗漏后续工作。epoll 也有注册、事件处理和调度成本，不保证所有负载下最快。回调中若执行长时间阻塞操作，同样会拖慢其他连接的处理。
+
+**来源：** [小林 coding：I/O 多路复用 select、poll、epoll](https://www.xiaolincoding.com/os/8_network_system/selete_poll_epoll.html)",441
+1902c6bf-7cce-4326-8c10-2a1e10972ba1,10_operating_systems.md,10,79,83,body-v1,8832e2a81f3266db27ec3d6daad208d890eab0b7fc184c26e57623b690b1cb49,"{""v"":1,""headingPath"":[""操作系统高频基础题：10题学习整理"",""Q10 零拷贝究竟减少什么，sendfile 与 mmap 有何区别？""],""startLine"":79,""endLine"":83,""sourceHash"":""8832e2a81f3266db27ec3d6daad208d890eab0b7fc184c26e57623b690b1cb49"",""indexVersion"":""body-v1"",""ordinal"":10,""documentName"":""10_operating_systems.md""}","**答法：** 传统文件发送常先把文件读到内核缓存，再复制到用户缓冲区，随后复制到套接字缓冲区。零拷贝关注减少不必要的处理器数据复制和用户态、内核态往返，并不是数据完全不移动。mmap 让用户地址映射文件缓存，减少一次用户缓冲区复制；sendfile 可让文件数据直接沿内核发送路径交给套接字。
+
+**机制与边界：** 具体能省掉哪些复制，取决于操作系统、文件类型和网卡等硬件能力；设备传输仍可能使用直接内存访问，不能把名称理解为零成本。若应用必须在用户态对数据改写或压缩，原样发送的路径就未必适用。文件缓存未命中仍可能等待磁盘，零拷贝不会消除存储延迟，也不等于异步 I/O。比较方案应结合数据是否需要加工、文件大小与实际缓存命中情况。
+
+**来源：** [小林 coding：什么是零拷贝](https://xiaolincoding.com/os/8_network_system/zero_copy.html)",408

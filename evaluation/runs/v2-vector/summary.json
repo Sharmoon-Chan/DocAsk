@@ -1,0 +1,509 @@
+{
+  "schemaVersion": 1,
+  "kValues": [
+    1,
+    3
+  ],
+  "questionCount": 60,
+  "answerableQuestions": 50,
+  "unanswerableQuestions": 10,
+  "metricsAll": {
+    "k=1": {
+      "questions": 50,
+      "hitAt": 0.68,
+      "recallAt": 0.63,
+      "mrrAt": 0.68,
+      "goldUnits": 55,
+      "goldUnitsCovered": 34,
+      "microRecall": 0.618182,
+      "crossDocumentCoverageAt": 0.63,
+      "allRequiredDocumentsCoveredRateAt": 0.58,
+      "crossDocumentQuestions": 50,
+      "distractorTopkRate": 0.0,
+      "distractorQuestions": 5
+    },
+    "k=3": {
+      "questions": 50,
+      "hitAt": 0.84,
+      "recallAt": 0.82,
+      "mrrAt": 0.756667,
+      "goldUnits": 55,
+      "goldUnitsCovered": 45,
+      "microRecall": 0.818182,
+      "crossDocumentCoverageAt": 0.82,
+      "allRequiredDocumentsCoveredRateAt": 0.8,
+      "crossDocumentQuestions": 50,
+      "distractorTopkRate": 0.6,
+      "distractorQuestions": 5
+    }
+  },
+  "metricsDev": {
+    "k=1": {
+      "questions": 30,
+      "hitAt": 0.666667,
+      "recallAt": 0.616667,
+      "mrrAt": 0.666667,
+      "goldUnits": 33,
+      "goldUnitsCovered": 20,
+      "microRecall": 0.606061,
+      "crossDocumentCoverageAt": 0.616667,
+      "allRequiredDocumentsCoveredRateAt": 0.566667,
+      "crossDocumentQuestions": 30,
+      "distractorTopkRate": 0.0,
+      "distractorQuestions": 3
+    },
+    "k=3": {
+      "questions": 30,
+      "hitAt": 0.8,
+      "recallAt": 0.783333,
+      "mrrAt": 0.727778,
+      "goldUnits": 33,
+      "goldUnitsCovered": 26,
+      "microRecall": 0.787879,
+      "crossDocumentCoverageAt": 0.783333,
+      "allRequiredDocumentsCoveredRateAt": 0.766667,
+      "crossDocumentQuestions": 30,
+      "distractorTopkRate": 0.666667,
+      "distractorQuestions": 3
+    }
+  },
+  "metricsTest": {
+    "k=1": {
+      "questions": 20,
+      "hitAt": 0.7,
+      "recallAt": 0.65,
+      "mrrAt": 0.7,
+      "goldUnits": 22,
+      "goldUnitsCovered": 14,
+      "microRecall": 0.636364,
+      "crossDocumentCoverageAt": 0.65,
+      "allRequiredDocumentsCoveredRateAt": 0.6,
+      "crossDocumentQuestions": 20,
+      "distractorTopkRate": 0.0,
+      "distractorQuestions": 2
+    },
+    "k=3": {
+      "questions": 20,
+      "hitAt": 0.9,
+      "recallAt": 0.875,
+      "mrrAt": 0.8,
+      "goldUnits": 22,
+      "goldUnitsCovered": 19,
+      "microRecall": 0.863636,
+      "crossDocumentCoverageAt": 0.875,
+      "allRequiredDocumentsCoveredRateAt": 0.85,
+      "crossDocumentQuestions": 20,
+      "distractorTopkRate": 0.5,
+      "distractorQuestions": 2
+    }
+  },
+  "byCategory": {
+    "identifier": {
+      "questions": 15,
+      "hitAt": 0.933333,
+      "recallAt": 0.933333,
+      "mrrAt": 0.933333,
+      "goldUnits": 15,
+      "goldUnitsCovered": 14,
+      "microRecall": 0.933333,
+      "crossDocumentCoverageAt": null,
+      "allRequiredDocumentsCoveredRateAt": null,
+      "crossDocumentQuestions": 0,
+      "distractorTopkRate": null,
+      "distractorQuestions": 0
+    },
+    "body-fact": {
+      "questions": 15,
+      "hitAt": 0.866667,
+      "recallAt": 0.866667,
+      "mrrAt": 0.766667,
+      "goldUnits": 15,
+      "goldUnitsCovered": 13,
+      "microRecall": 0.866667,
+      "crossDocumentCoverageAt": null,
+      "allRequiredDocumentsCoveredRateAt": null,
+      "crossDocumentQuestions": 0,
+      "distractorTopkRate": null,
+      "distractorQuestions": 0
+    },
+    "paraphrase-zh": {
+      "questions": 10,
+      "hitAt": 0.7,
+      "recallAt": 0.7,
+      "mrrAt": 0.483333,
+      "goldUnits": 10,
+      "goldUnitsCovered": 7,
+      "microRecall": 0.7,
+      "crossDocumentCoverageAt": null,
+      "allRequiredDocumentsCoveredRateAt": null,
+      "crossDocumentQuestions": 0,
+      "distractorTopkRate": null,
+      "distractorQuestions": 0
+    },
+    "cross-chunk": {
+      "questions": 5,
+      "hitAt": 1.0,
+      "recallAt": 0.8,
+      "mrrAt": 1.0,
+      "goldUnits": 10,
+      "goldUnitsCovered": 8,
+      "microRecall": 0.8,
+      "crossDocumentCoverageAt": null,
+      "allRequiredDocumentsCoveredRateAt": null,
+      "crossDocumentQuestions": 0,
+      "distractorTopkRate": null,
+      "distractorQuestions": 0
+    },
+    "near-topic": {
+      "questions": 5,
+      "hitAt": 0.6,
+      "recallAt": 0.6,
+      "mrrAt": 0.5,
+      "goldUnits": 5,
+      "goldUnitsCovered": 3,
+      "microRecall": 0.6,
+      "crossDocumentCoverageAt": null,
+      "allRequiredDocumentsCoveredRateAt": null,
+      "crossDocumentQuestions": 0,
+      "distractorTopkRate": null,
+      "distractorQuestions": 0
+    }
+  },
+  "noAnswer": {
+    "total": 10,
+    "retrievalRejected": 0,
+    "retrievalRejectionRate": 0.0,
+    "retrievalRejectionRateExcludingFailures": 0.0,
+    "serviceFailures": 0,
+    "okButEmpty": 0,
+    "okWithHits": 10,
+    "answerLevelRejection": null,
+    "answerLevelNote": "本次运行只调用 Embedding 与向量检索，未调用生成模型：回答级拒绝率未测。"
+  },
+  "noAnswerTest": {
+    "total": 4,
+    "retrievalRejected": 0,
+    "retrievalRejectionRate": 0.0,
+    "retrievalRejectionRateExcludingFailures": 0.0,
+    "serviceFailures": 0,
+    "okButEmpty": 0,
+    "okWithHits": 4,
+    "answerLevelRejection": null,
+    "answerLevelNote": "本次运行只调用 Embedding 与向量检索，未调用生成模型：回答级拒绝率未测。"
+  },
+  "latency": {
+    "retrieval": {
+      "n": 60,
+      "min": 423.711061,
+      "p50": 466.270924,
+      "p95": 564.419436,
+      "max": 667.961597,
+      "mean": 474.988504
+    },
+    "embeddingPerQuery": {
+      "n": 60,
+      "min": 256.961107,
+      "p50": 294.273019,
+      "p95": 356.295741,
+      "max": 394.690275,
+      "mean": 296.577052
+    }
+  },
+  "distanceSeparation": {
+    "answerable": {
+      "n": 50,
+      "min": 0.639751,
+      "p50": 0.819134,
+      "p95": 0.956601,
+      "max": 1.025603,
+      "mean": 0.823615
+    },
+    "unanswerable": {
+      "n": 10,
+      "min": 0.894432,
+      "p50": 0.920657,
+      "p95": 0.984591,
+      "max": 0.991397,
+      "mean": 0.928734
+    }
+  },
+  "ties": {
+    "questionsWithIdenticalDistances": 0,
+    "tolerance": 0.0
+  },
+  "failures": {
+    "serviceFailures": [],
+    "answerableMisses": [
+      {
+        "id": "q2-001",
+        "category": "identifier",
+        "split": "dev",
+        "question": "在这版问档队列设计里，FOR UPDATE SKIP LOCKED 怎样让多个 worker 领取任务时避开互相等待？",
+        "goldUnits": [
+          {
+            "docKey": "engineering-cases",
+            "startLine": 25,
+            "endLine": 25
+          }
+        ],
+        "top1": {
+          "docKey": "redis-cache-concurrency",
+          "startLine": 63,
+          "endLine": 67,
+          "headingPath": [
+            "Java 面试知识库：Redis 缓存一致性与并发",
+            "Q08 Lua、MULTI/EXEC、WATCH 和 Pipeline 分别解决什么？"
+          ],
+          "distance": 0.898428
+        }
+      },
+      {
+        "id": "q2-023",
+        "category": "body-fact",
+        "split": "dev",
+        "question": "Redis 脚本执行中后半段出了错，前半段写入会自动撤销吗，修改前该先查什么？",
+        "goldUnits": [
+          {
+            "docKey": "redis-cache-concurrency",
+            "startLine": 65,
+            "endLine": 65
+          }
+        ],
+        "top1": {
+          "docKey": "redis-cache-concurrency",
+          "startLine": 7,
+          "endLine": 11,
+          "headingPath": [
+            "Java 面试知识库：Redis 缓存一致性与并发",
+            "Q01 Cache Aside 为什么常用先更新数据库，再删除缓存？"
+          ],
+          "distance": 0.861122
+        }
+      },
+      {
+        "id": "q2-028",
+        "category": "body-fact",
+        "split": "test",
+        "question": "发送业务数据后收到了传输层确认，能据此对用户宣布数据库事务已提交吗？",
+        "goldUnits": [
+          {
+            "docKey": "computer-networks",
+            "startLine": 9,
+            "endLine": 9
+          }
+        ],
+        "top1": {
+          "docKey": "product-guide",
+          "startLine": 78,
+          "endLine": 78,
+          "headingPath": [
+            "问档 DocAsk 产品导览（2026-11-11 v10 原文交付版）",
+            "本地验证与发布状态"
+          ],
+          "distance": 0.893164
+        }
+      },
+      {
+        "id": "q2-032",
+        "category": "paraphrase-zh",
+        "split": "dev",
+        "question": "这次没找到材料和上游挂了是一回事吗，能说库里肯定没有这个知识吗？",
+        "goldUnits": [
+          {
+            "docKey": "engineering-cases",
+            "startLine": 63,
+            "endLine": 63
+          }
+        ],
+        "top1": {
+          "docKey": "product-guide",
+          "startLine": 37,
+          "endLine": 47,
+          "headingPath": [
+            "问档 DocAsk 产品导览（2026-11-11 v10 原文交付版）",
+            "资料不足或模型暂时无法完成时会怎样"
+          ],
+          "distance": 0.955633
+        }
+      },
+      {
+        "id": "q2-033",
+        "category": "paraphrase-zh",
+        "split": "dev",
+        "question": "复用一条工作线程跑完请求后不收拾私人物品，会怎样把大东西或上一位的身份带给下一位？",
+        "goldUnits": [
+          {
+            "docKey": "java-concurrency",
+            "startLine": 31,
+            "endLine": 31
+          }
+        ],
+        "top1": {
+          "docKey": "engineering-cases",
+          "startLine": 25,
+          "endLine": 29,
+          "headingPath": [
+            "问档 DocAsk 工程案例（2026-11-11 v10 原文交付版）",
+            "案例三：进程重启后哪些任务能够继续"
+          ],
+          "distance": 0.896116
+        }
+      },
+      {
+        "id": "q2-034",
+        "category": "paraphrase-zh",
+        "split": "dev",
+        "question": "小方法做完了，大方法最后却失败撤销；哪种小方法能留下成果，哪种也要一起撤掉？",
+        "goldUnits": [
+          {
+            "docKey": "spring-transactions",
+            "startLine": 49,
+            "endLine": 49
+          }
+        ],
+        "top1": {
+          "docKey": "engineering-cases",
+          "startLine": 77,
+          "endLine": 79,
+          "headingPath": [
+            "问档 DocAsk 工程案例（2026-11-11 v10 原文交付版）",
+            "案例九：失败的旧问题如何进入下一轮"
+          ],
+          "distance": 0.957393
+        }
+      },
+      {
+        "id": "q2-046",
+        "category": "near-topic",
+        "split": "dev",
+        "question": "Redis 缓存和数据库里都从来没有这条记录，反复回源应怎么挡，数据库超时也能写成同一种空结果吗？",
+        "goldUnits": [
+          {
+            "docKey": "redis-cache-concurrency",
+            "startLine": 23,
+            "endLine": 25
+          }
+        ],
+        "top1": {
+          "docKey": "redis-cache-concurrency",
+          "startLine": 39,
+          "endLine": 43,
+          "headingPath": [
+            "Java 面试知识库：Redis 缓存一致性与并发",
+            "Q05 缓存雪崩和击穿有什么区别，Redis 故障时能全部回源吗？"
+          ],
+          "distance": 0.7841
+        }
+      },
+      {
+        "id": "q2-049",
+        "category": "near-topic",
+        "split": "test",
+        "question": "浏览器手里有旧网页但必须先问源站还能否用，该带哪种版本信息，没改时响应带完整正文吗？",
+        "goldUnits": [
+          {
+            "docKey": "computer-networks",
+            "startLine": 71,
+            "endLine": 73
+          }
+        ],
+        "top1": {
+          "docKey": "product-guide",
+          "startLine": 23,
+          "endLine": 27,
+          "headingPath": [
+            "问档 DocAsk 产品导览（2026-11-11 v10 原文交付版）",
+            "来源编号与资料原文怎样对应"
+          ],
+          "distance": 0.867101
+        }
+      }
+    ],
+    "unanswerableWithHits": [
+      {
+        "id": "q2-051",
+        "hitCount": 3
+      },
+      {
+        "id": "q2-052",
+        "hitCount": 3
+      },
+      {
+        "id": "q2-053",
+        "hitCount": 3
+      },
+      {
+        "id": "q2-054",
+        "hitCount": 3
+      },
+      {
+        "id": "q2-055",
+        "hitCount": 3
+      },
+      {
+        "id": "q2-056",
+        "hitCount": 3
+      },
+      {
+        "id": "q2-057",
+        "hitCount": 3
+      },
+      {
+        "id": "q2-058",
+        "hitCount": 3
+      },
+      {
+        "id": "q2-059",
+        "hitCount": 3
+      },
+      {
+        "id": "q2-060",
+        "hitCount": 3
+      }
+    ]
+  },
+  "counts": {
+    "total": 60,
+    "answerable": 50,
+    "unanswerable": 10,
+    "bySplit": {
+      "dev": 36,
+      "test": 24
+    },
+    "byCategory": {
+      "identifier": 15,
+      "body-fact": 15,
+      "paraphrase-zh": 10,
+      "cross-chunk": 5,
+      "near-topic": 5,
+      "insufficient-info": 10
+    },
+    "bySplitAnswerable": {
+      "dev.answerable": 30,
+      "test.answerable": 20,
+      "dev.unanswerable": 6,
+      "test.unanswerable": 4
+    },
+    "requiredEvidenceUnits": 55,
+    "documents": {
+      "engineering-cases": 7,
+      "java-concurrency": 3,
+      "spring-transactions": 6,
+      "mysql-transactions-locks": 4,
+      "redis-structures-persistence": 8,
+      "operating-systems": 4,
+      "computer-networks": 7,
+      "java-basics-collections": 6,
+      "jvm": 3,
+      "mysql-indexes-sql": 2,
+      "redis-cache-concurrency": 3,
+      "contribution-map": 1,
+      "product-guide": 1
+    }
+  },
+  "variant": "v2-vector",
+  "index": {
+    "rowCount": 150,
+    "candidatePoolSha256": "62dd0392cd72ff7cfcbbd4ce06ca77dff9914c24e501f9a8fcdfdf3b079f4a58"
+  }
+}

@@ -1,0 +1,347 @@
+{
+  "schemaVersion": 1,
+  "k": 3,
+  "baseline": {
+    "dir": "evaluation/runs/v2-vector",
+    "variant": "v2-vector",
+    "runId": "v2-vector-20261130T145441Z",
+    "indexRevision": "863ba838-226b-45da-82fa-dbaba8f6e88e",
+    "serviceFailures": 0
+  },
+  "candidate": {
+    "dir": "evaluation/runs/v2-hybrid",
+    "variant": "v2-hybrid",
+    "runId": "v2-hybrid-20261130T145441Z",
+    "indexRevision": "863ba838-226b-45da-82fa-dbaba8f6e88e",
+    "serviceFailures": 0
+  },
+  "comparability": [
+    {
+      "field": "datasetSha256",
+      "label": "题集 SHA-256",
+      "baseline": "95dc44866b66bb4fcb952cd24b8a8a4c78f57469eff913dea3c1e60f0fe4b872",
+      "candidate": "95dc44866b66bb4fcb952cd24b8a8a4c78f57469eff913dea3c1e60f0fe4b872",
+      "same": true
+    },
+    {
+      "field": "corpusVersion",
+      "label": "语料版本",
+      "baseline": "v2-2026-11-30",
+      "candidate": "v2-2026-11-30",
+      "same": true
+    },
+    {
+      "field": "questionCount",
+      "label": "题数",
+      "baseline": 60,
+      "candidate": 60,
+      "same": true
+    },
+    {
+      "field": "embedding.model",
+      "label": "Embedding 模型",
+      "baseline": "BAAI/bge-m3",
+      "candidate": "BAAI/bge-m3",
+      "same": true
+    },
+    {
+      "field": "execution.kValues",
+      "label": "k 取值",
+      "baseline": [
+        1,
+        3
+      ],
+      "candidate": [
+        1,
+        3
+      ],
+      "same": true
+    },
+    {
+      "field": "execution.topK",
+      "label": "topK",
+      "baseline": 3,
+      "candidate": 3,
+      "same": true
+    }
+  ],
+  "comparable": true,
+  "metrics": [
+    {
+      "scope": "全部",
+      "metric": "Hit@3",
+      "baseline": 0.84,
+      "candidate": 0.94,
+      "delta": 0.1,
+      "baselineQuestions": 50,
+      "candidateQuestions": 50
+    },
+    {
+      "scope": "全部",
+      "metric": "Recall@3",
+      "baseline": 0.82,
+      "candidate": 0.91,
+      "delta": 0.09,
+      "baselineQuestions": 50,
+      "candidateQuestions": 50
+    },
+    {
+      "scope": "全部",
+      "metric": "MRR@3",
+      "baseline": 0.756667,
+      "candidate": 0.866667,
+      "delta": 0.11,
+      "baselineQuestions": 50,
+      "candidateQuestions": 50
+    },
+    {
+      "scope": "全部",
+      "metric": "跨文档覆盖率@3",
+      "baseline": 0.82,
+      "candidate": 0.91,
+      "delta": 0.09,
+      "baselineQuestions": 50,
+      "candidateQuestions": 50
+    },
+    {
+      "scope": "全部",
+      "metric": "微平均 Recall@3",
+      "baseline": 0.818182,
+      "candidate": 0.890909,
+      "delta": 0.072727,
+      "baselineQuestions": 50,
+      "candidateQuestions": 50
+    },
+    {
+      "scope": "开发集",
+      "metric": "Hit@3",
+      "baseline": 0.8,
+      "candidate": 0.933333,
+      "delta": 0.133333,
+      "baselineQuestions": 30,
+      "candidateQuestions": 30
+    },
+    {
+      "scope": "开发集",
+      "metric": "Recall@3",
+      "baseline": 0.783333,
+      "candidate": 0.916667,
+      "delta": 0.133334,
+      "baselineQuestions": 30,
+      "candidateQuestions": 30
+    },
+    {
+      "scope": "开发集",
+      "metric": "MRR@3",
+      "baseline": 0.727778,
+      "candidate": 0.877778,
+      "delta": 0.15,
+      "baselineQuestions": 30,
+      "candidateQuestions": 30
+    },
+    {
+      "scope": "开发集",
+      "metric": "跨文档覆盖率@3",
+      "baseline": 0.783333,
+      "candidate": 0.916667,
+      "delta": 0.133334,
+      "baselineQuestions": 30,
+      "candidateQuestions": 30
+    },
+    {
+      "scope": "开发集",
+      "metric": "微平均 Recall@3",
+      "baseline": 0.787879,
+      "candidate": 0.909091,
+      "delta": 0.121212,
+      "baselineQuestions": 30,
+      "candidateQuestions": 30
+    },
+    {
+      "scope": "保留测试集",
+      "metric": "Hit@3",
+      "baseline": 0.9,
+      "candidate": 0.95,
+      "delta": 0.05,
+      "baselineQuestions": 20,
+      "candidateQuestions": 20
+    },
+    {
+      "scope": "保留测试集",
+      "metric": "Recall@3",
+      "baseline": 0.875,
+      "candidate": 0.9,
+      "delta": 0.025,
+      "baselineQuestions": 20,
+      "candidateQuestions": 20
+    },
+    {
+      "scope": "保留测试集",
+      "metric": "MRR@3",
+      "baseline": 0.8,
+      "candidate": 0.85,
+      "delta": 0.05,
+      "baselineQuestions": 20,
+      "candidateQuestions": 20
+    },
+    {
+      "scope": "保留测试集",
+      "metric": "跨文档覆盖率@3",
+      "baseline": 0.875,
+      "candidate": 0.9,
+      "delta": 0.025,
+      "baselineQuestions": 20,
+      "candidateQuestions": 20
+    },
+    {
+      "scope": "保留测试集",
+      "metric": "微平均 Recall@3",
+      "baseline": 0.863636,
+      "candidate": 0.863636,
+      "delta": 0.0,
+      "baselineQuestions": 20,
+      "candidateQuestions": 20
+    },
+    {
+      "scope": "全部",
+      "metric": "无答案检索拒绝率",
+      "baseline": 0.0,
+      "candidate": 0.0,
+      "delta": 0.0
+    },
+    {
+      "scope": "全部",
+      "metric": "服务故障题数",
+      "baseline": 0,
+      "candidate": 0,
+      "delta": 0
+    },
+    {
+      "scope": "全部",
+      "metric": "无答案题数",
+      "baseline": 10,
+      "candidate": 10,
+      "delta": 0
+    },
+    {
+      "scope": "保留测试集",
+      "metric": "无答案检索拒绝率",
+      "baseline": 0.0,
+      "candidate": 0.0,
+      "delta": 0.0
+    },
+    {
+      "scope": "保留测试集",
+      "metric": "服务故障题数",
+      "baseline": 0,
+      "candidate": 0,
+      "delta": 0
+    },
+    {
+      "scope": "保留测试集",
+      "metric": "无答案题数",
+      "baseline": 4,
+      "candidate": 4,
+      "delta": 0
+    },
+    {
+      "scope": "全部",
+      "metric": "检索延迟 p50 (ms)",
+      "baseline": 466.270924,
+      "candidate": 807.705495,
+      "delta": 341.434571
+    },
+    {
+      "scope": "全部",
+      "metric": "检索延迟 p95 (ms)",
+      "baseline": 564.419436,
+      "candidate": 915.099859,
+      "delta": 350.680423
+    },
+    {
+      "scope": "全部",
+      "metric": "延迟样本量",
+      "baseline": 60,
+      "candidate": 60,
+      "delta": 0
+    }
+  ],
+  "perQuestionDifferences": [
+    {
+      "id": "q2-001",
+      "kind": "top1-document",
+      "baseline": "redis-cache-concurrency",
+      "candidate": "engineering-cases"
+    },
+    {
+      "id": "q2-020",
+      "kind": "top1-document",
+      "baseline": "redis-cache-concurrency",
+      "candidate": "mysql-indexes-sql"
+    },
+    {
+      "id": "q2-028",
+      "kind": "top1-document",
+      "baseline": "product-guide",
+      "candidate": "mysql-transactions-locks"
+    },
+    {
+      "id": "q2-030",
+      "kind": "top1-document",
+      "baseline": "product-guide",
+      "candidate": "contribution-map"
+    },
+    {
+      "id": "q2-031",
+      "kind": "top1-document",
+      "baseline": "operating-systems",
+      "candidate": "engineering-cases"
+    },
+    {
+      "id": "q2-034",
+      "kind": "top1-document",
+      "baseline": "engineering-cases",
+      "candidate": "jvm"
+    },
+    {
+      "id": "q2-035",
+      "kind": "top1-document",
+      "baseline": "java-basics-collections",
+      "candidate": "product-guide"
+    },
+    {
+      "id": "q2-036",
+      "kind": "top1-document",
+      "baseline": "java-basics-collections",
+      "candidate": "jvm"
+    },
+    {
+      "id": "q2-037",
+      "kind": "top1-document",
+      "baseline": "engineering-cases",
+      "candidate": "computer-networks"
+    },
+    {
+      "id": "q2-038",
+      "kind": "top1-document",
+      "baseline": "spring-transactions",
+      "candidate": "jvm"
+    },
+    {
+      "id": "q2-040",
+      "kind": "top1-document",
+      "baseline": "engineering-cases",
+      "candidate": "operating-systems"
+    },
+    {
+      "id": "q2-045",
+      "kind": "top1-document",
+      "baseline": "product-guide",
+      "candidate": "contribution-map"
+    }
+  ],
+  "notes": [
+    "两组结果必须来自同一语料、题集、模型版本与 k；任一项不同则不能声称单变量提升。",
+    "指标差异不等于回答质量差异：回答事实支持度需要单独的人工 rubric 复核。"
+  ]
+}

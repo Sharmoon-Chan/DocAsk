@@ -1,0 +1,167 @@
+{
+  "schemaVersion": 1,
+  "capturedAt": "2026-11-30T14:40:09Z",
+  "database": "exobrain_eval10",
+  "container": "exobrain-dev-pg",
+  "jarCommit": "84c6604",
+  "jarSha256": "e2c359d4062e5675ba431c57446d3827ec6f2daf3953098340f5d12c089a0051",
+  "buildPath": "POST /api/documents/upload -> ingestion queue -> IndexPublisher",
+  "embedding": {
+    "baseUrl": "https://api.siliconflow.cn/v1",
+    "model": "BAAI/bge-m3",
+    "dimensions": 1024
+  },
+  "tableCount": 19,
+  "ivfflatAbsent": true,
+  "searchTsvPresent": true,
+  "keywordGinPresent": true,
+  "kbId": "7ce72453-5c7a-4e29-8081-f4d30dd50aef",
+  "revision": {
+    "active_index_version": "body-v1",
+    "id": "863ba838-226b-45da-82fa-dbaba8f6e88e",
+    "kb_id": "7ce72453-5c7a-4e29-8081-f4d30dd50aef",
+    "index_version": "body-v1",
+    "status": "PUBLISHED",
+    "model_catalog_id": "legacy-embedding",
+    "model_name": "BAAI/bge-m3",
+    "dimensions": 1024,
+    "document_count": 13,
+    "chunk_count": 150,
+    "source_set_hash": "6f6cfc06e202d28fa97ff2fb23c2b0d6a3d9c2379e28e6d1f6cd859178d145d8",
+    "created_at": "2026-11-30T14:40:08.083547+00:00",
+    "published_at": "2026-11-30T14:40:08.083547+00:00",
+    "superseded_at": null
+  },
+  "documents": [
+    {
+      "docKey": "product-guide",
+      "filename": "01_product_guide.md",
+      "sha256": "03ec60062f486410fc28a13a0537e2792a29fab5d2ce5b13069a0875a75c9968",
+      "documentId": "99046afe-a7c3-40ed-9fb4-68687ff64944",
+      "jobId": "f940c46f-18bd-469c-88d8-3ec347ac53e0",
+      "status": "SUCCEEDED",
+      "chunksDone": 12,
+      "indexRevisionId": "5ca7ab4b-aa9e-4263-94ca-d8e8202a2858"
+    },
+    {
+      "docKey": "engineering-cases",
+      "filename": "02_engineering_cases.md",
+      "sha256": "637c98fe895d843b050c02eff3f56c1e9ba3128888c5c0267dedd7871e70864c",
+      "documentId": "8facd07e-7e35-4d95-ba1d-356c7d0c62e5",
+      "jobId": "69a8b951-540d-4599-8d21-ee420802fae0",
+      "status": "SUCCEEDED",
+      "chunksDone": 28,
+      "indexRevisionId": "a78e7cf6-a2cd-4bc1-aeab-84a3e2fbcca6"
+    },
+    {
+      "docKey": "contribution-map",
+      "filename": "03_contribution_map.md",
+      "sha256": "0625af7bcc55100be8d92b1c9b035c6ba19dc81f74b2a0c19d6050f3764ec44b",
+      "documentId": "95b0ed62-e184-4770-bcc2-6a1f5cb35cfc",
+      "jobId": "24096584-c81a-4d2a-baef-29c9d1ffd418",
+      "status": "SUCCEEDED",
+      "chunksDone": 40,
+      "indexRevisionId": "e4699b69-6973-4d38-8260-d8420cd63c81"
+    },
+    {
+      "docKey": "java-basics-collections",
+      "filename": "01_java_basics_collections.md",
+      "sha256": "9d5c50ab2bfa711ec35144a2b24d1310be488673d1e851ab11fdbe49fc26b605",
+      "documentId": "9ad78789-5a4b-4bf0-8a67-1887940ad158",
+      "jobId": "6cd14f8c-0b07-4e5f-85b8-6d501fc58aaa",
+      "status": "SUCCEEDED",
+      "chunksDone": 51,
+      "indexRevisionId": "271e2f96-4ab8-49f3-af8a-a6052d48e710"
+    },
+    {
+      "docKey": "java-concurrency",
+      "filename": "02_java_concurrency.md",
+      "sha256": "1449ad02dc02a02a4f54ff1ec5b3b29d76113168187151bc9ef12e99a786889e",
+      "documentId": "1a02cc0f-cb07-45f5-959e-49440ba3073f",
+      "jobId": "642be21e-675b-4150-927b-eb9746064506",
+      "status": "SUCCEEDED",
+      "chunksDone": 62,
+      "indexRevisionId": "b2d6e71e-afbb-4ffc-aedb-59abc27d8e85"
+    },
+    {
+      "docKey": "jvm",
+      "filename": "03_jvm.md",
+      "sha256": "035a388de1a9a7c0f425c2baedc6e38f053b92b9aed92563dac7b89fe9742119",
+      "documentId": "d2a69fe7-32b4-4581-9229-b7ec34023d32",
+      "jobId": "09243c02-5a27-40b6-90cc-cdc1d34c3c03",
+      "status": "SUCCEEDED",
+      "chunksDone": 73,
+      "indexRevisionId": "8a2179be-d408-46a7-b78f-6aec58ad3481"
+    },
+    {
+      "docKey": "spring-transactions",
+      "filename": "04_spring_transactions.md",
+      "sha256": "4674f776b906dcf82d512b062d67cce594299fb25fb3106e8fe39a58b195f815",
+      "documentId": "e3aa104a-cac5-4712-a39f-e9e465d24954",
+      "jobId": "b6367555-8631-4d17-b8e7-55f236fd94f0",
+      "status": "SUCCEEDED",
+      "chunksDone": 84,
+      "indexRevisionId": "1903543b-bfe6-40ae-8da9-2453564ef83b"
+    },
+    {
+      "docKey": "mysql-indexes-sql",
+      "filename": "05_mysql_indexes_sql.md",
+      "sha256": "974b239f1744f66123abd1c7425992701361d35b65c3d66b63213123a388a67c",
+      "documentId": "2505313b-effc-4327-b45e-ed87a0d522aa",
+      "jobId": "ef7b0337-d1c6-4de7-99c4-60c10ce15b19",
+      "status": "SUCCEEDED",
+      "chunksDone": 95,
+      "indexRevisionId": "a07b2702-71d9-4150-8a0e-3534195ba481"
+    },
+    {
+      "docKey": "mysql-transactions-locks",
+      "filename": "06_mysql_transactions_locks.md",
+      "sha256": "f7b5ca0f64c2e5bed45eeb78d0163f685a8404629844ff43f2cdd86bef69b6ee",
+      "documentId": "862e80ec-8783-4f41-9065-d697bffd0f9e",
+      "jobId": "759b1b9e-2420-4347-9198-0c95ebd8f6a2",
+      "status": "SUCCEEDED",
+      "chunksDone": 106,
+      "indexRevisionId": "fac051cb-187c-4c0d-9234-e62a18414b4a"
+    },
+    {
+      "docKey": "redis-structures-persistence",
+      "filename": "07_redis_structures_persistence.md",
+      "sha256": "f07d75443d981a1ff3c6cbfde270deec215a24b406f140a444f711f0cf2de709",
+      "documentId": "4290c363-cb94-4d63-a135-9de2a249e9c2",
+      "jobId": "56f58ccc-0fb4-47b6-a801-160eb369ce7a",
+      "status": "SUCCEEDED",
+      "chunksDone": 117,
+      "indexRevisionId": "590528bd-fc6c-4279-87ed-16f24813fa93"
+    },
+    {
+      "docKey": "redis-cache-concurrency",
+      "filename": "08_redis_cache_concurrency.md",
+      "sha256": "6982cfaa9d97b2d37cc93ba71040ea36c206350345b717c0c1eb7616847c580a",
+      "documentId": "bd67f781-570c-4ba3-9f3c-1c9311e4b538",
+      "jobId": "6799de88-030d-4d2c-a4ff-92b65093b048",
+      "status": "SUCCEEDED",
+      "chunksDone": 128,
+      "indexRevisionId": "17eee0ef-6512-4da5-8932-5c642b85a7b0"
+    },
+    {
+      "docKey": "computer-networks",
+      "filename": "09_computer_networks.md",
+      "sha256": "71acad6060a7274db5b7297630e48c833cd047edd028418aae420c6f7b088b53",
+      "documentId": "0f2c5f7e-df81-4067-aa7c-a532729b80af",
+      "jobId": "8fd4f12d-8e23-4909-9c02-49110f9144f8",
+      "status": "SUCCEEDED",
+      "chunksDone": 139,
+      "indexRevisionId": "e4aca296-db72-4db6-b142-595e5e1f49a0"
+    },
+    {
+      "docKey": "operating-systems",
+      "filename": "10_operating_systems.md",
+      "sha256": "8832e2a81f3266db27ec3d6daad208d890eab0b7fc184c26e57623b690b1cb49",
+      "documentId": "f119d0d9-99a8-4170-9556-dd5c99443fa8",
+      "jobId": "3a759c46-3cc8-470e-af5b-e07be6c6310f",
+      "status": "SUCCEEDED",
+      "chunksDone": 150,
+      "indexRevisionId": "863ba838-226b-45da-82fa-dbaba8f6e88e"
+    }
+  ]
+}

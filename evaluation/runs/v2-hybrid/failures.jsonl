@@ -1,0 +1,13 @@
+{"id": "q2-028", "category": "body-fact", "split": "test", "question": "发送业务数据后收到了传输层确认，能据此对用户宣布数据库事务已提交吗？", "goldUnits": [{"docKey": "computer-networks", "startLine": 9, "endLine": 9}], "top1": {"docKey": "mysql-transactions-locks", "startLine": 7, "endLine": 11, "headingPath": ["Java 面试知识库：MySQL 事务、MVCC 与锁", "Q01 事务的 ACID 分别是什么，由什么机制支持？"], "distance": 0.9200864025157256}, "type": "answerableMisses"}
+{"id": "q2-034", "category": "paraphrase-zh", "split": "dev", "question": "小方法做完了，大方法最后却失败撤销；哪种小方法能留下成果，哪种也要一起撤掉？", "goldUnits": [{"docKey": "spring-transactions", "startLine": 49, "endLine": 49}], "top1": {"docKey": "jvm", "startLine": 43, "endLine": 45, "headingPath": ["Java 高频面试学习笔记：JVM 与垃圾回收", "Q07 标记清除、复制和标记整理各有什么取舍？"], "distance": 0.9752238139001098}, "type": "answerableMisses"}
+{"id": "q2-036", "category": "paraphrase-zh", "split": "dev", "question": "要往一长串东西的中间塞一个，为什么不能只凭挪连接方便就说比搬数组省事？", "goldUnits": [{"docKey": "java-basics-collections", "startLine": 37, "endLine": 37}], "top1": {"docKey": "jvm", "startLine": 43, "endLine": 45, "headingPath": ["Java 高频面试学习笔记：JVM 与垃圾回收", "Q07 标记清除、复制和标记整理各有什么取舍？"], "distance": 0.9454751623513391}, "type": "answerableMisses"}
+{"id": "q2-051", "hitCount": 3, "type": "unanswerableWithHits"}
+{"id": "q2-052", "hitCount": 3, "type": "unanswerableWithHits"}
+{"id": "q2-053", "hitCount": 3, "type": "unanswerableWithHits"}
+{"id": "q2-054", "hitCount": 3, "type": "unanswerableWithHits"}
+{"id": "q2-055", "hitCount": 3, "type": "unanswerableWithHits"}
+{"id": "q2-056", "hitCount": 3, "type": "unanswerableWithHits"}
+{"id": "q2-057", "hitCount": 3, "type": "unanswerableWithHits"}
+{"id": "q2-058", "hitCount": 3, "type": "unanswerableWithHits"}
+{"id": "q2-059", "hitCount": 3, "type": "unanswerableWithHits"}
+{"id": "q2-060", "hitCount": 3, "type": "unanswerableWithHits"}

@@ -1,0 +1,66 @@
+{
+  "schemaVersion": 1,
+  "threshold": 0.341,
+  "rule": "max(candidate rerank scores) < 0.341; equality accepts",
+  "calibrationSha256": "115bc791ba38b2f0b263356fba552860331ebc804d4e5c56b43db3a5a85029e6",
+  "datasetSha256": "95dc44866b66bb4fcb952cd24b8a8a4c78f57469eff913dea3c1e60f0fe4b872",
+  "candidatePoolSha256": "62dd0392cd72ff7cfcbbd4ce06ca77dff9914c24e501f9a8fcdfdf3b079f4a58",
+  "variants": {
+    "v2-vector-rerank": {
+      "unanswerableRejected": 4,
+      "unanswerableTotal": 4,
+      "answerableFalseRejected": 8,
+      "answerableTotal": 20,
+      "falseRejectedByCategory": {
+        "body-fact": {
+          "rejected": 2,
+          "total": 6
+        },
+        "cross-chunk": {
+          "rejected": 1,
+          "total": 2
+        },
+        "identifier": {
+          "rejected": 0,
+          "total": 6
+        },
+        "near-topic": {
+          "rejected": 1,
+          "total": 2
+        },
+        "paraphrase-zh": {
+          "rejected": 4,
+          "total": 4
+        }
+      }
+    },
+    "v2-hybrid-rerank": {
+      "unanswerableRejected": 4,
+      "unanswerableTotal": 4,
+      "answerableFalseRejected": 7,
+      "answerableTotal": 20,
+      "falseRejectedByCategory": {
+        "body-fact": {
+          "rejected": 1,
+          "total": 6
+        },
+        "cross-chunk": {
+          "rejected": 1,
+          "total": 2
+        },
+        "identifier": {
+          "rejected": 0,
+          "total": 6
+        },
+        "near-topic": {
+          "rejected": 1,
+          "total": 2
+        },
+        "paraphrase-zh": {
+          "rejected": 4,
+          "total": 4
+        }
+      }
+    }
+  }
+}

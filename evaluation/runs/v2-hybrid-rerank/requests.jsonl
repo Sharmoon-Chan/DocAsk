@@ -1,0 +1,120 @@
+{"type": "embedding", "model": "BAAI/bge-m3", "inputCount": 1, "attempts": 1, "latencyMs": 321.256, "promptTokens": 35, "totalTokens": 35}
+{"type": "embedding", "model": "BAAI/bge-m3", "inputCount": 1, "attempts": 1, "latencyMs": 290.635, "promptTokens": 32, "totalTokens": 32}
+{"type": "embedding", "model": "BAAI/bge-m3", "inputCount": 1, "attempts": 1, "latencyMs": 259.666, "promptTokens": 39, "totalTokens": 39}
+{"type": "embedding", "model": "BAAI/bge-m3", "inputCount": 1, "attempts": 1, "latencyMs": 352.016, "promptTokens": 28, "totalTokens": 28}
+{"type": "embedding", "model": "BAAI/bge-m3", "inputCount": 1, "attempts": 1, "latencyMs": 296.788, "promptTokens": 37, "totalTokens": 37}
+{"type": "embedding", "model": "BAAI/bge-m3", "inputCount": 1, "attempts": 1, "latencyMs": 356.287, "promptTokens": 27, "totalTokens": 27}
+{"type": "embedding", "model": "BAAI/bge-m3", "inputCount": 1, "attempts": 1, "latencyMs": 299.035, "promptTokens": 34, "totalTokens": 34}
+{"type": "embedding", "model": "BAAI/bge-m3", "inputCount": 1, "attempts": 1, "latencyMs": 304.756, "promptTokens": 31, "totalTokens": 31}
+{"type": "embedding", "model": "BAAI/bge-m3", "inputCount": 1, "attempts": 1, "latencyMs": 305.951, "promptTokens": 30, "totalTokens": 30}
+{"type": "embedding", "model": "BAAI/bge-m3", "inputCount": 1, "attempts": 1, "latencyMs": 270.772, "promptTokens": 30, "totalTokens": 30}
+{"type": "embedding", "model": "BAAI/bge-m3", "inputCount": 1, "attempts": 1, "latencyMs": 281.332, "promptTokens": 28, "totalTokens": 28}
+{"type": "embedding", "model": "BAAI/bge-m3", "inputCount": 1, "attempts": 1, "latencyMs": 319.29, "promptTokens": 38, "totalTokens": 38}
+{"type": "embedding", "model": "BAAI/bge-m3", "inputCount": 1, "attempts": 1, "latencyMs": 394.69, "promptTokens": 40, "totalTokens": 40}
+{"type": "embedding", "model": "BAAI/bge-m3", "inputCount": 1, "attempts": 1, "latencyMs": 261.226, "promptTokens": 32, "totalTokens": 32}
+{"type": "embedding", "model": "BAAI/bge-m3", "inputCount": 1, "attempts": 1, "latencyMs": 288.389, "promptTokens": 33, "totalTokens": 33}
+{"type": "embedding", "model": "BAAI/bge-m3", "inputCount": 1, "attempts": 1, "latencyMs": 317.616, "promptTokens": 34, "totalTokens": 34}
+{"type": "embedding", "model": "BAAI/bge-m3", "inputCount": 1, "attempts": 1, "latencyMs": 295.161, "promptTokens": 30, "totalTokens": 30}
+{"type": "embedding", "model": "BAAI/bge-m3", "inputCount": 1, "attempts": 1, "latencyMs": 263.758, "promptTokens": 33, "totalTokens": 33}
+{"type": "embedding", "model": "BAAI/bge-m3", "inputCount": 1, "attempts": 1, "latencyMs": 349.533, "promptTokens": 38, "totalTokens": 38}
+{"type": "embedding", "model": "BAAI/bge-m3", "inputCount": 1, "attempts": 1, "latencyMs": 286.756, "promptTokens": 29, "totalTokens": 29}
+{"type": "embedding", "model": "BAAI/bge-m3", "inputCount": 1, "attempts": 1, "latencyMs": 341.522, "promptTokens": 34, "totalTokens": 34}
+{"type": "embedding", "model": "BAAI/bge-m3", "inputCount": 1, "attempts": 1, "latencyMs": 264.452, "promptTokens": 32, "totalTokens": 32}
+{"type": "embedding", "model": "BAAI/bge-m3", "inputCount": 1, "attempts": 1, "latencyMs": 273.294, "promptTokens": 33, "totalTokens": 33}
+{"type": "embedding", "model": "BAAI/bge-m3", "inputCount": 1, "attempts": 1, "latencyMs": 275.653, "promptTokens": 33, "totalTokens": 33}
+{"type": "embedding", "model": "BAAI/bge-m3", "inputCount": 1, "attempts": 1, "latencyMs": 289.756, "promptTokens": 33, "totalTokens": 33}
+{"type": "embedding", "model": "BAAI/bge-m3", "inputCount": 1, "attempts": 1, "latencyMs": 319.558, "promptTokens": 29, "totalTokens": 29}
+{"type": "embedding", "model": "BAAI/bge-m3", "inputCount": 1, "attempts": 1, "latencyMs": 298.615, "promptTokens": 35, "totalTokens": 35}
+{"type": "embedding", "model": "BAAI/bge-m3", "inputCount": 1, "attempts": 1, "latencyMs": 267.143, "promptTokens": 25, "totalTokens": 25}
+{"type": "embedding", "model": "BAAI/bge-m3", "inputCount": 1, "attempts": 1, "latencyMs": 272.766, "promptTokens": 31, "totalTokens": 31}
+{"type": "embedding", "model": "BAAI/bge-m3", "inputCount": 1, "attempts": 1, "latencyMs": 287.611, "promptTokens": 28, "totalTokens": 28}
+{"type": "embedding", "model": "BAAI/bge-m3", "inputCount": 1, "attempts": 1, "latencyMs": 299.858, "promptTokens": 30, "totalTokens": 30}
+{"type": "embedding", "model": "BAAI/bge-m3", "inputCount": 1, "attempts": 1, "latencyMs": 294.095, "promptTokens": 26, "totalTokens": 26}
+{"type": "embedding", "model": "BAAI/bge-m3", "inputCount": 1, "attempts": 1, "latencyMs": 262.516, "promptTokens": 31, "totalTokens": 31}
+{"type": "embedding", "model": "BAAI/bge-m3", "inputCount": 1, "attempts": 1, "latencyMs": 297.937, "promptTokens": 30, "totalTokens": 30}
+{"type": "embedding", "model": "BAAI/bge-m3", "inputCount": 1, "attempts": 1, "latencyMs": 295.141, "promptTokens": 31, "totalTokens": 31}
+{"type": "embedding", "model": "BAAI/bge-m3", "inputCount": 1, "attempts": 1, "latencyMs": 256.961, "promptTokens": 30, "totalTokens": 30}
+{"type": "embedding", "model": "BAAI/bge-m3", "inputCount": 1, "attempts": 1, "latencyMs": 260.94, "promptTokens": 27, "totalTokens": 27}
+{"type": "embedding", "model": "BAAI/bge-m3", "inputCount": 1, "attempts": 1, "latencyMs": 308.278, "promptTokens": 27, "totalTokens": 27}
+{"type": "embedding", "model": "BAAI/bge-m3", "inputCount": 1, "attempts": 1, "latencyMs": 376.905, "promptTokens": 47, "totalTokens": 47}
+{"type": "embedding", "model": "BAAI/bge-m3", "inputCount": 1, "attempts": 1, "latencyMs": 356.471, "promptTokens": 25, "totalTokens": 25}
+{"type": "embedding", "model": "BAAI/bge-m3", "inputCount": 1, "attempts": 1, "latencyMs": 279.448, "promptTokens": 34, "totalTokens": 34}
+{"type": "embedding", "model": "BAAI/bge-m3", "inputCount": 1, "attempts": 1, "latencyMs": 260.298, "promptTokens": 39, "totalTokens": 39}
+{"type": "embedding", "model": "BAAI/bge-m3", "inputCount": 1, "attempts": 1, "latencyMs": 273.261, "promptTokens": 35, "totalTokens": 35}
+{"type": "embedding", "model": "BAAI/bge-m3", "inputCount": 1, "attempts": 1, "latencyMs": 287.323, "promptTokens": 33, "totalTokens": 33}
+{"type": "embedding", "model": "BAAI/bge-m3", "inputCount": 1, "attempts": 1, "latencyMs": 294.451, "promptTokens": 35, "totalTokens": 35}
+{"type": "embedding", "model": "BAAI/bge-m3", "inputCount": 1, "attempts": 1, "latencyMs": 317.449, "promptTokens": 34, "totalTokens": 34}
+{"type": "embedding", "model": "BAAI/bge-m3", "inputCount": 1, "attempts": 1, "latencyMs": 275.375, "promptTokens": 35, "totalTokens": 35}
+{"type": "embedding", "model": "BAAI/bge-m3", "inputCount": 1, "attempts": 1, "latencyMs": 295.154, "promptTokens": 33, "totalTokens": 33}
+{"type": "embedding", "model": "BAAI/bge-m3", "inputCount": 1, "attempts": 1, "latencyMs": 297.742, "promptTokens": 35, "totalTokens": 35}
+{"type": "embedding", "model": "BAAI/bge-m3", "inputCount": 1, "attempts": 1, "latencyMs": 270.069, "promptTokens": 39, "totalTokens": 39}
+{"type": "embedding", "model": "BAAI/bge-m3", "inputCount": 1, "attempts": 1, "latencyMs": 278.698, "promptTokens": 34, "totalTokens": 34}
+{"type": "embedding", "model": "BAAI/bge-m3", "inputCount": 1, "attempts": 1, "latencyMs": 299.017, "promptTokens": 37, "totalTokens": 37}
+{"type": "embedding", "model": "BAAI/bge-m3", "inputCount": 1, "attempts": 1, "latencyMs": 282.049, "promptTokens": 33, "totalTokens": 33}
+{"type": "embedding", "model": "BAAI/bge-m3", "inputCount": 1, "attempts": 1, "latencyMs": 287.094, "promptTokens": 34, "totalTokens": 34}
+{"type": "embedding", "model": "BAAI/bge-m3", "inputCount": 1, "attempts": 1, "latencyMs": 306.884, "promptTokens": 29, "totalTokens": 29}
+{"type": "embedding", "model": "BAAI/bge-m3", "inputCount": 1, "attempts": 1, "latencyMs": 262.437, "promptTokens": 33, "totalTokens": 33}
+{"type": "embedding", "model": "BAAI/bge-m3", "inputCount": 1, "attempts": 1, "latencyMs": 311.843, "promptTokens": 34, "totalTokens": 34}
+{"type": "embedding", "model": "BAAI/bge-m3", "inputCount": 1, "attempts": 1, "latencyMs": 303.512, "promptTokens": 40, "totalTokens": 40}
+{"type": "embedding", "model": "BAAI/bge-m3", "inputCount": 1, "attempts": 1, "latencyMs": 315.851, "promptTokens": 31, "totalTokens": 31}
+{"type": "embedding", "model": "BAAI/bge-m3", "inputCount": 1, "attempts": 1, "latencyMs": 282.282, "promptTokens": 44, "totalTokens": 44}
+{"type": "rerank", "status": "APPLIED", "reason": null, "httpStatus": 200, "latencyMs": 579.4533000000004, "candidateCount": 20, "attempts": 1, "lane": "D"}
+{"type": "rerank", "status": "APPLIED", "reason": null, "httpStatus": 200, "latencyMs": 489.2278999999995, "candidateCount": 20, "attempts": 1, "lane": "D"}
+{"type": "rerank", "status": "APPLIED", "reason": null, "httpStatus": 200, "latencyMs": 494.10359999999986, "candidateCount": 20, "attempts": 1, "lane": "D"}
+{"type": "rerank", "status": "APPLIED", "reason": null, "httpStatus": 200, "latencyMs": 506.3043, "candidateCount": 20, "attempts": 1, "lane": "D"}
+{"type": "rerank", "status": "APPLIED", "reason": null, "httpStatus": 200, "latencyMs": 489.4016999999984, "candidateCount": 20, "attempts": 1, "lane": "D"}
+{"type": "rerank", "status": "APPLIED", "reason": null, "httpStatus": 200, "latencyMs": 512.3288000000006, "candidateCount": 20, "attempts": 1, "lane": "D"}
+{"type": "rerank", "status": "APPLIED", "reason": null, "httpStatus": 200, "latencyMs": 586.1886999999992, "candidateCount": 20, "attempts": 1, "lane": "D"}
+{"type": "rerank", "status": "APPLIED", "reason": null, "httpStatus": 200, "latencyMs": 501.47739999999885, "candidateCount": 20, "attempts": 1, "lane": "D"}
+{"type": "rerank", "status": "APPLIED", "reason": null, "httpStatus": 200, "latencyMs": 541.0821999999982, "candidateCount": 20, "attempts": 1, "lane": "D"}
+{"type": "rerank", "status": "APPLIED", "reason": null, "httpStatus": 200, "latencyMs": 517.100499999998, "candidateCount": 20, "attempts": 1, "lane": "D"}
+{"type": "rerank", "status": "APPLIED", "reason": null, "httpStatus": 200, "latencyMs": 540.3999999999983, "candidateCount": 20, "attempts": 1, "lane": "D"}
+{"type": "rerank", "status": "APPLIED", "reason": null, "httpStatus": 200, "latencyMs": 483.9289000000022, "candidateCount": 20, "attempts": 1, "lane": "D"}
+{"type": "rerank", "status": "APPLIED", "reason": null, "httpStatus": 200, "latencyMs": 471.05759999999816, "candidateCount": 20, "attempts": 1, "lane": "D"}
+{"type": "rerank", "status": "APPLIED", "reason": null, "httpStatus": 200, "latencyMs": 470.0412000000007, "candidateCount": 20, "attempts": 1, "lane": "D"}
+{"type": "rerank", "status": "APPLIED", "reason": null, "httpStatus": 200, "latencyMs": 514.4438999999999, "candidateCount": 20, "attempts": 1, "lane": "D"}
+{"type": "rerank", "status": "APPLIED", "reason": null, "httpStatus": 200, "latencyMs": 492.0794000000015, "candidateCount": 20, "attempts": 1, "lane": "D"}
+{"type": "rerank", "status": "APPLIED", "reason": null, "httpStatus": 200, "latencyMs": 494.92000000000047, "candidateCount": 20, "attempts": 1, "lane": "D"}
+{"type": "rerank", "status": "APPLIED", "reason": null, "httpStatus": 200, "latencyMs": 481.83110000000084, "candidateCount": 20, "attempts": 1, "lane": "D"}
+{"type": "rerank", "status": "APPLIED", "reason": null, "httpStatus": 200, "latencyMs": 490.9636999999947, "candidateCount": 20, "attempts": 1, "lane": "D"}
+{"type": "rerank", "status": "APPLIED", "reason": null, "httpStatus": 200, "latencyMs": 496.82880000000296, "candidateCount": 20, "attempts": 1, "lane": "D"}
+{"type": "rerank", "status": "APPLIED", "reason": null, "httpStatus": 200, "latencyMs": 481.7652999999993, "candidateCount": 20, "attempts": 1, "lane": "D"}
+{"type": "rerank", "status": "APPLIED", "reason": null, "httpStatus": 200, "latencyMs": 510.4645999999988, "candidateCount": 20, "attempts": 1, "lane": "D"}
+{"type": "rerank", "status": "APPLIED", "reason": null, "httpStatus": 200, "latencyMs": 499.5314000000022, "candidateCount": 20, "attempts": 1, "lane": "D"}
+{"type": "rerank", "status": "APPLIED", "reason": null, "httpStatus": 200, "latencyMs": 636.5614999999991, "candidateCount": 20, "attempts": 1, "lane": "D"}
+{"type": "rerank", "status": "APPLIED", "reason": null, "httpStatus": 200, "latencyMs": 495.47700000000106, "candidateCount": 20, "attempts": 1, "lane": "D"}
+{"type": "rerank", "status": "APPLIED", "reason": null, "httpStatus": 200, "latencyMs": 469.3801000000022, "candidateCount": 20, "attempts": 1, "lane": "D"}
+{"type": "rerank", "status": "APPLIED", "reason": null, "httpStatus": 200, "latencyMs": 554.0688000000032, "candidateCount": 20, "attempts": 1, "lane": "D"}
+{"type": "rerank", "status": "APPLIED", "reason": null, "httpStatus": 200, "latencyMs": 516.050099999994, "candidateCount": 20, "attempts": 1, "lane": "D"}
+{"type": "rerank", "status": "APPLIED", "reason": null, "httpStatus": 200, "latencyMs": 494.87510000000157, "candidateCount": 20, "attempts": 1, "lane": "D"}
+{"type": "rerank", "status": "APPLIED", "reason": null, "httpStatus": 200, "latencyMs": 469.74880000000496, "candidateCount": 20, "attempts": 1, "lane": "D"}
+{"type": "rerank", "status": "APPLIED", "reason": null, "httpStatus": 200, "latencyMs": 497.0561000000018, "candidateCount": 20, "attempts": 1, "lane": "D"}
+{"type": "rerank", "status": "APPLIED", "reason": null, "httpStatus": 200, "latencyMs": 540.8717999999908, "candidateCount": 20, "attempts": 1, "lane": "D"}
+{"type": "rerank", "status": "APPLIED", "reason": null, "httpStatus": 200, "latencyMs": 492.6947999999953, "candidateCount": 20, "attempts": 1, "lane": "D"}
+{"type": "rerank", "status": "APPLIED", "reason": null, "httpStatus": 200, "latencyMs": 496.3113000000021, "candidateCount": 20, "attempts": 1, "lane": "D"}
+{"type": "rerank", "status": "APPLIED", "reason": null, "httpStatus": 200, "latencyMs": 469.7101999999944, "candidateCount": 20, "attempts": 1, "lane": "D"}
+{"type": "rerank", "status": "APPLIED", "reason": null, "httpStatus": 200, "latencyMs": 537.9877999999962, "candidateCount": 20, "attempts": 1, "lane": "D"}
+{"type": "rerank", "status": "APPLIED", "reason": null, "httpStatus": 200, "latencyMs": 589.8593999999946, "candidateCount": 20, "attempts": 1, "lane": "D"}
+{"type": "rerank", "status": "APPLIED", "reason": null, "httpStatus": 200, "latencyMs": 504.89529999998695, "candidateCount": 20, "attempts": 1, "lane": "D"}
+{"type": "rerank", "status": "APPLIED", "reason": null, "httpStatus": 200, "latencyMs": 482.1391999999918, "candidateCount": 20, "attempts": 1, "lane": "D"}
+{"type": "rerank", "status": "APPLIED", "reason": null, "httpStatus": 200, "latencyMs": 502.38869999999736, "candidateCount": 20, "attempts": 1, "lane": "D"}
+{"type": "rerank", "status": "APPLIED", "reason": null, "httpStatus": 200, "latencyMs": 523.3025999999938, "candidateCount": 20, "attempts": 1, "lane": "D"}
+{"type": "rerank", "status": "APPLIED", "reason": null, "httpStatus": 200, "latencyMs": 505.5224000000038, "candidateCount": 20, "attempts": 1, "lane": "D"}
+{"type": "rerank", "status": "APPLIED", "reason": null, "httpStatus": 200, "latencyMs": 525.5937999999958, "candidateCount": 20, "attempts": 1, "lane": "D"}
+{"type": "rerank", "status": "APPLIED", "reason": null, "httpStatus": 200, "latencyMs": 519.9402999999876, "candidateCount": 20, "attempts": 1, "lane": "D"}
+{"type": "rerank", "status": "APPLIED", "reason": null, "httpStatus": 200, "latencyMs": 526.2783999999954, "candidateCount": 20, "attempts": 1, "lane": "D"}
+{"type": "rerank", "status": "APPLIED", "reason": null, "httpStatus": 200, "latencyMs": 516.2042000000042, "candidateCount": 20, "attempts": 1, "lane": "D"}
+{"type": "rerank", "status": "APPLIED", "reason": null, "httpStatus": 200, "latencyMs": 491.7666000000054, "candidateCount": 20, "attempts": 1, "lane": "D"}
+{"type": "rerank", "status": "APPLIED", "reason": null, "httpStatus": 200, "latencyMs": 558.7383000000017, "candidateCount": 20, "attempts": 1, "lane": "D"}
+{"type": "rerank", "status": "APPLIED", "reason": null, "httpStatus": 200, "latencyMs": 564.941900000008, "candidateCount": 20, "attempts": 1, "lane": "D"}
+{"type": "rerank", "status": "APPLIED", "reason": null, "httpStatus": 200, "latencyMs": 520.1779999999872, "candidateCount": 20, "attempts": 1, "lane": "D"}
+{"type": "rerank", "status": "APPLIED", "reason": null, "httpStatus": 200, "latencyMs": 469.73520000000235, "candidateCount": 20, "attempts": 1, "lane": "D"}
+{"type": "rerank", "status": "APPLIED", "reason": null, "httpStatus": 200, "latencyMs": 495.29489999999043, "candidateCount": 20, "attempts": 1, "lane": "D"}
+{"type": "rerank", "status": "APPLIED", "reason": null, "httpStatus": 200, "latencyMs": 462.3004999999978, "candidateCount": 20, "attempts": 1, "lane": "D"}
+{"type": "rerank", "status": "APPLIED", "reason": null, "httpStatus": 200, "latencyMs": 496.4051999999981, "candidateCount": 20, "attempts": 1, "lane": "D"}
+{"type": "rerank", "status": "APPLIED", "reason": null, "httpStatus": 200, "latencyMs": 504.494600000001, "candidateCount": 20, "attempts": 1, "lane": "D"}
+{"type": "rerank", "status": "APPLIED", "reason": null, "httpStatus": 200, "latencyMs": 523.2501999999926, "candidateCount": 20, "attempts": 1, "lane": "D"}
+{"type": "rerank", "status": "APPLIED", "reason": null, "httpStatus": 200, "latencyMs": 616.5238000000102, "candidateCount": 20, "attempts": 1, "lane": "D"}
+{"type": "rerank", "status": "APPLIED", "reason": null, "httpStatus": 200, "latencyMs": 550.6706999999977, "candidateCount": 20, "attempts": 1, "lane": "D"}
+{"type": "rerank", "status": "APPLIED", "reason": null, "httpStatus": 200, "latencyMs": 489.83099999999524, "candidateCount": 20, "attempts": 1, "lane": "D"}
+{"type": "rerank", "status": "APPLIED", "reason": null, "httpStatus": 200, "latencyMs": 547.7349000000089, "candidateCount": 20, "attempts": 1, "lane": "D"}
