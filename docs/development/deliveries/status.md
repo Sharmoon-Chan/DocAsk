@@ -442,7 +442,7 @@ ERROR，无守卫拒绝、无模型 HTTP 失败；新代码的 `model input proj
 | 项目 | 上线取值决定 | 依据 / 生效路径 |
 | --- | --- | --- |
 | `app.retrieval.rerank.enabled` | **true** | S4 v2 Hit@1 0.900≥0.875且p95≤2000 ms |
-| `app.retrieval.rerank.min-score` | **0.341** | test拒掉2/3、误拒0/17，通过预登记门槛；只在APPLIED时生效 |
+| `app.retrieval.rerank.min-score` | **0.341**（已由任务 10 的复核推翻，见第 19 节） | test拒掉2/3、误拒0/17，通过预登记门槛；只在APPLIED时生效 |
 | `app.retrieval.max-distance` | **留空** | test虽拒掉3/3，但误拒2/17>1/17；该同等门槛由主负责人在test前确定 |
 
 max-distance只在重排关闭或FALLBACK时生效，生产原值为空，因此降级时继续不按距离阈值拒答，维持当前线上行为。仓库 `application.yaml` 不改，仍为enabled=false、min-score/max-distance为空；表内是发布时外部配置的决定，**尚未发布、未执行生产迁移或配置变更**。
@@ -452,3 +452,24 @@ dev间隔也保留：分数阈值距最低有答案分a约0.231、距max(R)约0.
 阈值用题集原文当检索词校准；生产KnowledgeTool的query通常由模型生成，仅模型在检索前失败的服务端参考回退才用用户原话，分数分布可能不同。min-score虽过门槛，上线后仍需关注NO_MATCH比例与有答案题被拒的情况。本次没有这类生产观测；样本小（无答案dev7、test3），数字只说明方向。
 
 证据：[任务09第4、5节](09.md)、[ADR 0008](../../adr/0008-rerank-and-refusal.md)、[校准记录](../../../evaluation/runs/body-v1-rerank/refusal-calibration.json)、[test单次结果](../../../evaluation/runs/body-v1-rerank/refusal-test.json)。S3基线由主负责人复跑为Unit581通过/4跳过、PostgresIt72全通过；S4 pytest156，S5 dev冻结阶段pytest192通过。本轮文档完成后pytest再次192通过、0失败、0跳过，命令和时长见09.md；不改Java、不跑check.ps1，不把旧Java测试写成此次重跑。
+
+## 19. 任务10：混合检索决定与分数阈值撤回（11-30主负责人决定，2026-12-01补录，待发布）
+
+10-S1～S4及G3已由主负责人验收。S4提交aa0e269，隔离库exobrain_eval10按产品路径导入与生产两个公开知识库相同的13篇原文，150个活动chunk；冻结60题，有答案50/无答案10，dev30+6、test20+4。每题一次embedding/向量查询、一次关键词路、B/D各一次重排，四组前3可从存档重建，0失败/降级/重试。没有修改生产库或配置，当前仅形成发布取值决定。
+
+| 项目 | 当前上线取值决定 | 依据 |
+| --- | --- | --- |
+| `app.retrieval.rerank.enabled` | **true** | v2 A→B：Hit@1为34→45/50，按题改善11/退步0，双侧符号检验p≈0.001 |
+| `app.retrieval.hybrid.enabled` | **true** | D的body-window-v2 Hit@3为48/50≥B的47/50；identifier Hit@1两组均15/15，满足预登记「不低于」条件 |
+| `app.retrieval.rerank.min-score` | **留空** | **推翻第18节的0.341上线决定**：v2 D在test误拒7/20、dev误拒6/30，test口语改写4/4全误拒 |
+| `app.retrieval.max-distance` | **留空** | 沿用09决定，仅重排关闭或降级时生效；不增加距离阈值拒答 |
+
+四组frozen-v1与body-window-v2数值一致：全部50道有答案题A/B/C/D的Hit@1分别34/45/41/46，Hit@3为42/47/47/48，MRR@3为0.756667/0.916667/0.866667/0.936667。主负责人按score_question和body-window-v2逐题配对，10-S5离线复算一致：A→B改善11/退步0（p≈0.001），是本轮唯一明确的提升；A→C改善10/退步3（p≈0.09）；B→D改善2/退步1，Hit@1差值+1/50的近似95%区间约−5%～+9%。这些改善/退步计数指Hit@1命中状态变化；Hit@3的B→D是新增1道命中、无丢失。v1重排35→36/40、改善3/退步2，说明不了提升。不能把B/D门槛通过写成证明混合更好，identifier15/15的门槛也分不出高低。
+
+混合的主要收益是gold单元候选覆盖53/55→55/55，q2-028和q2-041只靠关键词入池；cross-chunk双证据都在前3的B/D均3/5。关键词OR平均31.55个词，包含「什么」「为什么」等二元词，60/60题都撞满20条，在150块中筛选作用很弱；未另查LIMIT前总匹配数。
+
+**11-30主负责人修订：min-score不纳入发布。** 任务10预登记了把09冻结t*=0.341应用于v2的复核，未重新调参：B test拒掉4/4、误拒8/20；D拒掉4/4、误拒7/20（Wilson 95%区间约18%～57%）；dev两组均误拒6/30，test口语改写两组均误拒4/4。v2语料就是生产原文，生产检索词多由模型改写，误拒风险有实际依据。冻结阈值及原产物不改，v2总共10道无答案题不足以定新阈值；只撤回启用决定，重排排序照常纳入发布。第18节原判断保留为历史，以本节为准。
+
+仓库application.yaml仍rerank.enabled=false、hybrid.enabled=false，min-score/max-distance留空；本节true取值仅在后续发布时外部配置，本步骤不部署、不合并、不推送。样本小且按题配对包含同义组相关题，不构成生产泛化、统计非劣或生成答案质量保证。
+
+证据：[10.md第4、5节](10.md)、[ADR 0009](../../adr/0009-keyword-and-hybrid-retrieval.md)、[四组报告](../../../evaluation/runs/v2-hybrid-rerank/evaluation-report.md)、[冻结阈值复核存档](../../../evaluation/runs/v2-hybrid-rerank/refusal-test-v2.json)。10-S5本轮回归的实际命令和结果见10.md第5节，不使用S4/主负责人数字冒充本轮运行。

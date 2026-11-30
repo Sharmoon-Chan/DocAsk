@@ -12,8 +12,8 @@
 | 0005 | 真实执行追踪（运行摘要、事件顺序、幂等终态与测量边界） | **已实现**（任务 05） | [0005-run-tracing.md](0005-run-tracing.md) |
 | 0006 | 持久化文档导入（任务化导入、失败重试、重启恢复、删除竞态） | **已实现**（任务 06） | [0006-durable-ingestion.md](0006-durable-ingestion.md) |
 | 0007 | 持久化对话任务（提交与入队原子化、幂等键、领取与租约、中断语义） | **已实现**（任务 07；故障与重启场景缺少自动化测试，见交付记录） | [0007-durable-conversation-runs.md](0007-durable-conversation-runs.md) |
-| 0008 | 交叉编码器重排与校准拒答 | **已采纳（S5 决定：上线时开启排序、min-score=0.341、max-distance 留空；待发布，仓库默认关闭）** | [0008-rerank-and-refusal.md](0008-rerank-and-refusal.md) |
-| 0009 | 关键词召回与向量检索的RRF融合 | **已采纳（默认关闭，生产开关看 10-S4 的评测）** | [0009-keyword-and-hybrid-retrieval.md](0009-keyword-and-hybrid-retrieval.md) |
+| 0008 | 交叉编码器重排与校准拒答 | **已采纳（上线时开启排序；min-score 留空，见 ADR 0009 与 10.md 第 5 节）** | [0008-rerank-and-refusal.md](0008-rerank-and-refusal.md) |
+| 0009 | 关键词召回与向量检索的RRF融合 | **已采纳（上线时开启排序与混合；两阈值留空；仓库默认关闭，待发布）** | [0009-keyword-and-hybrid-retrieval.md](0009-keyword-and-hybrid-retrieval.md) |
 
 说明：
 

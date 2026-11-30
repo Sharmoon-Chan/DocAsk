@@ -46,6 +46,8 @@
 | 解析器并发隔离 | 移除单例中的请求正文状态，每次解析独立（任务 01） | `service/impl/MarkdownParserServiceImpl.java`、`docs/development/deliveries/01.md` |
 | 可重复检查与 CI | 统一检查脚本（`scripts/check.sh` / `scripts/check.ps1`）、测试分类 profile、GitHub Actions 无凭据工作流 | `scripts/**`、`.github/workflows/ci.yml`、`jchatmind/pom.xml` |
 | 正文索引与可核验引用 | 正文切块、严格起点进展、活动revision原子发布、结构化来源、本轮引用登记与原文哈希/行号核验；分块触发原件与通用重叠回归保留 | `retrieval/**`、`execution/**`、`ui/src/components/modals/DocumentPreviewDrawer.tsx` |
+| 重排与校准拒答 | KB绑定模型接入交叉编码器、整批校验与安全降级，保留真实L2和来源；dev冻结阈值及一次test评测已实现，任务10复核后撤回min-score上线决定。默认关闭，发布取值见[status.md第19节](development/deliveries/status.md#19-任务10混合检索决定与分数阈值撤回11-30主负责人决定2026-12-01补录待发布) | `retrieval/RetrievalServiceImpl.java`、`retrieval/RetrievalRanking.java`、`models/ModelRuntimeService.java`、`evaluation/scripts/calibrate_refusal.py`、`docs/adr/0008-rerank-and-refusal.md` |
+| 关键词召回与混合检索 | 数据库正文二元词/英文词、生成列与GIN、KB/revision过滤，向量与关键词以RRF融合再可选重排；四组v2评测和共享夹具验证，已实现、仓库默认关闭，生产是否开启见[status.md第19节](development/deliveries/status.md#19-任务10混合检索决定与分数阈值撤回11-30主负责人决定2026-12-01补录待发布) | `retrieval/RrfFusion.java`、`mapper/ChunkBgeM3Mapper.java`、`deploy/migrations/20261130-10-keyword-search.sql`、`evaluation/scripts/run_hybrid.py`、`docs/adr/0009-keyword-and-hybrid-retrieval.md` |
 | 公开资料原文交付 | sourceAnswer只选择本轮来源、连续原文锚点及full/partial覆盖状态；服务端完整摘录、自动编号并给出固定部分覆盖提示。无效交付修正一次，已有资料可交付明确参考，缺少可靠选择时给服务未完成提示；不判断源事实绝对正确或覆盖声明成立 | `agent/GroundedAnswerAssembler.java`、`agent/GroundedSourceRenderer.java`、`agent/tools/SourceAnswerTool.java`、`agent/JChatMind.java` |
 | 跨资源完整覆盖的必要证据约束 | 显式跨系统/服务/资源保证问题，所选已验证真实正文缺少作用范围词时拒绝full，进入既有一次修正；章节、未选文本与模型叙述不能补证。词出现仅是必要条件，不判断语义蕴含 | `agent/CrossResourceCoverageGuard.java`、`agent/JChatMind.java` |
 | 失败分类与执行边界 | 模型故障分类、有界重试、同步调用期限及共享最多4槽的无队列执行器；模型内部工具执行关闭；20步无答复失败、混合工具批次先校验、线程中断停止；普通消息与成功终态写前写后检查取消和租约 | `models/ModelCallFailure.java`、`models/ModelRetryPolicy.java`、`models/ModelCallDeadline.java`、`runs/RunResultWriter.java`、`runs/RunTerminalWriter.java` |
@@ -54,7 +56,7 @@
 
 ### 仍未实现或未验证的边界
 
-正文索引、引用、追踪和持久任务已经实现，本轮6c已部署并完成指定现场与HTTP范围验收，历史范围见[交付记录](development/deliveries/)。原文交付及跨资源词检查不等于语义蕴含判断，也不替代检索质量评测；真实超时和回退选源噪声仍有记录。仍未实现逐字正文流式、自动切换备用模型、PDF/Word解析、混合检索/重排、任意外部调用的exactly-once。原文参考回退不属于自动切换模型；跨主机、网络分区及多模型效果成本对比仍缺验证。
+正文索引、引用、追踪和持久任务已经实现，本轮6c已部署并完成指定现场与HTTP范围验收，历史范围见[交付记录](development/deliveries/)。原文交付及跨资源词检查不等于语义蕴含判断，也不替代检索质量评测；真实超时和回退选源噪声仍有记录。混合检索/重排已实现，生产是否开启见[status.md](development/deliveries/status.md)第19节；仓库默认关闭，本轮未部署。仍未实现逐字正文流式、自动切换备用模型、PDF/Word解析、任意外部调用的exactly-once。原文参考回退不属于自动切换模型；跨主机、网络分区及多模型效果成本对比仍缺验证。
 
 ## 4. 资料、语料与示例
 
