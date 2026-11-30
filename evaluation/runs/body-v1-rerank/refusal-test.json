@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "mode": "test",
+  "evaluatedAt": "2026-11-30T05:28:15Z",
+  "inputs": {
+    "datasetSha256": "c795c7f69d33fa56c8cafe8535300490057f3ec69bbdeb587958c535ae5df08f",
+    "devCandidatesSha256": "ad0c5b388b8cf01e0a18d1843b18697663ee0f42633b4bac6e4eb4d7ba53ae17",
+    "freezeSha256": "8538fb97078ccd3f52e41edd30cfc6e22598ccafe156ad4945b30d4ae54fbe87",
+    "calibrationSha256": "115bc791ba38b2f0b263356fba552860331ebc804d4e5c56b43db3a5a85029e6",
+    "testCandidatesSha256": "09e38ff7966e0e63afd2ad1b56d3d85af955fbdb894e7196537ddea7e8ed25bf",
+    "candidatePoolSha256": "2bb8f2b8e6a4520f05a6a249246d4d0304df146512d25696170ed78968e6ef2b",
+    "manifestSha256": "dcf413ee256e9ca1d9bc9fdaad1dca721d9485728448e1e83764f0ebfe9e5301"
+  },
+  "testQuestions": {
+    "total": 20,
+    "answerable": 17,
+    "unanswerable": 3
+  },
+  "score": {
+    "tStar": 0.341,
+    "enabled": true,
+    "test": {
+      "unanswerableRejected": 2,
+      "unanswerableTotal": 3,
+      "answerableFalseRejected": 0,
+      "answerableTotal": 17
+    }
+  },
+  "distance": {
+    "dStar": 0.93,
+    "enabled": true,
+    "test": {
+      "unanswerableRejected": 3,
+      "unanswerableTotal": 3,
+      "answerableFalseRejected": 2,
+      "answerableTotal": 17
+    }
+  },
+  "note": "One offline evaluation of archived test candidates; no model/database query; no test scores reported."
+}
