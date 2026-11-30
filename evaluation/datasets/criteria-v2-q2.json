@@ -14,8 +14,8 @@
   "implementation": "evaluation/scripts/exo_criteria.py",
   "appliesTo": {
     "datasetPath": "evaluation/datasets/questions-v2.jsonl",
-    "datasetSha256": "c9485f68c8eba81f827b394fae9d37dc38cb8d0be27031a18b67b4cfa5ffa327",
-    "testSplitSha256": "9963800c6591420cd89965e1561ca4381f45fae1690380c971bed109c9ff6737",
+    "datasetSha256": "95dc44866b66bb4fcb952cd24b8a8a4c78f57469eff913dea3c1e60f0fe4b872",
+    "testSplitSha256": "888620520290694704522db9610004f4cd1f3bf0a054a53327826e8b0746132a",
     "devSplitSha256": "27d941d1e16c7e515894d4bb31885576d366d681ce9e64b58304b42b7cf9467e",
     "corpusVersion": "v2-2026-11-30",
     "corpusManifestSha256": "f79ee28477aca73d7e04e47215841bf8d8e84952e53950beaeee84b518d8ff9a"
