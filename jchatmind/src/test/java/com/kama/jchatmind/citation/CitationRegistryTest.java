@@ -258,6 +258,25 @@ class CitationRegistryTest {
         assertEquals(1, registry.registered().size());
     }
 
+    @Test
+    void hybridKeywordFieldsDoNotChangeRegistrationOrAuthorization() throws Exception {
+        for (var ranking : List.of(
+                com.kama.jchatmind.retrieval.RetrievalRanking.off(5).withKeyword("APPLIED", 3),
+                com.kama.jchatmind.retrieval.RetrievalRanking.applied(5, 10, 0.8).withKeyword("APPLIED", 0),
+                com.kama.jchatmind.retrieval.RetrievalRanking.off(5).withKeyword("NO_TERMS", null),
+                com.kama.jchatmind.retrieval.RetrievalRanking.fallback(5, 10,
+                        com.kama.jchatmind.models.RerankException.Reason.TIMEOUT).withKeyword("FALLBACK", null))) {
+            CitationRegistry registry = new CitationRegistry();
+            RetrievalHit source = hit("ret-hybrid:1", "chunk-hybrid", "真实正文", 1, 3, 5);
+            String response = JSON.writeValueAsString(RetrievalEnvelope.ok("ret-hybrid", List.of(source), ranking));
+            assertEquals(1, registry.registerCompletedCalls(List.of(new CitationRegistry.CompletedCall(
+                    "call", "KnowledgeTool", response)), Set.of("call")));
+            assertEquals(source.source(), registry.registered().getFirst().source());
+            assertEquals("真实正文", registry.resolve(List.of("ret-hybrid:1"), KB::equals).citations().getFirst().excerpt());
+            assertTrue(registry.resolve(List.of("ret-hybrid:1"), id -> false).citations().isEmpty());
+        }
+    }
+
     // ------------------------------------------------------------------ fixtures
 
     private static RetrievalEnvelope okEnvelope(String retrievalId, RetrievalHit... hits) {

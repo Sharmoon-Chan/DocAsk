@@ -215,4 +215,8 @@
         ]]>
     </select>
 
+    <select id="countSearchTerms" resultType="int">
+        SELECT cardinality(docask_search_terms(#{query}))
+    </select>
+
 </mapper>

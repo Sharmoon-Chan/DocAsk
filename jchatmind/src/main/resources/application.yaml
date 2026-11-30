@@ -72,6 +72,10 @@ app:
       candidate-k: 20                    # 范围 3–50；实际 LIMIT 至少为 top-k
       min-score:                        # 只能填任务 09 校准出的值，空 = 不按重排分拒答
       timeout-ms: 3000                  # 单次调用总上限；失败整批退回向量顺序
+    hybrid:
+      enabled: false                   # 只对已发布正文版本融合；生产开关待任务 10-S4 评测
+      keyword-k: 20                    # 关键词候选上限，夹取 3–50；向量候选仍用 rerank.candidate-k
+      rrf-k: 60                        # RRF 平滑常数，夹取 1–1000；不对融合分设置拒答阈值
     chunk-target-estimated-tokens: 640
     chunk-overlap-estimated-tokens: 80
     max-chunk-characters: 4096

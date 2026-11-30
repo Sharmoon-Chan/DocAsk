@@ -28,6 +28,25 @@ public class RetrievalSettings {
     private Integer chunkOverlapEstimatedTokens = ChunkBudget.DEFAULT_OVERLAP_TOKENS;
     private Integer maxChunkCharacters = ChunkBudget.DEFAULT_MAX_CHARACTERS;
     private final Rerank rerank = new Rerank();
+    private final Hybrid hybrid = new Hybrid();
+
+    public Hybrid getHybrid() {
+        return hybrid;
+    }
+
+    /** Keyword candidates are fused only for a published revision; disabled by default. */
+    public static final class Hybrid {
+        private boolean enabled;
+        private int keywordK = 20;
+        private int rrfK = 60;
+
+        public boolean isEnabled() { return enabled; }
+        public void setEnabled(boolean enabled) { this.enabled = enabled; }
+        public int getKeywordK() { return Math.min(50, Math.max(3, keywordK)); }
+        public void setKeywordK(int keywordK) { this.keywordK = keywordK; }
+        public int getRrfK() { return Math.min(1000, Math.max(1, rrfK)); }
+        public void setRrfK(int rrfK) { this.rrfK = rrfK; }
+    }
 
     public Rerank getRerank() {
         return rerank;

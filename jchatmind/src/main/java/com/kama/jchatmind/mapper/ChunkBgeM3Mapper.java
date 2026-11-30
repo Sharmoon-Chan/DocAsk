@@ -54,4 +54,6 @@ public interface ChunkBgeM3Mapper {
             @Param("query") String query,
             @Param("vectorLiteral") String vectorLiteral,
             @Param("limit") int limit);
+
+    int countSearchTerms(@Param("query") String query);
 }

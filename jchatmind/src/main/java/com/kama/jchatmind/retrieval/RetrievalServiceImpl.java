@@ -9,6 +9,7 @@ import com.kama.jchatmind.models.RerankResult;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
+import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashSet;
@@ -111,11 +112,14 @@ public class RetrievalServiceImpl implements RetrievalService {
         // 6) 向量查询：KB + 活动版本限定在 SQL 里，排序/limit 之后才回到 Java。
         RetrievalSettings.Rerank rerank = settings.getRerank();
         boolean rerankEnabled = rerank.isEnabled();
+        boolean hybridEnabled = settings.getHybrid().isEnabled() && scope.hasPublishedRevision();
         int topK = settings.getTopK();
-        int limit = rerankEnabled ? Math.max(rerank.getCandidateK(), topK) : topK;
+        int limit = rerankEnabled || hybridEnabled ? Math.max(rerank.getCandidateK(), topK) : topK;
+        String vectorLiteral;
         List<ScoredChunk> rows;
         try {
-            rows = chunks.searchScoped(canonicalKb, scope.revisionId(), toPgVector(vector), limit);
+            vectorLiteral = toPgVector(vector);
+            rows = chunks.searchScoped(canonicalKb, scope.revisionId(), vectorLiteral, limit);
         } catch (RuntimeException unreadable) {
             return QueryOutcome.unavailable(RetrievalErrorCode.INDEX_UNAVAILABLE, unreadable);
         }
@@ -134,7 +138,15 @@ public class RetrievalServiceImpl implements RetrievalService {
             // 只有“这个 KB 还没有任何已发布正文索引”才是 NO_INDEXED_CONTENT。
             return QueryOutcome.noMatch(scope.hasPublishedRevision() || scope.legacyScope()
                     ? RetrievalErrorCode.NO_MATCH : RetrievalErrorCode.NO_INDEXED_CONTENT,
-                    rerankEnabled ? RetrievalRanking.off(0) : null);
+                    rerankEnabled || hybridEnabled ? RetrievalRanking.off(0) : null);
+        }
+        // Calibrated against the vector top1, before fusion or candidate truncation.
+        double vectorTopDistance = rows.get(0).getDistance();
+        KeywordOutcome keyword = null;
+        if (hybridEnabled) {
+            keyword = keywordCandidates(canonicalKb, scope, query.strip(), vectorLiteral, rows);
+            rows = keyword.rows();
+            if (rerankEnabled) rows = rows.subList(0, Math.min(rerank.getCandidateK(), rows.size()));
         }
         List<RankedChunk> ranked = vectorOrder(rows);
         RetrievalRanking ranking = null;
@@ -145,10 +157,14 @@ public class RetrievalServiceImpl implements RetrievalService {
                 ranked = rerankOrder(rows, result);
                 ranking = RetrievalRanking.applied(rows.size(), result.latencyMs(), ranked.get(0).rerankScore());
             } catch (RerankException failure) {
-                // Entire batch discarded: preserve exactly the same vector candidates and their order.
+                // Entire batch discarded: preserve the order supplied to reranking (vector or fusion).
                 ranked = vectorOrder(rows);
                 ranking = RetrievalRanking.fallback(rows.size(), failure.latencyMs(), failure.reason());
             }
+        }
+        if (keyword != null) {
+            if (ranking == null) ranking = RetrievalRanking.off(rows.size());
+            ranking = ranking.withKeyword(keyword.status(), keyword.candidates());
         }
         if (ranking != null && "APPLIED".equals(ranking.reranker())) {
             Double minScore = rerank.getMinScore();
@@ -157,13 +173,51 @@ public class RetrievalServiceImpl implements RetrievalService {
             }
         } else {
             Double maxDistance = settings.getMaxDistance();
-            if (maxDistance != null && ranked.get(0).row().getDistance() > maxDistance) {
+            if (maxDistance != null && vectorTopDistance > maxDistance) {
                 // 已校准的拒绝阈值：宁可返回 NO_MATCH，也不返回一段无关资料。
                 return QueryOutcome.noMatch(RetrievalErrorCode.NO_MATCH, ranking);
             }
         }
         return new QueryOutcome(RetrievalStatus.OK, null, scope, canonicalKb,
                 List.copyOf(ranked.subList(0, Math.min(topK, ranked.size()))), null, ranking);
+    }
+
+    private KeywordOutcome keywordCandidates(String kbId, IndexScope scope, String query, String vectorLiteral,
+                                             List<ScoredChunk> vectorRows) {
+        try {
+            if (chunks.countSearchTerms(query) == 0) return new KeywordOutcome(vectorRows, "NO_TERMS", null);
+            List<ScoredChunk> keywordRows = chunks.searchKeywordScoped(kbId, scope.revisionId(), query,
+                    vectorLiteral, settings.getHybrid().getKeywordK());
+            if (keywordRows == null) keywordRows = List.of();
+            for (ScoredChunk row : keywordRows) {
+                Double distance = row == null ? null : row.getDistance();
+                if (distance == null || !Double.isFinite(distance) || distance < 0) {
+                    throw new IllegalArgumentException("invalid keyword distance");
+                }
+            }
+            return new KeywordOutcome(RrfFusion.fuse(fusionRanks(vectorRows), fusionRanks(keywordRows),
+                    settings.getHybrid().getRrfK()), "APPLIED", keywordRows.size());
+        } catch (RuntimeException failure) {
+            // Do not log the exception object, message, query, SQL, documents or provider details.
+            String state = sqlState(failure);
+            log.warn("keyword fallback: {}{}", failure.getClass().getSimpleName(),
+                    state == null ? "" : " SQLState=" + state);
+            return new KeywordOutcome(vectorRows, "FALLBACK", null);
+        }
+    }
+
+    private static List<RrfFusion.RankedCandidate> fusionRanks(List<ScoredChunk> rows) {
+        List<RrfFusion.RankedCandidate> ranked = new ArrayList<>();
+        for (int i = 0; i < rows.size(); i++) ranked.add(new RrfFusion.RankedCandidate(rows.get(i), i + 1));
+        return ranked;
+    }
+
+    private static String sqlState(RuntimeException failure) {
+        for (Throwable cause = failure; cause != null; cause = cause.getCause()) {
+            if (cause instanceof SQLException sql && sql.getSQLState() != null
+                    && sql.getSQLState().matches("[A-Z0-9]{5}")) return sql.getSQLState();
+        }
+        return null;
     }
 
     private List<RankedChunk> vectorOrder(List<ScoredChunk> rows) {
@@ -242,9 +296,11 @@ public class RetrievalServiceImpl implements RetrievalService {
         return literal.append(']').toString();
     }
 
-    /** 内部结果：状态 + 安全错误码 + 原始异常（给过渡适配重新抛出，不对外暴露）。 */
     private record RankedChunk(ScoredChunk row, int vectorRank, Double rerankScore) { }
 
+    private record KeywordOutcome(List<ScoredChunk> rows, String status, Integer candidates) { }
+
+    /** 内部结果：状态 + 安全错误码 + 原始异常（给过渡适配重新抛出，不对外暴露）。 */
     private record QueryOutcome(RetrievalStatus status, String errorCode, IndexScope scope, String kbId,
                                 List<RankedChunk> rows, RuntimeException cause, RetrievalRanking ranking) {
 

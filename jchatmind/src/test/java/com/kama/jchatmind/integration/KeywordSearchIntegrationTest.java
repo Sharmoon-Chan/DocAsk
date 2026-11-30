@@ -291,6 +291,16 @@ class KeywordSearchIntegrationTest {
         assertNotNull(rows.getFirst().getKeywordScore());
     }
 
+    @Test
+    void countSearchTermsUsesDatabaseRulesForMixedEmptyAndNullInputs() {
+        assertEquals(6, mapper.countSearchTerms("混合检索 NO_ANSWER_PRODUCED"));
+        assertEquals(1, mapper.countSearchTerms("锁"));
+        assertEquals(2, mapper.countSearchTerms("SKIP SKIP LOCKED"));
+        assertEquals(0, mapper.countSearchTerms(""));
+        assertEquals(0, mapper.countSearchTerms("？？"));
+        assertEquals(0, mapper.countSearchTerms(null));
+    }
+
     private record Fixture(String kb, String doc, String revision) {}
 
     private static Fixture fixture(Connection connection) throws SQLException {
