@@ -1,7 +1,7 @@
 # ExoBrain 检索评测（开发任务 02）
 
 本目录是可复现的检索评测基线：冻结语料、题集与标签、离线校验器、离线测试、真实检索运行器与对比脚本。
-它只测**检索**（Embedding + 向量查询），不调用生成模型，因此不产出回答质量或事实支持度结论。
+它只测**检索**（历史基线为Embedding + 向量查询；任务09增加重排与拒答离线计数，见第10节），不调用生成模型，因此不产出回答质量或事实支持度结论。
 
 - 任务说明：[docs/development/tasks/02-retrieval-evaluation.md](../docs/development/tasks/02-retrieval-evaluation.md)
 - 共享契约（来源哈希/行号/indexVersion 语义）：[docs/development/contracts.md](../docs/development/contracts.md) 第 2、3 节
@@ -265,3 +265,47 @@ D:\Soft\Python\Anaconda5.3.0\python.exe evaluation/scripts/rescore.py `
 - **04（可核验引用）**：`payload` 是交给模型的正文，`headingPath/startLine/endLine/sourceHash` 是引用定位所需字段；`tests/test_scoring_known_rankings.py` 的 `hit_covers_unit` 夹具可用于检查「引用位置是否真的覆盖事实」。
 - **08（CI 与工程文档）**：`validate.py`（离线、退出码 2/3）与 `pytest evaluation/tests` 可直接进 CI；真实运行需要密钥，CI 只跑离线部分。
 - **后续的检索策略（重排、混合检索等）**：产出自己的 `runs/<策略>/results.jsonl` 后，用 `rescore.py --run` 与两条基线并列计分；`tests/test_criteria_v2.py` 固定了口径记录、两条基线的结果指纹和本文公开的数字，任何一项漂移都会在离线测试里失败。
+
+## 10. SiliconFlow成对排序与冻结拒答阈值（任务09，2026-11-30）
+
+S4/S5沿用原50题冻结集（40有答案、10无答案；dev 23+7、test 17+3），未改语料、题集或判据。向量端点从2026-10历史评测的 `emrank.tech` 换为 **SiliconFlow `https://api.siliconflow.cn/v1`**，以 `BAAI/bge-m3`（1024维）通过产品上传路径在 `exobrain_eval09` 重建4份文档、23个正文片段。新基线 `body-v1-sf` 与 `body-v1-rerank` 每题共用一次向量查询的20条候选，后者用 `BAAI/bge-reranker-v2-m3` 重排，均取前3。因端点和索引已重建，不能把新旧运行数字直接相减归因于重排；本节只比较新同候选池的两组。
+
+### 排序：双口径、样本量与退步
+
+以下有答案题指标均为未加拒答阈值的排序结果；test拒答单独按后述冻结规则计数。`body-window-v2`仍是事后冻结口径，必须与`frozen-v1`并列引用。
+
+| 口径 | 范围（有答案数） | 向量Hit@1 | 重排Hit@1 | 向量Hit@3 | 重排Hit@3 | 向量MRR@3 | 重排MRR@3 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| frozen-v1 | dev（23） | 0.652174 | 0.695652 | 0.782609 | 0.782609 | 0.717391 | 0.739130 |
+| frozen-v1 | test（17） | 0.352941 | 0.352941 | 0.352941 | 0.352941 | 0.352941 | 0.352941 |
+| frozen-v1 | 全部（40） | 0.525000 | 0.550000 | 0.600000 | 0.600000 | 0.562500 | 0.575000 |
+| body-window-v2 | dev（23） | 0.826087 | 0.869565 | 1.000000 | 1.000000 | 0.905797 | 0.934783 |
+| body-window-v2 | test（17） | 0.941176 | 0.941176 | 1.000000 | 1.000000 | 0.970588 | 0.970588 |
+| body-window-v2 | 全部（40） | 0.875000 | 0.900000 | 1.000000 | 1.000000 | 0.933333 | 0.950000 |
+
+按前3中首个正确证据名次统计，`body-window-v2` **变好3题、变差2题，净改善1题**：q006 2→1、q013 3→1、q023 2→1；q004与q022各1→2。`frozen-v1` **变好2题、变差1题，净改善1题**：q006和q023各2→1，q022 1→2；q013的标题行边界问题在旧口径仍未命中。没有用“top1文档变化”替代正确命中判断；完整列表在 [rank-changes.json](runs/body-v1-rerank/rank-changes.json)。
+
+50题均为向量OK/重排APPLIED，没有失败、FALLBACK、重试或补跑。重排Python客户端端到端耗时n=50，p50=488.145 ms、p95=575.599 ms、max=751.596 ms；含网络、解码与校验，不是纯服务端耗时或生产SLA。v2全部Hit@1不低于基线且p95≤2000 ms，因此**排序满足上线开启条件**。
+
+### dev冻结、一次test与取值决定
+
+S4全部候选按冻结划分存档，S5不重新查询。`calibrate_refusal.py --mode dev`只打开dev候选，从冻结题集取split和answerable；题号必须精确对应30题，每题APPLIED、20候选。top1分是候选最高分，top1距离是候选最小L2距离，分别严格 `< t*` 与 `> d*` 才拒答，等于阈值不拒。
+
+按 `7d6c23e` 中预登记规则，dev给出t*=0.341、d*=0.930，舍入后分别拒掉6/7、4/7且误拒均0/23；[校准记录](runs/body-v1-rerank/refusal-calibration.json)已在 `c48d362` 独占创建并提交，包含规则原文、边界/中点与输入哈希。主负责人只用dev候选和冻结题集独立复算、确认后，才执行一次`--mode test`。读取test候选前先校验冻结记录和输入哈希，再核对两候选档案的共同候选池指纹；test结果在任何结论文档之前以 **`2f8e156`** 单独提交，未修改校准或候选数据。
+
+主负责人在test前固定了min-score和max-distance的相同门槛：无答案拒掉≥2/3且有答案误拒≤1/17。结果与决定如下，保留分母且不列test题分数：
+
+| 判定方向 | 冻结阈值 | dev拒掉 /7 | dev误拒 /23 | test拒掉 /3 | test误拒 /17 | 上线取值 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 原始重排分 | t*=0.341 | 6/7 | 0/23 | **2/3** | **0/17** | min-score=0.341，通过门槛 |
+| 向量L2距离 | d*=0.930 | 4/7 | 0/23 | **3/3** | **2/17** | max-distance留空，误拒超过门槛 |
+
+上线时决定 `rerank.enabled=true`、`rerank.min-score=0.341`、`max-distance`留空。重排成功只看min-score；重排关闭或降级只看max-distance，该值留空使降级维持现有不按阈值拒答的行为。`application.yaml`保持enabled=false、两个阈值为空；这些生产取值在发布时配置，本步没有部署或改变生产。
+
+### 间隔与适用范围
+
+dev分数边界a=0.5719999670982361、max(R)=0.1105746254324913；到t*=0.341的间隔分别为0.230999967与0.230425375，各约 **0.23**。dev距离边界a′=0.9249102523154649、min(R′)=0.9343256296236505；d*=0.930到两侧的间隔分别为0.005089748、0.004325630，约 **0.005 / 0.004**。距离方向在dev零误拒但test误拒2/17，不能只报dev计数而掩盖窄间隔和泛化问题。
+
+校准与排序使用**题集原文作为检索词**。生产正常KnowledgeTool的query通常由模型生成，只有模型在检索前失败时，服务端参考回退才使用用户原话；query长度、改写和主题选择可能改变分数分布。本次没有用生产query校准；min-score即使达到小测试集门槛，上线后仍应查看NO_MATCH比例和有答案题被拒情况，并关注query来源。无答案样本仅dev7题/test3题，数字只说明方向；不构成概率、生产拒答准确率或回答事实支持度保证。
+
+产物与核查入口：[同候选排序报告](runs/body-v1-rerank/body-window-v2-report.md)、[dev冻结记录](runs/body-v1-rerank/refusal-calibration.json)、[唯一test汇总](runs/body-v1-rerank/refusal-test.json)、[ADR 0008](../docs/adr/0008-rerank-and-refusal.md)、[任务09交付记录](../docs/development/deliveries/09.md)。两个冻结输出已存在时脚本会拒绝运行，不应删除或覆盖以重复评估。离线测试可用 `. .\scripts\load-env.ps1; & 'D:\Soft\Python\Anaconda5.3.0\python.exe' -m pytest evaluation/tests -q` 复核；其test用例仅用临时合成候选，不重复计算真实test。
