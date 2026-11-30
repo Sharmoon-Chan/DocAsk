@@ -1,0 +1,173 @@
+{
+  "schemaVersion": 1,
+  "corpusVersion": "v2-2026-11-30",
+  "createdFromCommit": "fff2987",
+  "createdAt": "2026-11-30",
+  "description": "任务10冻结前语料准备；13份来源正文逐字节复制，仅manifest列出的文档进入后续索引，题集/答案/说明不入库。",
+  "normalization": "UTF-8解码，去首个可选BOM，CRLF/CR统一为LF，仅用于行号和normalizedSha256，不改副本字节。",
+  "documents": [
+    {
+      "docKey": "product-guide",
+      "path": "docs/01_product_guide.md",
+      "sha256": "03ec60062f486410fc28a13a0537e2792a29fab5d2ce5b13069a0875a75c9968",
+      "normalizedSha256": "03ec60062f486410fc28a13a0537e2792a29fab5d2ce5b13069a0875a75c9968",
+      "sourcePath": "docs/public-demo/v10-2026-11-11/01_product_guide.md",
+      "license": "MIT（本仓库整理；外部学习资料来源链接保留在原文）",
+      "role": "public-demo",
+      "title": "问档 DocAsk 产品导览（2026-11-11 v10 原文交付版）",
+      "lines": 85,
+      "bytes": 8858
+    },
+    {
+      "docKey": "engineering-cases",
+      "path": "docs/02_engineering_cases.md",
+      "sha256": "637c98fe895d843b050c02eff3f56c1e9ba3128888c5c0267dedd7871e70864c",
+      "normalizedSha256": "637c98fe895d843b050c02eff3f56c1e9ba3128888c5c0267dedd7871e70864c",
+      "sourcePath": "docs/public-demo/v10-2026-11-11/02_engineering_cases.md",
+      "license": "MIT（本仓库整理；外部学习资料来源链接保留在原文）",
+      "role": "public-demo",
+      "title": "问档 DocAsk 工程案例（2026-11-11 v10 原文交付版）",
+      "lines": 122,
+      "bytes": 15028
+    },
+    {
+      "docKey": "contribution-map",
+      "path": "docs/03_contribution_map.md",
+      "sha256": "0625af7bcc55100be8d92b1c9b035c6ba19dc81f74b2a0c19d6050f3764ec44b",
+      "normalizedSha256": "0625af7bcc55100be8d92b1c9b035c6ba19dc81f74b2a0c19d6050f3764ec44b",
+      "sourcePath": "docs/public-demo/v10-2026-11-11/03_contribution_map.md",
+      "license": "MIT（本仓库整理；外部学习资料来源链接保留在原文）",
+      "role": "public-demo",
+      "title": "问档 DocAsk 能力归属（2026-11-11 v10 原文交付版）",
+      "lines": 103,
+      "bytes": 10719
+    },
+    {
+      "docKey": "java-basics-collections",
+      "path": "docs/01_java_basics_collections.md",
+      "sha256": "9d5c50ab2bfa711ec35144a2b24d1310be488673d1e851ab11fdbe49fc26b605",
+      "normalizedSha256": "9d5c50ab2bfa711ec35144a2b24d1310be488673d1e851ab11fdbe49fc26b605",
+      "sourcePath": "docs/interview-kb/xiaolin-2026-11-11/01_java_basics_collections.md",
+      "license": "MIT（本仓库整理；外部学习资料来源链接保留在原文）",
+      "role": "public-demo",
+      "title": "Java 高频面试学习笔记：基础与集合",
+      "lines": 64,
+      "bytes": 8497
+    },
+    {
+      "docKey": "java-concurrency",
+      "path": "docs/02_java_concurrency.md",
+      "sha256": "1449ad02dc02a02a4f54ff1ec5b3b29d76113168187151bc9ef12e99a786889e",
+      "normalizedSha256": "1449ad02dc02a02a4f54ff1ec5b3b29d76113168187151bc9ef12e99a786889e",
+      "sourcePath": "docs/interview-kb/xiaolin-2026-11-11/02_java_concurrency.md",
+      "license": "MIT（本仓库整理；外部学习资料来源链接保留在原文）",
+      "role": "public-demo",
+      "title": "Java 高频面试学习笔记：并发与线程池",
+      "lines": 64,
+      "bytes": 8688
+    },
+    {
+      "docKey": "jvm",
+      "path": "docs/03_jvm.md",
+      "sha256": "035a388de1a9a7c0f425c2baedc6e38f053b92b9aed92563dac7b89fe9742119",
+      "normalizedSha256": "035a388de1a9a7c0f425c2baedc6e38f053b92b9aed92563dac7b89fe9742119",
+      "sourcePath": "docs/interview-kb/xiaolin-2026-11-11/03_jvm.md",
+      "license": "MIT（本仓库整理；外部学习资料来源链接保留在原文）",
+      "role": "public-demo",
+      "title": "Java 高频面试学习笔记：JVM 与垃圾回收",
+      "lines": 64,
+      "bytes": 8679
+    },
+    {
+      "docKey": "spring-transactions",
+      "path": "docs/04_spring_transactions.md",
+      "sha256": "4674f776b906dcf82d512b062d67cce594299fb25fb3106e8fe39a58b195f815",
+      "normalizedSha256": "4674f776b906dcf82d512b062d67cce594299fb25fb3106e8fe39a58b195f815",
+      "sourcePath": "docs/interview-kb/xiaolin-2026-11-11/04_spring_transactions.md",
+      "license": "MIT（本仓库整理；外部学习资料来源链接保留在原文）",
+      "role": "public-demo",
+      "title": "Java 高频面试学习笔记：Spring 与事务",
+      "lines": 64,
+      "bytes": 9020
+    },
+    {
+      "docKey": "mysql-indexes-sql",
+      "path": "docs/05_mysql_indexes_sql.md",
+      "sha256": "974b239f1744f66123abd1c7425992701361d35b65c3d66b63213123a388a67c",
+      "normalizedSha256": "974b239f1744f66123abd1c7425992701361d35b65c3d66b63213123a388a67c",
+      "sourcePath": "docs/interview-kb/xiaolin-2026-11-11/05_mysql_indexes_sql.md",
+      "license": "MIT（本仓库整理；外部学习资料来源链接保留在原文）",
+      "role": "public-demo",
+      "title": "Java 面试知识库：MySQL 索引与 SQL",
+      "lines": 84,
+      "bytes": 9534
+    },
+    {
+      "docKey": "mysql-transactions-locks",
+      "path": "docs/06_mysql_transactions_locks.md",
+      "sha256": "f7b5ca0f64c2e5bed45eeb78d0163f685a8404629844ff43f2cdd86bef69b6ee",
+      "normalizedSha256": "f7b5ca0f64c2e5bed45eeb78d0163f685a8404629844ff43f2cdd86bef69b6ee",
+      "sourcePath": "docs/interview-kb/xiaolin-2026-11-11/06_mysql_transactions_locks.md",
+      "license": "MIT（本仓库整理；外部学习资料来源链接保留在原文）",
+      "role": "public-demo",
+      "title": "Java 面试知识库：MySQL 事务、MVCC 与锁",
+      "lines": 84,
+      "bytes": 10147
+    },
+    {
+      "docKey": "redis-structures-persistence",
+      "path": "docs/07_redis_structures_persistence.md",
+      "sha256": "f07d75443d981a1ff3c6cbfde270deec215a24b406f140a444f711f0cf2de709",
+      "normalizedSha256": "f07d75443d981a1ff3c6cbfde270deec215a24b406f140a444f711f0cf2de709",
+      "sourcePath": "docs/interview-kb/xiaolin-2026-11-11/07_redis_structures_persistence.md",
+      "license": "MIT（本仓库整理；外部学习资料来源链接保留在原文）",
+      "role": "public-demo",
+      "title": "Java 面试知识库：Redis 数据结构与持久化",
+      "lines": 84,
+      "bytes": 10194
+    },
+    {
+      "docKey": "redis-cache-concurrency",
+      "path": "docs/08_redis_cache_concurrency.md",
+      "sha256": "6982cfaa9d97b2d37cc93ba71040ea36c206350345b717c0c1eb7616847c580a",
+      "normalizedSha256": "6982cfaa9d97b2d37cc93ba71040ea36c206350345b717c0c1eb7616847c580a",
+      "sourcePath": "docs/interview-kb/xiaolin-2026-11-11/08_redis_cache_concurrency.md",
+      "license": "MIT（本仓库整理；外部学习资料来源链接保留在原文）",
+      "role": "public-demo",
+      "title": "Java 面试知识库：Redis 缓存一致性与并发",
+      "lines": 84,
+      "bytes": 10429
+    },
+    {
+      "docKey": "computer-networks",
+      "path": "docs/09_computer_networks.md",
+      "sha256": "71acad6060a7274db5b7297630e48c833cd047edd028418aae420c6f7b088b53",
+      "normalizedSha256": "71acad6060a7274db5b7297630e48c833cd047edd028418aae420c6f7b088b53",
+      "sourcePath": "docs/interview-kb/xiaolin-2026-11-11/09_computer_networks.md",
+      "license": "MIT（本仓库整理；外部学习资料来源链接保留在原文）",
+      "role": "public-demo",
+      "title": "计算机网络高频基础题：10题学习整理",
+      "lines": 84,
+      "bytes": 10603
+    },
+    {
+      "docKey": "operating-systems",
+      "path": "docs/10_operating_systems.md",
+      "sha256": "8832e2a81f3266db27ec3d6daad208d890eab0b7fc184c26e57623b690b1cb49",
+      "normalizedSha256": "8832e2a81f3266db27ec3d6daad208d890eab0b7fc184c26e57623b690b1cb49",
+      "sourcePath": "docs/interview-kb/xiaolin-2026-11-11/10_operating_systems.md",
+      "license": "MIT（本仓库整理；外部学习资料来源链接保留在原文）",
+      "role": "public-demo",
+      "title": "操作系统高频基础题：10题学习整理",
+      "lines": 84,
+      "bytes": 11284
+    }
+  ],
+  "excludedFromIndex": [
+    "agent-system-prompt.md",
+    "README.md",
+    "来源manifest.json",
+    "evaluation/datasets/**",
+    "docs/development/**"
+  ]
+}

@@ -52,6 +52,7 @@ from exo_dataset import (  # noqa: E402
     validate_questions,
 )
 from exo_scoring import build_summary, hit_covers_unit  # noqa: E402
+from validate import validate_with_categories  # noqa: E402
 
 DEFAULT_DATASET = os.path.join("evaluation", "datasets", "questions-v1.jsonl")
 DEFAULT_MANIFEST = os.path.join("evaluation", "corpus", "v1-2026-10-14", "manifest.json")
@@ -84,6 +85,8 @@ def parse_args(argv):
                         help="口径记录不存在时写入；已存在且内容不同则拒绝")
     parser.add_argument("--frozen-at", default=None, help="--emit-criteria-freeze 的冻结日期，例如 2026-11-10")
     parser.add_argument("--out", default=DEFAULT_OUT, help="并列报告的前缀（写出 .md / .json）")
+    parser.add_argument("--additional-category", action="append", default=[],
+                        help="显式追加合法类别，可重复；省略时保持 v1 类别词表")
     return parser.parse_args(argv)
 
 
@@ -377,7 +380,8 @@ def main(argv=None):
         sys.stderr.write(str(exc) + "\n")
         return 3
 
-    problems = validate_questions(questions, snapshot, dataset_path=os.path.abspath(args.dataset), freeze=freeze)
+    problems = validate_with_categories(questions, snapshot, dataset_path=os.path.abspath(args.dataset), freeze=freeze,
+                                       additional_categories=args.additional_category)
     for run in runs:
         problems.extend(run_problems(run, questions, freeze))
     if len(set(tuple(k_values_of(run)) for run in runs)) > 1:

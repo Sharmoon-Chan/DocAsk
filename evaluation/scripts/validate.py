@@ -15,6 +15,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
+import exo_dataset
 from exo_common import EvalError, print_json, relpath, write_json, sha256_file
 from exo_corpus import CorpusSnapshot
 from exo_dataset import (
@@ -40,7 +41,23 @@ def parse_args(argv):
     parser.add_argument("--freeze-out", default=DEFAULT_FREEZE, help="--emit-freeze 的输出路径")
     parser.add_argument("--json", action="store_true", help="以 JSON 输出统计信息")
     parser.add_argument("--no-corpus", action="store_true", help="只校验题集结构，不加载语料（离线快速检查）")
+    parser.add_argument("--additional-category", action="append", default=[],
+                        help="显式追加合法类别，可重复；省略时保持 v1 类别词表")
     return parser.parse_args(argv)
+
+
+def validate_with_categories(questions, snapshot, dataset_path=None, freeze=None, additional_categories=()):
+    """Scope the CLI's opt-in vocabulary to one existing validator call.
+
+    The shared validator's evidence/hash/group rules are unchanged. Restore its
+    vocabulary even on failure, so a v2 call cannot change a later v1 call.
+    """
+    previous = exo_dataset.ALLOWED_CATEGORIES
+    try:
+        exo_dataset.ALLOWED_CATEGORIES = previous + tuple(additional_categories)
+        return validate_questions(questions, snapshot, dataset_path=dataset_path, freeze=freeze)
+    finally:
+        exo_dataset.ALLOWED_CATEGORIES = previous
 
 
 def main(argv=None):
@@ -80,8 +97,9 @@ def main(argv=None):
         sys.stderr.write("冻结记录不存在: %s（可先用 --emit-freeze 生成）\n" % freeze_path)
         return 3
 
-    problems = validate_questions(
-        questions, snapshot, dataset_path=os.path.abspath(args.dataset), freeze=freeze
+    problems = validate_with_categories(
+        questions, snapshot, dataset_path=os.path.abspath(args.dataset), freeze=freeze,
+        additional_categories=args.additional_category
     )
     stats = dataset_stats(questions)
     stats["datasetPath"] = relpath(args.dataset)
