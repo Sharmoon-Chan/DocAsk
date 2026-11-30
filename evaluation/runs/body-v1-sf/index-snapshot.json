@@ -1,0 +1,75 @@
+{
+  "schemaVersion": 1,
+  "capturedAt": "2026-11-30T03:19:46Z",
+  "database": "exobrain_eval09",
+  "container": "exobrain-dev-pg",
+  "jarCommit": "7590027",
+  "jarSha256": "f07501679070b096daf8e4c3a23930a246a9fcaef8c3812b3b12714580eec3e3",
+  "buildPath": "POST /api/documents/upload -> ingestion queue -> IndexPublisher",
+  "embedding": {
+    "baseUrl": "https://api.siliconflow.cn/v1",
+    "model": "BAAI/bge-m3",
+    "dimensions": 1024
+  },
+  "tableCount": 19,
+  "ivfflatAbsent": true,
+  "kbId": "4a38eaa5-b09f-4ffe-9a85-1f308e83de6b",
+  "revision": {
+    "kb_id": "4a38eaa5-b09f-4ffe-9a85-1f308e83de6b",
+    "active_index_version": "body-v1",
+    "id": "dfbf8c8e-8f46-48a2-a823-a87177387f0c",
+    "index_version": "body-v1",
+    "status": "PUBLISHED",
+    "model_catalog_id": "legacy-embedding",
+    "model_name": "BAAI/bge-m3",
+    "dimensions": 1024,
+    "document_count": 4,
+    "chunk_count": 23,
+    "source_set_hash": "90a13d062751a9fc5eda498afc96e4cb7f2c678dc0860fc096c36b060a63392a",
+    "created_at": "2026-11-30T03:19:44.671735+00:00",
+    "published_at": "2026-11-30T03:19:44.671735+00:00",
+    "superseded_at": null
+  },
+  "documents": [
+    {
+      "docKey": "exobrain-overview",
+      "filename": "01_exobrain_overview.md",
+      "sha256": "b4440be10c02c079cca0ec7c69cc68a1a3127c4b22e6db804c2218adefc1bc9f",
+      "documentId": "641ef537-58d0-4005-bbe8-ead82839ce62",
+      "jobId": "8a5b5d40-b7b1-44a2-aff5-7490b9f6ea10",
+      "status": "SUCCEEDED",
+      "chunksDone": 6,
+      "indexRevisionId": "2a8c23e5-37a3-4358-83d0-493ff3335166"
+    },
+    {
+      "docKey": "rag-principles",
+      "filename": "02_rag_principles.md",
+      "sha256": "2bdbca889b75399cc84a2944aadebe51707aad5e0cbfe66bd1fc2155ad248b8b",
+      "documentId": "bc48a381-62f0-4ec2-8122-73c1ab838780",
+      "jobId": "8b59b19d-c75c-4abf-bc50-6d3cde04cd2a",
+      "status": "SUCCEEDED",
+      "chunksDone": 12,
+      "indexRevisionId": "16b9299d-4f83-4048-b8ff-97d2ebf17c5d"
+    },
+    {
+      "docKey": "java-backend-faq",
+      "filename": "03_java_backend_faq.md",
+      "sha256": "bd0126d25579fa098705da6599f658dbb636fca0f821cf476391c3417006dbce",
+      "documentId": "f733f6cc-03cd-43cf-bb2f-32cccbf1e5a1",
+      "jobId": "c3d538c6-624e-4fbe-84c3-ef753f9d7feb",
+      "status": "SUCCEEDED",
+      "chunksDone": 18,
+      "indexRevisionId": "75e565ee-8625-486b-803b-d4cb6677c35d"
+    },
+    {
+      "docKey": "eval-synthetic-java-notes",
+      "filename": "eval-only-java-notes.md",
+      "sha256": "ec365ecd81f9f57ea14b6325975c20c84ab7104f96ebfa3707466742f0bea5f0",
+      "documentId": "57a18611-75df-4447-be10-e8753b73445f",
+      "jobId": "c79721df-6bab-4f83-bc5a-58ebdb372bad",
+      "status": "SUCCEEDED",
+      "chunksDone": 23,
+      "indexRevisionId": "dfbf8c8e-8f46-48a2-a823-a87177387f0c"
+    }
+  ]
+}

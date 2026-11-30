@@ -1,0 +1,10 @@
+{
+  "startedAt": "2026-11-30T03:36:25Z",
+  "code": {
+    "commit": "75900278e4b7538648f238d3d0ab6bb15bf10350",
+    "branch": "feat/09-rerank",
+    "source": "git rev-parse（只读；不执行 git status，避免与并行任务争用索引锁）"
+  },
+  "indexRevision": "dfbf8c8e-8f46-48a2-a823-a87177387f0c",
+  "note": "Single pass. Existing evidence must not be overwritten or re-queried."
+}

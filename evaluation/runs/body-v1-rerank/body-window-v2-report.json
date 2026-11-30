@@ -1,0 +1,947 @@
+{
+  "schemaVersion": 1,
+  "criteria": "body-window-v2",
+  "criteriaFreeze": "evaluation/datasets/criteria-v2.json",
+  "frozenAt": "2026-11-10",
+  "definition": [
+    "hit.docKey == E.docKey，且两侧 sourceHash 都存在时相等",
+    "hit 的行范围完全包含 E 的正文窗口（E 内第一行到最后一行的非空、非标题行）；E 内没有正文行时要求整段包含",
+    "E.facts 的每条事实字符串（空白折叠后）都出现在 hit 的 payload 里",
+    "E 行范围内的每个标题行，要么落在 hit 的行范围内，要么标题文本（去掉全部空白后）出现在 hit.headingPath 里",
+    "hit 缺少 startLine/endLine 或 payload 时不计命中"
+  ],
+  "appliesTo": {
+    "datasetPath": "evaluation/datasets/questions-v1.jsonl",
+    "datasetSha256": "c795c7f69d33fa56c8cafe8535300490057f3ec69bbdeb587958c535ae5df08f",
+    "testSplitSha256": "d60b933e5e3233b02ade04a344a9c73c71a6b1eca8bb9fb98699218662f67c78",
+    "devSplitSha256": "58ee8c28fe4d7561b0ca4203a685222bed4835116c624aef11df34872b3713bc",
+    "corpusVersion": "v1-2026-10-14",
+    "corpusManifestSha256": "7999340d125f8d2c133a24cffb4965086b63608ad74c68c6663176a3b7bca821"
+  },
+  "kValues": [
+    1,
+    3
+  ],
+  "runs": [
+    {
+      "variant": "body-v1-sf",
+      "runId": "body-v1-sf-20261130T033625Z",
+      "resultsFingerprint": "cb832b773ee2d5f2ff467755026f7b547e53549e599c2a0ef3e3bd097d34112e",
+      "summaries": {
+        "frozen-v1": {
+          "metricsAll": {
+            "k=1": {
+              "questions": 40,
+              "hitAt": 0.525,
+              "recallAt": 0.5,
+              "mrrAt": 0.525,
+              "goldUnits": 44,
+              "goldUnitsCovered": 21,
+              "microRecall": 0.477273,
+              "crossDocumentCoverageAt": 0.5,
+              "allRequiredDocumentsCoveredRateAt": 0.475,
+              "crossDocumentQuestions": 40,
+              "distractorTopkRate": 0.0,
+              "distractorQuestions": 7
+            },
+            "k=3": {
+              "questions": 40,
+              "hitAt": 0.6,
+              "recallAt": 0.5875,
+              "mrrAt": 0.5625,
+              "goldUnits": 44,
+              "goldUnitsCovered": 26,
+              "microRecall": 0.590909,
+              "crossDocumentCoverageAt": 0.5875,
+              "allRequiredDocumentsCoveredRateAt": 0.575,
+              "crossDocumentQuestions": 40,
+              "distractorTopkRate": 0.285714,
+              "distractorQuestions": 7
+            }
+          },
+          "metricsDev": {
+            "k=1": {
+              "questions": 23,
+              "hitAt": 0.652174,
+              "recallAt": 0.630435,
+              "mrrAt": 0.652174,
+              "goldUnits": 25,
+              "goldUnitsCovered": 15,
+              "microRecall": 0.6,
+              "crossDocumentCoverageAt": 0.630435,
+              "allRequiredDocumentsCoveredRateAt": 0.608696,
+              "crossDocumentQuestions": 23,
+              "distractorTopkRate": 0.0,
+              "distractorQuestions": 6
+            },
+            "k=3": {
+              "questions": 23,
+              "hitAt": 0.782609,
+              "recallAt": 0.76087,
+              "mrrAt": 0.717391,
+              "goldUnits": 25,
+              "goldUnitsCovered": 19,
+              "microRecall": 0.76,
+              "crossDocumentCoverageAt": 0.76087,
+              "allRequiredDocumentsCoveredRateAt": 0.73913,
+              "crossDocumentQuestions": 23,
+              "distractorTopkRate": 0.333333,
+              "distractorQuestions": 6
+            }
+          },
+          "metricsTest": {
+            "k=1": {
+              "questions": 17,
+              "hitAt": 0.352941,
+              "recallAt": 0.323529,
+              "mrrAt": 0.352941,
+              "goldUnits": 19,
+              "goldUnitsCovered": 6,
+              "microRecall": 0.315789,
+              "crossDocumentCoverageAt": 0.323529,
+              "allRequiredDocumentsCoveredRateAt": 0.294118,
+              "crossDocumentQuestions": 17,
+              "distractorTopkRate": 0.0,
+              "distractorQuestions": 1
+            },
+            "k=3": {
+              "questions": 17,
+              "hitAt": 0.352941,
+              "recallAt": 0.352941,
+              "mrrAt": 0.352941,
+              "goldUnits": 19,
+              "goldUnitsCovered": 7,
+              "microRecall": 0.368421,
+              "crossDocumentCoverageAt": 0.352941,
+              "allRequiredDocumentsCoveredRateAt": 0.352941,
+              "crossDocumentQuestions": 17,
+              "distractorTopkRate": 0.0,
+              "distractorQuestions": 1
+            }
+          }
+        },
+        "body-window-v2": {
+          "metricsAll": {
+            "k=1": {
+              "questions": 40,
+              "hitAt": 0.875,
+              "recallAt": 0.8375,
+              "mrrAt": 0.875,
+              "goldUnits": 44,
+              "goldUnitsCovered": 35,
+              "microRecall": 0.795455,
+              "crossDocumentCoverageAt": 0.8375,
+              "allRequiredDocumentsCoveredRateAt": 0.8,
+              "crossDocumentQuestions": 40,
+              "distractorTopkRate": 0.285714,
+              "distractorQuestions": 7
+            },
+            "k=3": {
+              "questions": 40,
+              "hitAt": 1.0,
+              "recallAt": 0.9875,
+              "mrrAt": 0.933333,
+              "goldUnits": 44,
+              "goldUnitsCovered": 43,
+              "microRecall": 0.977273,
+              "crossDocumentCoverageAt": 0.9875,
+              "allRequiredDocumentsCoveredRateAt": 0.975,
+              "crossDocumentQuestions": 40,
+              "distractorTopkRate": 1.0,
+              "distractorQuestions": 7
+            }
+          },
+          "metricsDev": {
+            "k=1": {
+              "questions": 23,
+              "hitAt": 0.826087,
+              "recallAt": 0.804348,
+              "mrrAt": 0.826087,
+              "goldUnits": 25,
+              "goldUnitsCovered": 19,
+              "microRecall": 0.76,
+              "crossDocumentCoverageAt": 0.804348,
+              "allRequiredDocumentsCoveredRateAt": 0.782609,
+              "crossDocumentQuestions": 23,
+              "distractorTopkRate": 0.166667,
+              "distractorQuestions": 6
+            },
+            "k=3": {
+              "questions": 23,
+              "hitAt": 1.0,
+              "recallAt": 0.978261,
+              "mrrAt": 0.905797,
+              "goldUnits": 25,
+              "goldUnitsCovered": 24,
+              "microRecall": 0.96,
+              "crossDocumentCoverageAt": 0.978261,
+              "allRequiredDocumentsCoveredRateAt": 0.956522,
+              "crossDocumentQuestions": 23,
+              "distractorTopkRate": 1.0,
+              "distractorQuestions": 6
+            }
+          },
+          "metricsTest": {
+            "k=1": {
+              "questions": 17,
+              "hitAt": 0.941176,
+              "recallAt": 0.882353,
+              "mrrAt": 0.941176,
+              "goldUnits": 19,
+              "goldUnitsCovered": 16,
+              "microRecall": 0.842105,
+              "crossDocumentCoverageAt": 0.882353,
+              "allRequiredDocumentsCoveredRateAt": 0.823529,
+              "crossDocumentQuestions": 17,
+              "distractorTopkRate": 1.0,
+              "distractorQuestions": 1
+            },
+            "k=3": {
+              "questions": 17,
+              "hitAt": 1.0,
+              "recallAt": 1.0,
+              "mrrAt": 0.970588,
+              "goldUnits": 19,
+              "goldUnitsCovered": 19,
+              "microRecall": 1.0,
+              "crossDocumentCoverageAt": 1.0,
+              "allRequiredDocumentsCoveredRateAt": 1.0,
+              "crossDocumentQuestions": 17,
+              "distractorTopkRate": 1.0,
+              "distractorQuestions": 1
+            }
+          }
+        }
+      },
+      "unitDifferences": [
+        {
+          "id": "q003",
+          "split": "dev",
+          "role": "required",
+          "docKey": "exobrain-overview",
+          "unit": [
+            5,
+            9
+          ],
+          "frozenRank": null,
+          "criteriaRank": 1
+        },
+        {
+          "id": "q003",
+          "split": "dev",
+          "role": "distractor",
+          "docKey": "eval-synthetic-java-notes",
+          "unit": [
+            9,
+            11
+          ],
+          "frozenRank": null,
+          "criteriaRank": 2
+        },
+        {
+          "id": "q004",
+          "split": "dev",
+          "role": "required",
+          "docKey": "exobrain-overview",
+          "unit": [
+            5,
+            9
+          ],
+          "frozenRank": null,
+          "criteriaRank": 1
+        },
+        {
+          "id": "q004",
+          "split": "dev",
+          "role": "distractor",
+          "docKey": "eval-synthetic-java-notes",
+          "unit": [
+            9,
+            11
+          ],
+          "frozenRank": null,
+          "criteriaRank": 2
+        },
+        {
+          "id": "q008",
+          "split": "dev",
+          "role": "required",
+          "docKey": "exobrain-overview",
+          "unit": [
+            17,
+            21
+          ],
+          "frozenRank": null,
+          "criteriaRank": 1
+        },
+        {
+          "id": "q010",
+          "split": "dev",
+          "role": "distractor",
+          "docKey": "eval-synthetic-java-notes",
+          "unit": [
+            13,
+            15
+          ],
+          "frozenRank": null,
+          "criteriaRank": 2
+        },
+        {
+          "id": "q013",
+          "split": "dev",
+          "role": "required",
+          "docKey": "rag-principles",
+          "unit": [
+            5,
+            9
+          ],
+          "frozenRank": null,
+          "criteriaRank": 3
+        },
+        {
+          "id": "q016",
+          "split": "dev",
+          "role": "distractor",
+          "docKey": "eval-synthetic-java-notes",
+          "unit": [
+            13,
+            15
+          ],
+          "frozenRank": null,
+          "criteriaRank": 1
+        },
+        {
+          "id": "q021",
+          "split": "dev",
+          "role": "required",
+          "docKey": "rag-principles",
+          "unit": [
+            29,
+            31
+          ],
+          "frozenRank": null,
+          "criteriaRank": 1
+        },
+        {
+          "id": "q031",
+          "split": "test",
+          "role": "required",
+          "docKey": "java-backend-faq",
+          "unit": [
+            5,
+            9
+          ],
+          "frozenRank": null,
+          "criteriaRank": 1
+        },
+        {
+          "id": "q032",
+          "split": "test",
+          "role": "required",
+          "docKey": "java-backend-faq",
+          "unit": [
+            5,
+            9
+          ],
+          "frozenRank": null,
+          "criteriaRank": 2
+        },
+        {
+          "id": "q032",
+          "split": "test",
+          "role": "distractor",
+          "docKey": "eval-synthetic-java-notes",
+          "unit": [
+            5,
+            7
+          ],
+          "frozenRank": null,
+          "criteriaRank": 1
+        },
+        {
+          "id": "q033",
+          "split": "test",
+          "role": "required",
+          "docKey": "exobrain-overview",
+          "unit": [
+            23,
+            27
+          ],
+          "frozenRank": null,
+          "criteriaRank": 1
+        },
+        {
+          "id": "q035",
+          "split": "test",
+          "role": "required",
+          "docKey": "rag-principles",
+          "unit": [
+            11,
+            15
+          ],
+          "frozenRank": null,
+          "criteriaRank": 1
+        },
+        {
+          "id": "q036",
+          "split": "test",
+          "role": "required",
+          "docKey": "rag-principles",
+          "unit": [
+            17,
+            21
+          ],
+          "frozenRank": null,
+          "criteriaRank": 1
+        },
+        {
+          "id": "q037",
+          "split": "test",
+          "role": "required",
+          "docKey": "rag-principles",
+          "unit": [
+            17,
+            21
+          ],
+          "frozenRank": null,
+          "criteriaRank": 1
+        },
+        {
+          "id": "q038",
+          "split": "test",
+          "role": "required",
+          "docKey": "rag-principles",
+          "unit": [
+            17,
+            19
+          ],
+          "frozenRank": null,
+          "criteriaRank": 1
+        },
+        {
+          "id": "q039",
+          "split": "test",
+          "role": "required",
+          "docKey": "rag-principles",
+          "unit": [
+            23,
+            27
+          ],
+          "frozenRank": null,
+          "criteriaRank": 1
+        },
+        {
+          "id": "q040",
+          "split": "test",
+          "role": "required",
+          "docKey": "java-backend-faq",
+          "unit": [
+            11,
+            15
+          ],
+          "frozenRank": null,
+          "criteriaRank": 1
+        },
+        {
+          "id": "q044",
+          "split": "test",
+          "role": "required",
+          "docKey": "java-backend-faq",
+          "unit": [
+            23,
+            29
+          ],
+          "frozenRank": null,
+          "criteriaRank": 1
+        },
+        {
+          "id": "q047",
+          "split": "test",
+          "role": "required",
+          "docKey": "rag-principles",
+          "unit": [
+            29,
+            31
+          ],
+          "frozenRank": null,
+          "criteriaRank": 1
+        },
+        {
+          "id": "q047",
+          "split": "test",
+          "role": "required",
+          "docKey": "exobrain-overview",
+          "unit": [
+            23,
+            27
+          ],
+          "frozenRank": null,
+          "criteriaRank": 3
+        }
+      ]
+    },
+    {
+      "variant": "body-v1-rerank",
+      "runId": "body-v1-rerank-20261130T033625Z",
+      "resultsFingerprint": "120423d4027154bfa34bbc15af103c0343c588ed5ee84e576c06fc5bba46d3f3",
+      "summaries": {
+        "frozen-v1": {
+          "metricsAll": {
+            "k=1": {
+              "questions": 40,
+              "hitAt": 0.55,
+              "recallAt": 0.525,
+              "mrrAt": 0.55,
+              "goldUnits": 44,
+              "goldUnitsCovered": 22,
+              "microRecall": 0.5,
+              "crossDocumentCoverageAt": 0.525,
+              "allRequiredDocumentsCoveredRateAt": 0.5,
+              "crossDocumentQuestions": 40,
+              "distractorTopkRate": 0.0,
+              "distractorQuestions": 7
+            },
+            "k=3": {
+              "questions": 40,
+              "hitAt": 0.6,
+              "recallAt": 0.6,
+              "mrrAt": 0.575,
+              "goldUnits": 44,
+              "goldUnitsCovered": 27,
+              "microRecall": 0.613636,
+              "crossDocumentCoverageAt": 0.6,
+              "allRequiredDocumentsCoveredRateAt": 0.6,
+              "crossDocumentQuestions": 40,
+              "distractorTopkRate": 0.285714,
+              "distractorQuestions": 7
+            }
+          },
+          "metricsDev": {
+            "k=1": {
+              "questions": 23,
+              "hitAt": 0.695652,
+              "recallAt": 0.673913,
+              "mrrAt": 0.695652,
+              "goldUnits": 25,
+              "goldUnitsCovered": 16,
+              "microRecall": 0.64,
+              "crossDocumentCoverageAt": 0.673913,
+              "allRequiredDocumentsCoveredRateAt": 0.652174,
+              "crossDocumentQuestions": 23,
+              "distractorTopkRate": 0.0,
+              "distractorQuestions": 6
+            },
+            "k=3": {
+              "questions": 23,
+              "hitAt": 0.782609,
+              "recallAt": 0.782609,
+              "mrrAt": 0.73913,
+              "goldUnits": 25,
+              "goldUnitsCovered": 20,
+              "microRecall": 0.8,
+              "crossDocumentCoverageAt": 0.782609,
+              "allRequiredDocumentsCoveredRateAt": 0.782609,
+              "crossDocumentQuestions": 23,
+              "distractorTopkRate": 0.333333,
+              "distractorQuestions": 6
+            }
+          },
+          "metricsTest": {
+            "k=1": {
+              "questions": 17,
+              "hitAt": 0.352941,
+              "recallAt": 0.323529,
+              "mrrAt": 0.352941,
+              "goldUnits": 19,
+              "goldUnitsCovered": 6,
+              "microRecall": 0.315789,
+              "crossDocumentCoverageAt": 0.323529,
+              "allRequiredDocumentsCoveredRateAt": 0.294118,
+              "crossDocumentQuestions": 17,
+              "distractorTopkRate": 0.0,
+              "distractorQuestions": 1
+            },
+            "k=3": {
+              "questions": 17,
+              "hitAt": 0.352941,
+              "recallAt": 0.352941,
+              "mrrAt": 0.352941,
+              "goldUnits": 19,
+              "goldUnitsCovered": 7,
+              "microRecall": 0.368421,
+              "crossDocumentCoverageAt": 0.352941,
+              "allRequiredDocumentsCoveredRateAt": 0.352941,
+              "crossDocumentQuestions": 17,
+              "distractorTopkRate": 0.0,
+              "distractorQuestions": 1
+            }
+          }
+        },
+        "body-window-v2": {
+          "metricsAll": {
+            "k=1": {
+              "questions": 40,
+              "hitAt": 0.9,
+              "recallAt": 0.8625,
+              "mrrAt": 0.9,
+              "goldUnits": 44,
+              "goldUnitsCovered": 36,
+              "microRecall": 0.818182,
+              "crossDocumentCoverageAt": 0.8625,
+              "allRequiredDocumentsCoveredRateAt": 0.825,
+              "crossDocumentQuestions": 40,
+              "distractorTopkRate": 0.428571,
+              "distractorQuestions": 7
+            },
+            "k=3": {
+              "questions": 40,
+              "hitAt": 1.0,
+              "recallAt": 1.0,
+              "mrrAt": 0.95,
+              "goldUnits": 44,
+              "goldUnitsCovered": 44,
+              "microRecall": 1.0,
+              "crossDocumentCoverageAt": 1.0,
+              "allRequiredDocumentsCoveredRateAt": 1.0,
+              "crossDocumentQuestions": 40,
+              "distractorTopkRate": 1.0,
+              "distractorQuestions": 7
+            }
+          },
+          "metricsDev": {
+            "k=1": {
+              "questions": 23,
+              "hitAt": 0.869565,
+              "recallAt": 0.847826,
+              "mrrAt": 0.869565,
+              "goldUnits": 25,
+              "goldUnitsCovered": 20,
+              "microRecall": 0.8,
+              "crossDocumentCoverageAt": 0.847826,
+              "allRequiredDocumentsCoveredRateAt": 0.826087,
+              "crossDocumentQuestions": 23,
+              "distractorTopkRate": 0.333333,
+              "distractorQuestions": 6
+            },
+            "k=3": {
+              "questions": 23,
+              "hitAt": 1.0,
+              "recallAt": 1.0,
+              "mrrAt": 0.934783,
+              "goldUnits": 25,
+              "goldUnitsCovered": 25,
+              "microRecall": 1.0,
+              "crossDocumentCoverageAt": 1.0,
+              "allRequiredDocumentsCoveredRateAt": 1.0,
+              "crossDocumentQuestions": 23,
+              "distractorTopkRate": 1.0,
+              "distractorQuestions": 6
+            }
+          },
+          "metricsTest": {
+            "k=1": {
+              "questions": 17,
+              "hitAt": 0.941176,
+              "recallAt": 0.882353,
+              "mrrAt": 0.941176,
+              "goldUnits": 19,
+              "goldUnitsCovered": 16,
+              "microRecall": 0.842105,
+              "crossDocumentCoverageAt": 0.882353,
+              "allRequiredDocumentsCoveredRateAt": 0.823529,
+              "crossDocumentQuestions": 17,
+              "distractorTopkRate": 1.0,
+              "distractorQuestions": 1
+            },
+            "k=3": {
+              "questions": 17,
+              "hitAt": 1.0,
+              "recallAt": 1.0,
+              "mrrAt": 0.970588,
+              "goldUnits": 19,
+              "goldUnitsCovered": 19,
+              "microRecall": 1.0,
+              "crossDocumentCoverageAt": 1.0,
+              "allRequiredDocumentsCoveredRateAt": 1.0,
+              "crossDocumentQuestions": 17,
+              "distractorTopkRate": 1.0,
+              "distractorQuestions": 1
+            }
+          }
+        }
+      },
+      "unitDifferences": [
+        {
+          "id": "q003",
+          "split": "dev",
+          "role": "required",
+          "docKey": "exobrain-overview",
+          "unit": [
+            5,
+            9
+          ],
+          "frozenRank": null,
+          "criteriaRank": 1
+        },
+        {
+          "id": "q003",
+          "split": "dev",
+          "role": "distractor",
+          "docKey": "eval-synthetic-java-notes",
+          "unit": [
+            9,
+            11
+          ],
+          "frozenRank": null,
+          "criteriaRank": 2
+        },
+        {
+          "id": "q004",
+          "split": "dev",
+          "role": "required",
+          "docKey": "exobrain-overview",
+          "unit": [
+            5,
+            9
+          ],
+          "frozenRank": null,
+          "criteriaRank": 2
+        },
+        {
+          "id": "q004",
+          "split": "dev",
+          "role": "distractor",
+          "docKey": "eval-synthetic-java-notes",
+          "unit": [
+            9,
+            11
+          ],
+          "frozenRank": null,
+          "criteriaRank": 1
+        },
+        {
+          "id": "q008",
+          "split": "dev",
+          "role": "required",
+          "docKey": "exobrain-overview",
+          "unit": [
+            17,
+            21
+          ],
+          "frozenRank": null,
+          "criteriaRank": 1
+        },
+        {
+          "id": "q010",
+          "split": "dev",
+          "role": "distractor",
+          "docKey": "eval-synthetic-java-notes",
+          "unit": [
+            13,
+            15
+          ],
+          "frozenRank": null,
+          "criteriaRank": 2
+        },
+        {
+          "id": "q013",
+          "split": "dev",
+          "role": "required",
+          "docKey": "rag-principles",
+          "unit": [
+            5,
+            9
+          ],
+          "frozenRank": null,
+          "criteriaRank": 1
+        },
+        {
+          "id": "q016",
+          "split": "dev",
+          "role": "distractor",
+          "docKey": "eval-synthetic-java-notes",
+          "unit": [
+            13,
+            15
+          ],
+          "frozenRank": null,
+          "criteriaRank": 1
+        },
+        {
+          "id": "q021",
+          "split": "dev",
+          "role": "required",
+          "docKey": "rag-principles",
+          "unit": [
+            29,
+            31
+          ],
+          "frozenRank": null,
+          "criteriaRank": 1
+        },
+        {
+          "id": "q031",
+          "split": "test",
+          "role": "required",
+          "docKey": "java-backend-faq",
+          "unit": [
+            5,
+            9
+          ],
+          "frozenRank": null,
+          "criteriaRank": 1
+        },
+        {
+          "id": "q032",
+          "split": "test",
+          "role": "required",
+          "docKey": "java-backend-faq",
+          "unit": [
+            5,
+            9
+          ],
+          "frozenRank": null,
+          "criteriaRank": 2
+        },
+        {
+          "id": "q032",
+          "split": "test",
+          "role": "distractor",
+          "docKey": "eval-synthetic-java-notes",
+          "unit": [
+            5,
+            7
+          ],
+          "frozenRank": null,
+          "criteriaRank": 1
+        },
+        {
+          "id": "q033",
+          "split": "test",
+          "role": "required",
+          "docKey": "exobrain-overview",
+          "unit": [
+            23,
+            27
+          ],
+          "frozenRank": null,
+          "criteriaRank": 1
+        },
+        {
+          "id": "q035",
+          "split": "test",
+          "role": "required",
+          "docKey": "rag-principles",
+          "unit": [
+            11,
+            15
+          ],
+          "frozenRank": null,
+          "criteriaRank": 1
+        },
+        {
+          "id": "q036",
+          "split": "test",
+          "role": "required",
+          "docKey": "rag-principles",
+          "unit": [
+            17,
+            21
+          ],
+          "frozenRank": null,
+          "criteriaRank": 1
+        },
+        {
+          "id": "q037",
+          "split": "test",
+          "role": "required",
+          "docKey": "rag-principles",
+          "unit": [
+            17,
+            21
+          ],
+          "frozenRank": null,
+          "criteriaRank": 1
+        },
+        {
+          "id": "q038",
+          "split": "test",
+          "role": "required",
+          "docKey": "rag-principles",
+          "unit": [
+            17,
+            19
+          ],
+          "frozenRank": null,
+          "criteriaRank": 1
+        },
+        {
+          "id": "q039",
+          "split": "test",
+          "role": "required",
+          "docKey": "rag-principles",
+          "unit": [
+            23,
+            27
+          ],
+          "frozenRank": null,
+          "criteriaRank": 1
+        },
+        {
+          "id": "q040",
+          "split": "test",
+          "role": "required",
+          "docKey": "java-backend-faq",
+          "unit": [
+            11,
+            15
+          ],
+          "frozenRank": null,
+          "criteriaRank": 1
+        },
+        {
+          "id": "q044",
+          "split": "test",
+          "role": "required",
+          "docKey": "java-backend-faq",
+          "unit": [
+            23,
+            29
+          ],
+          "frozenRank": null,
+          "criteriaRank": 1
+        },
+        {
+          "id": "q047",
+          "split": "test",
+          "role": "required",
+          "docKey": "rag-principles",
+          "unit": [
+            29,
+            31
+          ],
+          "frozenRank": null,
+          "criteriaRank": 1
+        },
+        {
+          "id": "q047",
+          "split": "test",
+          "role": "required",
+          "docKey": "exobrain-overview",
+          "unit": [
+            23,
+            27
+          ],
+          "frozenRank": null,
+          "criteriaRank": 2
+        }
+      ]
+    }
+  ],
+  "notes": [
+    "两种口径用的是同一批逐题检索结果（results.jsonl 原样），没有重新调用 Embedding 或数据库；差别只在命中判据。",
+    "frozen-v1 的数字来自各运行已提交的 summary.json，未改动。",
+    "样本量小（40 道有答案题、7 道带干扰单元的题），差一两题不构成显著差异。",
+    "只测检索，不测回答：回答级拒绝率、引用有效性与事实支持度不在本报告范围内。"
+  ]
+}

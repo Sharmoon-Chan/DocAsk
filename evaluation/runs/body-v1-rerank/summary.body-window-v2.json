@@ -1,0 +1,340 @@
+{
+  "schemaVersion": 1,
+  "kValues": [
+    1,
+    3
+  ],
+  "questionCount": 50,
+  "answerableQuestions": 40,
+  "unanswerableQuestions": 10,
+  "metricsAll": {
+    "k=1": {
+      "questions": 40,
+      "hitAt": 0.9,
+      "recallAt": 0.8625,
+      "mrrAt": 0.9,
+      "goldUnits": 44,
+      "goldUnitsCovered": 36,
+      "microRecall": 0.818182,
+      "crossDocumentCoverageAt": 0.8625,
+      "allRequiredDocumentsCoveredRateAt": 0.825,
+      "crossDocumentQuestions": 40,
+      "distractorTopkRate": 0.428571,
+      "distractorQuestions": 7
+    },
+    "k=3": {
+      "questions": 40,
+      "hitAt": 1.0,
+      "recallAt": 1.0,
+      "mrrAt": 0.95,
+      "goldUnits": 44,
+      "goldUnitsCovered": 44,
+      "microRecall": 1.0,
+      "crossDocumentCoverageAt": 1.0,
+      "allRequiredDocumentsCoveredRateAt": 1.0,
+      "crossDocumentQuestions": 40,
+      "distractorTopkRate": 1.0,
+      "distractorQuestions": 7
+    }
+  },
+  "metricsDev": {
+    "k=1": {
+      "questions": 23,
+      "hitAt": 0.869565,
+      "recallAt": 0.847826,
+      "mrrAt": 0.869565,
+      "goldUnits": 25,
+      "goldUnitsCovered": 20,
+      "microRecall": 0.8,
+      "crossDocumentCoverageAt": 0.847826,
+      "allRequiredDocumentsCoveredRateAt": 0.826087,
+      "crossDocumentQuestions": 23,
+      "distractorTopkRate": 0.333333,
+      "distractorQuestions": 6
+    },
+    "k=3": {
+      "questions": 23,
+      "hitAt": 1.0,
+      "recallAt": 1.0,
+      "mrrAt": 0.934783,
+      "goldUnits": 25,
+      "goldUnitsCovered": 25,
+      "microRecall": 1.0,
+      "crossDocumentCoverageAt": 1.0,
+      "allRequiredDocumentsCoveredRateAt": 1.0,
+      "crossDocumentQuestions": 23,
+      "distractorTopkRate": 1.0,
+      "distractorQuestions": 6
+    }
+  },
+  "metricsTest": {
+    "k=1": {
+      "questions": 17,
+      "hitAt": 0.941176,
+      "recallAt": 0.882353,
+      "mrrAt": 0.941176,
+      "goldUnits": 19,
+      "goldUnitsCovered": 16,
+      "microRecall": 0.842105,
+      "crossDocumentCoverageAt": 0.882353,
+      "allRequiredDocumentsCoveredRateAt": 0.823529,
+      "crossDocumentQuestions": 17,
+      "distractorTopkRate": 1.0,
+      "distractorQuestions": 1
+    },
+    "k=3": {
+      "questions": 17,
+      "hitAt": 1.0,
+      "recallAt": 1.0,
+      "mrrAt": 0.970588,
+      "goldUnits": 19,
+      "goldUnitsCovered": 19,
+      "microRecall": 1.0,
+      "crossDocumentCoverageAt": 1.0,
+      "allRequiredDocumentsCoveredRateAt": 1.0,
+      "crossDocumentQuestions": 17,
+      "distractorTopkRate": 1.0,
+      "distractorQuestions": 1
+    }
+  },
+  "byCategory": {
+    "title-fact": {
+      "questions": 10,
+      "hitAt": 1.0,
+      "recallAt": 1.0,
+      "mrrAt": 1.0,
+      "goldUnits": 10,
+      "goldUnitsCovered": 10,
+      "microRecall": 1.0,
+      "crossDocumentCoverageAt": null,
+      "allRequiredDocumentsCoveredRateAt": null,
+      "crossDocumentQuestions": 0,
+      "distractorTopkRate": null,
+      "distractorQuestions": 0
+    },
+    "paraphrase-zh": {
+      "questions": 5,
+      "hitAt": 1.0,
+      "recallAt": 1.0,
+      "mrrAt": 1.0,
+      "goldUnits": 5,
+      "goldUnitsCovered": 5,
+      "microRecall": 1.0,
+      "crossDocumentCoverageAt": null,
+      "allRequiredDocumentsCoveredRateAt": null,
+      "crossDocumentQuestions": 0,
+      "distractorTopkRate": null,
+      "distractorQuestions": 0
+    },
+    "body-fact": {
+      "questions": 18,
+      "hitAt": 1.0,
+      "recallAt": 1.0,
+      "mrrAt": 1.0,
+      "goldUnits": 18,
+      "goldUnitsCovered": 18,
+      "microRecall": 1.0,
+      "crossDocumentCoverageAt": null,
+      "allRequiredDocumentsCoveredRateAt": null,
+      "crossDocumentQuestions": 0,
+      "distractorTopkRate": null,
+      "distractorQuestions": 0
+    },
+    "same-title-different-content": {
+      "questions": 2,
+      "hitAt": 1.0,
+      "recallAt": 1.0,
+      "mrrAt": 0.5,
+      "goldUnits": 2,
+      "goldUnitsCovered": 2,
+      "microRecall": 1.0,
+      "crossDocumentCoverageAt": null,
+      "allRequiredDocumentsCoveredRateAt": null,
+      "crossDocumentQuestions": 0,
+      "distractorTopkRate": null,
+      "distractorQuestions": 0
+    },
+    "distractor": {
+      "questions": 1,
+      "hitAt": 1.0,
+      "recallAt": 1.0,
+      "mrrAt": 0.5,
+      "goldUnits": 1,
+      "goldUnitsCovered": 1,
+      "microRecall": 1.0,
+      "crossDocumentCoverageAt": null,
+      "allRequiredDocumentsCoveredRateAt": null,
+      "crossDocumentQuestions": 0,
+      "distractorTopkRate": null,
+      "distractorQuestions": 0
+    },
+    "cross-document": {
+      "questions": 4,
+      "hitAt": 1.0,
+      "recallAt": 1.0,
+      "mrrAt": 0.875,
+      "goldUnits": 8,
+      "goldUnitsCovered": 8,
+      "microRecall": 1.0,
+      "crossDocumentCoverageAt": null,
+      "allRequiredDocumentsCoveredRateAt": null,
+      "crossDocumentQuestions": 0,
+      "distractorTopkRate": null,
+      "distractorQuestions": 0
+    }
+  },
+  "noAnswer": {
+    "total": 10,
+    "retrievalRejected": 0,
+    "retrievalRejectionRate": 0.0,
+    "retrievalRejectionRateExcludingFailures": 0.0,
+    "serviceFailures": 0,
+    "okButEmpty": 0,
+    "okWithHits": 10,
+    "answerLevelRejection": null,
+    "answerLevelNote": "本次运行只调用 Embedding 与向量检索，未调用生成模型：回答级拒绝率未测。"
+  },
+  "noAnswerTest": {
+    "total": 3,
+    "retrievalRejected": 0,
+    "retrievalRejectionRate": 0.0,
+    "retrievalRejectionRateExcludingFailures": 0.0,
+    "serviceFailures": 0,
+    "okButEmpty": 0,
+    "okWithHits": 3,
+    "answerLevelRejection": null,
+    "answerLevelNote": "本次运行只调用 Embedding 与向量检索，未调用生成模型：回答级拒绝率未测。"
+  },
+  "latency": {
+    "retrieval": {
+      "n": 50,
+      "min": 915.840506,
+      "p50": 1037.58766,
+      "p95": 1150.085108,
+      "max": 1377.564041,
+      "mean": 1044.972515
+    },
+    "embeddingPerQuery": {
+      "n": 50,
+      "min": 239.688396,
+      "p50": 347.101331,
+      "p95": 458.605397,
+      "max": 483.140945,
+      "mean": 352.862401
+    }
+  },
+  "distanceSeparation": {
+    "answerable": {
+      "n": 40,
+      "min": 0.594639,
+      "p50": 0.820925,
+      "p95": 0.955852,
+      "max": 1.012778,
+      "mean": 0.816657
+    },
+    "unanswerable": {
+      "n": 10,
+      "min": 0.92088,
+      "p50": 1.006794,
+      "p95": 1.099471,
+      "max": 1.12377,
+      "mean": 1.010683
+    }
+  },
+  "ties": {
+    "questionsWithIdenticalDistances": 0,
+    "tolerance": 0.0
+  },
+  "failures": {
+    "serviceFailures": [],
+    "answerableMisses": [],
+    "unanswerableWithHits": [
+      {
+        "id": "q024",
+        "hitCount": 3
+      },
+      {
+        "id": "q025",
+        "hitCount": 3
+      },
+      {
+        "id": "q026",
+        "hitCount": 3
+      },
+      {
+        "id": "q027",
+        "hitCount": 3
+      },
+      {
+        "id": "q028",
+        "hitCount": 3
+      },
+      {
+        "id": "q029",
+        "hitCount": 3
+      },
+      {
+        "id": "q030",
+        "hitCount": 3
+      },
+      {
+        "id": "q048",
+        "hitCount": 3
+      },
+      {
+        "id": "q049",
+        "hitCount": 3
+      },
+      {
+        "id": "q050",
+        "hitCount": 3
+      }
+    ]
+  },
+  "counts": {
+    "total": 50,
+    "answerable": 40,
+    "unanswerable": 10,
+    "bySplit": {
+      "dev": 30,
+      "test": 20
+    },
+    "byCategory": {
+      "title-fact": 10,
+      "paraphrase-zh": 5,
+      "body-fact": 18,
+      "same-title-different-content": 2,
+      "distractor": 1,
+      "cross-document": 4,
+      "insufficient-info": 10
+    },
+    "bySplitAnswerable": {
+      "dev.answerable": 23,
+      "dev.unanswerable": 7,
+      "test.answerable": 17,
+      "test.unanswerable": 3
+    },
+    "requiredEvidenceUnits": 44,
+    "documents": {
+      "exobrain-overview": 15,
+      "rag-principles": 17,
+      "java-backend-faq": 12
+    }
+  },
+  "variant": "body-v1-rerank",
+  "criteria": {
+    "id": "body-window-v2",
+    "freeze": "evaluation/datasets/criteria-v2.json"
+  },
+  "rescoredFrom": {
+    "runId": "body-v1-rerank-20261130T033625Z",
+    "results": "evaluation/runs/body-v1-rerank/results.jsonl",
+    "resultsFingerprint": "120423d4027154bfa34bbc15af103c0343c588ed5ee84e576c06fc5bba46d3f3",
+    "note": "由该次真实运行的逐题检索结果原样重新计分；没有重新调用 Embedding 或数据库。"
+  },
+  "dataset": {
+    "path": "evaluation/datasets/questions-v1.jsonl",
+    "sha256": "c795c7f69d33fa56c8cafe8535300490057f3ec69bbdeb587958c535ae5df08f",
+    "testSplitSha256": "d60b933e5e3233b02ade04a344a9c73c71a6b1eca8bb9fb98699218662f67c78"
+  }
+}
