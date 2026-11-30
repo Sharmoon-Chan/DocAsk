@@ -1,7 +1,7 @@
 package com.kama.jchatmind.retrieval;
 
 /**
- * 向量查询的一行结果（MyBatis 结果对象）：chunk 字段 + 计算出的 L2 距离。
+ * 检索查询的一行结果（MyBatis 结果对象）：chunk 字段 + 计算出的 L2 距离及可空关键词分。
  *
  * <p>只承载数据库返回的原始值；位置与 hash 的解释交给 {@link ChunkMetadata}。</p>
  */
@@ -18,6 +18,7 @@ public class ScoredChunk {
     private Integer startLine;
     private Integer endLine;
     private Double distance;
+    private Double keywordScore;
 
     public String getId() {
         return id;
@@ -113,5 +114,13 @@ public class ScoredChunk {
 
     public void setDistance(Double distance) {
         this.distance = distance;
+    }
+
+    public Double getKeywordScore() {
+        return keywordScore;
+    }
+
+    public void setKeywordScore(Double keywordScore) {
+        this.keywordScore = keywordScore;
     }
 }

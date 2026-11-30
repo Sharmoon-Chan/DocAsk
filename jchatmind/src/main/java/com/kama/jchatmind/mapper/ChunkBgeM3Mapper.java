@@ -43,4 +43,15 @@ public interface ChunkBgeM3Mapper {
             @Param("revisionId") String revisionId,
             @Param("vectorLiteral") String vectorLiteral,
             @Param("limit") int limit);
+
+    /**
+     * 正文关键词查询：仅查询指定 KB 的活动 revision，不支持 legacy 范围。
+     * distance 仍为查询向量的真实 L2 距离；keywordScore 仅用于关键词路排序。
+     */
+    List<com.kama.jchatmind.retrieval.ScoredChunk> searchKeywordScoped(
+            @Param("kbId") String kbId,
+            @Param("revisionId") String revisionId,
+            @Param("query") String query,
+            @Param("vectorLiteral") String vectorLiteral,
+            @Param("limit") int limit);
 }

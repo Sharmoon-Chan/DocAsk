@@ -185,4 +185,34 @@
         ]]>
     </select>
 
+    <resultMap id="KeywordScoredResultMap" type="com.kama.jchatmind.retrieval.ScoredChunk" extends="ScoredResultMap">
+        <result property="keywordScore" column="keyword_score" jdbcType="DOUBLE"/>
+    </resultMap>
+
+    <!-- 任务 10：服务层只传活动正文 revision；不提供 legacy/IS NULL 分支。 -->
+    <select id="searchKeywordScoped" resultMap="KeywordScoredResultMap">
+        <![CDATA[
+        SELECT c.id,
+               c.kb_id,
+               c.doc_id,
+               c.content,
+               c.metadata,
+               c.revision_id,
+               c.index_version,
+               c.chunk_ordinal,
+               c.source_hash,
+               c.start_line,
+               c.end_line,
+               c.embedding <-> #{vectorLiteral}::vector AS distance,
+               ts_rank(c.search_tsv, q.query)::double precision AS keyword_score
+        FROM chunk_bge_m3 c
+        CROSS JOIN (SELECT docask_search_query(#{query}) AS query) q
+        WHERE c.kb_id = CAST(#{kbId} AS uuid)
+          AND c.revision_id = CAST(#{revisionId} AS uuid)
+          AND c.search_tsv @@ q.query
+        ORDER BY keyword_score DESC, c.id ASC
+        LIMIT #{limit}
+        ]]>
+    </select>
+
 </mapper>
