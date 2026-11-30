@@ -1,9 +1,9 @@
 # ADR 0008：交叉编码器重排与校准拒答
 
-- 状态：**草稿**（09-S2，仅设计，未实现、未发布）
-- 日期：2026-11-29
+- 状态：**已采纳（09-S3 实现；仓库默认关闭，生产开关看 S4、S5 的评测）**
+- 日期：2026-11-30（S2 草稿：2026-11-29）
 - 任务：[09 — 重排与校准拒答](../development/tasks/09-rerank-and-refusal.md)
-- 代码基点：`f703665`，分支 `feat/09-rerank`
+- 代码基点：`fd938c2`，分支 `feat/09-rerank`；实现提交 `944c1a1`
 - 接口事实及具体签名、测试计划：[09 交付记录](../development/deliveries/09.md)第 1、2 节
 - 契约：[检索结果 §2](../development/contracts.md#2-检索结果03-生产02--04--05-消费)
 
@@ -21,13 +21,13 @@
 
 复用 `ModelCatalogService.embeddingForKnowledgeBase(kbId)` 返回的知识库模型快照的协议、base URL 和加密密钥，由 `ModelRuntimeService` 解密后请求 `{baseUrl}/rerank`。不更换 KB 的 Embedding 模型、绑定或向量空间；重排模型名来自 `app.retrieval.rerank.model`，不使用快照中的 Embedding 模型名。只支持 `protocol=openai`，`ollama` 等不支持时走降级。
 
-嵌套配置：`enabled=false`、`model=BAAI/bge-reranker-v2-m3`、`candidate-k=20`（夹取 3～50）、`min-score=null`、`timeout-ms=3000`。最终 top-k 仍用现有配置（默认 3，范围 1～10）。候选少于 top-k 时只返回现有候选；不擅自把 candidate-k 提高到 top-k。
+嵌套配置：`enabled=false`、`model=BAAI/bge-reranker-v2-m3`、`candidate-k=20`（夹取 3～50）、`min-score=null`、`timeout-ms=3000`。最终 top-k 仍用现有配置（默认 3，范围 1～10）。开启时实际向量 LIMIT 为 `max(candidate-k, top-k)`，候选数配置较小时也不减少最终可返回数量；数据库实际行数不足时只返回现有候选。
 
 生产重排凭据继续来自 KB 绑定模型目录，不从评测环境变量取值。评测脚本只从 `EXOBRAIN_EVAL_RERANK_API_KEY` 读取密钥，使用同一供应商端点和固定模型；任何密钥均不写入产物。
 
 ### 检索、校验、排序与降级
 
-保留授权 → 参数校验 → KB 模型绑定 → 活动索引范围 → 查询向量的顺序；未经授权，不调用任何模型或查询。开启时仍调用现有 `searchScoped`，仅把 LIMIT 从 top-k 改为 candidate-k，KB/revision 过滤、L2 表达式与原 SQL 不改；关闭时 LIMIT 及完整旧路径不变。legacy 同样允许重排，位置仍为 null。
+保留授权 → 参数校验 → KB 模型绑定 → 活动索引范围 → 查询向量的顺序；未经授权，不调用任何模型或查询。开启时仍调用现有 `searchScoped`，仅把 LIMIT 从 top-k 改为 `max(candidate-k, top-k)`，KB/revision 过滤、L2 表达式与原 SQL 不改；关闭时 LIMIT 及完整旧路径不变。legacy 同样允许重排，位置仍为 null。
 
 全部非空候选按向量原顺序构造 `BodyChunker.embeddingText(headingPath, content)`，请求体只有 `model/query/documents/return_documents=false`，**不传 `top_n`**。响应必须是 JSON 对象，results 数组长度恰为 n，每项下标为整数并恰好覆盖 0～n-1 各一次，分数必须是有限数值；缺失、重复、越界、非数值或非有限任一条发生即整批作废。忽略未知字段，接受 document 为 null。分数允许任何有限原值，不假定其永远位于 0～1。
 
@@ -41,13 +41,15 @@
 
 严格沿用任务书预登记规则：dev 有答案 23 题的 top1 重排分最小值为 a，dev 无答案 7 题中 `< a` 的分数组成 R；R 非空才取 `t*=round((a+max(R))/2,3)`，R 空则不开分数拒答。L2 对照用 dev 有答案距离最大值 a′ 与无答案中 `> a′` 的最小距离取中点，保留三位小数。按最终舍入值报告真实 dev 结果，不为改善数字调整规则。
 
-先只运行 dev，冻结校准记录（含输入/配置/候选指纹、阈值或不开启结论）后，才解锁 test 的实际查询与拒答计算；test 只评一次，输出无答案拒掉数 /3 与有答案误拒数 /17，两种分数都报。两组排序对比共享每题一次查询得到的 20 条候选，基线取原顺序前 3，实验组重排后前 3；两种命中口径都报。
+按 G1 第 8 条执行：S4 对全部 50 题每题只查一次，同一批 20 条候选同时生成 `body-v1-sf` 和 `body-v1-rerank`，全部候选存档。基线取原顺序前 3，实验组重排后前 3，两种命中口径都报；报告不列 test 题重排分。排序开关门槛包含 test 中的 17 道有答案题，不能在冻结阈值前后分批查询造成候选不可比。
 
-排序的生产开关门槛仍是全部 40 题的 v2 Hit@1 不低于新同端点基线且重排 p95≤2000 ms；拒答门槛为 test 误拒≤1/17、拒掉≥2/3。未满足就关闭相应能力，如实记录。仓库默认关闭；S2 不作生产启用决定。
+S5 校准仅使用 dev 题，dev/test 身份从冻结题集取得，不信任结果文件声明；校准代码读不到 test 候选。按 `7d6c23e` 任务书预登记规则计算并冻结 t*、d* 后，用 S4 存档的 test 候选离线算一次拒答，禁止再次发起 test 查询。报告无答案拒掉数 /3 与有答案误拒数 /17，两种分数都报，不展示 test 重排分。S3 不实现评测客户端、成对适配器、运行器或校准脚本。
+
+排序的生产开关门槛仍是全部 40 题的 v2 Hit@1 不低于新同端点基线且重排 p95≤2000 ms；拒答门槛为 test 误拒≤1/17、拒掉≥2/3。未满足就关闭相应能力，如实记录。仓库默认关闭；S3 不作生产启用决定。
 
 ### 超时与安全诊断
 
-单次调用总预算保留 **3000 ms**，使用单调时钟计耗时，通过响应链的总超时与阻塞等待上限覆盖连接、响应读取和解码；不重试。超时映射 TIMEOUT，非 2xx 和传输故障映射 PROVIDER_ERROR，解码/完整性失败映射 INVALID_RESPONSE，协议不支持映射 UNSUPPORTED_PROTOCOL。
+单次调用预算来自 `timeout-ms`，默认 **3000 ms**，不在调用点写死。使用单调时钟计耗时，扣除构建耗时后，通过响应链的总超时与阻塞等待上限覆盖连接、响应读取和解码；不重试。超时映射 TIMEOUT，非 2xx 和传输故障映射 PROVIDER_ERROR，解码/完整性失败映射 INVALID_RESPONSE，协议不支持映射 UNSUPPORTED_PROTOCOL。runtime 未识别的 RuntimeException 一律转换为无 cause 的 PROVIDER_ERROR；服务层只捕获 RerankException，不吞授权或向量阶段异常。
 
 主负责人复核（由用户转达）：S1 的约 4.5 秒额外开销来自 Windows urllib 系统代理绕过判断中的反向 DNS；直连 3 条约 250 ms、20 条约 5200 token 约 470 ms。本机已配置 NO_PROXY，Java 默认不读该系统代理，生产为 Linux。因此不将 S1 端到端开销用来提高默认超时。以上是主负责人复核数字，并非本会话新增实测或生产 p95。
 
@@ -57,13 +59,17 @@
 
 schemaVersion 仍为 1。仅增可选 `ranking` 和每个 hit 的 `rerankScore`。保留旧 record 构造器和现有工厂；新字段为 null 时省略。仅给 hit 的新增组件加 NON_NULL，不改变旧 source 的 null 输出；固定字段次序，关闭时的紧凑 JSON 与旧基点相同。
 
+G1 将读取与生产校验分开：`RetrievalRanking` canonical 只验证 candidates、latencyMs 非负和 topScore 有限，不限制类别或组合；Hit canonical 只新增可空分数有限校验，Envelope canonical 保留旧约束。生产方仅用 `applied(candidates, latencyMs, topScore)`、`fallback(candidates, latencyMs, reason)`、`off(candidates)` 工厂创建 vector 排名，前两者要求正候选数，fallback 要求 reason。hit 分数和排序阶段的关联由服务保证并测试，不用严格的 Jackson 入口使新版本信封静默丢引用。已验证 `hybrid/OFF/candidates=5` 可用默认 ObjectMapper 往返并登记引用。
+
+OFF 表示本次没有调用重排；任务 09 仅在开关开启但候选为空时出现（candidates=0）。任务 10 起混合检索开启、重排关闭时也可以出现，candidates 是参与排序的候选数。
+
 引用登记继续按新类型反序列化，ranking/score 不改变来源身份、授权或节选；用默认 ObjectMapper 实际验证新旧信封都能登记。账号/游客工具仍返回字符串 JSON，不改工具名、参数和运行事件。
 
 公开精选在现有获准工具调用过滤之后，可以携带本次新增的固定类别与数值字段；它们不含新资源、地址或凭据，rerankScore 是原始相关分，不解释为概率或新增百分比展示。保留现有引用的白名单投影与撤下规则。本任务不顺带重写旧工具历史的公开投影；以新增回归验证这些字段与既有授权规则共存。
 
 ### 精确召回前置与回滚
 
-后续实施独立迁移 `20261129-09-drop-ivfflat.sql`：仅删除 `idx_chunk_bge_m3_embedding`，可重复执行；不修改基线 SQL、其他索引和数据。防止候选 20 条时规划器改走 probes=1 的近似索引而静默漏召回。数据达几万片段后重新评估 HNSW 和 iterative scan，另起决策。
+已实现独立迁移 `20261129-09-drop-ivfflat.sql`：仅删除 `idx_chunk_bge_m3_embedding`，可重复执行；不修改基线 SQL、其他索引和数据。防止候选 20 条时规划器改走 probes=1 的近似索引而静默漏召回。数据达几万片段后重新评估 HNSW 和 iterative scan，另起决策。只在本机隔离测试库执行验证，生产尚未应用。
 
 功能回滚将 `app.retrieval.rerank.enabled=false`，恢复旧 LIMIT、阈值路径及旧信封字节形状；保留 min-score 值也不生效。删除 ivfflat 后的执行计划不会因功能开关自动恢复：仍是精确查询，性能需监测。若要回退索引属于独立数据库操作，应另行审批和验证，不能宣称关开关会重建索引。无需回滚表结构、切块、来源字段或索引版本数据。
 
@@ -82,8 +88,8 @@ schemaVersion 仍为 1。仅增可选 `ranking` 和每个 hit 的 `rerankScore`�
 
 收益是独立开关、有限候选成本、明确降级和来源契约兼容；代价是新增服务商调用、候选文本传输及校准产物管理。供应商不支持 rerank 或超时会使能力持续降级；日志和 ranking 能区分原因，但不能提升为成功重排。
 
-现有 `PostgresBaselineIntegrationTest.baselineSchemaInstallsVectorColumnAndL2Index()` 会在自动应用所有迁移后断言 ivfflat 仍存在，和新迁移冲突。后续需更新该测试验证“基线先建该索引、09 迁移后不存在”，不修改冻结基线 SQL、不降低测试项数；本步骤只登记。
+`PostgresBaselineIntegrationTest` 只修改原 ivfflat 断言方法，改名 `baselineSchemaInstallsVectorColumnAndTask09RemovesApproximateIndex()`，安装全新库全部迁移后验证索引不存在，向量列/表/约束断言和项数保持。新增 IT 仅两项：升级迁移只移除目标索引且可重复执行；20 候选查询准确过滤 KB/revision/legacy。全新安装由原基线测试覆盖，不重复加第三项 IT。
 
-验收覆盖任务书全部单元/真实 PostgreSQL/离线评测条目，完整方法与规则对应表见 09.md 第 2.e、2.f。后续验证要求单元不少于 476 通过且不新增跳过；真实 PostgreSQL 不少于更正后的 70 通过且 0 跳过；评测离线不少于 105 通过。S2 实际只重跑原 PostgreSQL 70 项，新增测试尚未实现或执行。
+S3 按 G1 的精简范围实现测试：生产修改前在 `472ac6b` 独立锁定两个字节测试（478 通过、4 跳过），随后不改该文件；新增单元用例103个，实现后581通过、4跳过（0失败/错误）；PostgreSQL 72通过、0跳过；pytest 107通过。Python仅提供共享embedding_text与两项夹具检查。完整命令、失败修复及相对2.e的调整见09.md第3节；评测/校准验证留给S4、S5，不能把单元结果当效果指标。
 
-当需独立重排服务商、大规模 ANN、超出候选/上下文预算或有新的冻结语料时，重开设计评估。草稿待主负责人审查，不据此改生产配置。
+当需独立重排服务商、大规模 ANN、超出候选/上下文预算或有新的冻结语料时，重开设计评估。本次实现等待审查，生产迁移与开关另按评测和发布流程决定。

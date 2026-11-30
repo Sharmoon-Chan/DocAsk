@@ -64,9 +64,9 @@ interface RetrievalEnvelope {
 
 **存储注意：** 基线 `chunk_bge_m3.metadata` 是 TEXT，不是 JSONB；`ChunkBgeM3DTO.MetaData` 当前为空。03 可以存受控的 JSON 字符串，或增量迁移成 JSONB，但必须同步 mapper 类型/CAST，并用真实 PostgreSQL 验证。只测 mock 不能验证此处兼容性。
 
-### 任务 09 增量字段（草稿）
+### 任务 09 增量字段（定稿）
 
-以下为任务 09 的拟新增协议，尚未实现或发布，`schemaVersion` 仍为 1。
+以下为任务 09-S3 已实现的增量协议，仓库默认关闭，尚未发布；`schemaVersion` 仍为 1。
 
 ~~~typescript
 interface RetrievalRanking {       // 只在重排开启时出现；任务 10 的混合检索开启时也会出现
@@ -84,7 +84,8 @@ interface RetrievalRanking {       // 只在重排开启时出现；任务 10 �
 - 关闭重排时信封 JSON 与现在逐字节相同：新字段为 null 时不输出；旧字段、顺序、source 中的 null 保持不变。
 - `distance` 与 `metric = "l2"` 含义不变，仍是该片段的向量距离；rerankScore 不替代 distance，也不解释或展示为概率。
 - 按重排分拒答的 `NO_MATCH` 信封带 `ranking`，hits 仍为空；`topScore` 取实际重排 top1 分数。
-- `APPLIED` 表示全批重排校验成功，hits 中才有 rerankScore；`FALLBACK` 表示整批作废并采用向量顺序，带固定 reason，不带 topScore/rerankScore；`OFF` 用于开关开启但候选为空的阶段，candidates=0，不伪造耗时或分数。模型/索引等前置阶段未到排序就失败的信封继续不带 ranking。
+- `APPLIED` 表示全批重排校验成功，hits 中才有 rerankScore；`FALLBACK` 表示整批作废并采用向量顺序，带固定 reason，不带 topScore/rerankScore。`OFF` 表示本次没有调用重排：任务 09 只在开关开启但候选为空时出现（candidates=0）；任务 10 起，混合检索开、重排关时也会出现，candidates 是参与排序的候选数，不伪造耗时或分数。模型/索引等前置阶段未到排序就失败的信封继续不带 ranking。
+- 生产方的 applied/fallback/off 工厂校验本期组合，APPLIED/FALLBACK 候选数必须为正，FALLBACK reason 必填。读取方 canonical 只校验 ranking 数值非负/有限，不拒绝未来的 pipeline/reranker/reason 组合；Envelope 保留旧身份与状态约束，Hit 的可空 rerankScore 只要求有限。服务保证每条成功 hit 有分数，其余路径不带分数；用默认 ObjectMapper 可读取 `hybrid/OFF/candidates=5`，引用不会因类别组合扩展被静默丢弃。
 - candidates 是截取最终 top-k 之前的实际候选数。latencyMs 若存在即为非负整数毫秒；无网络调用时可以省略。成功排序不由服务商返回顺序或 score 概率假设决定，同分沿用原向量名次。
 - 新字段不含 URL、密钥或服务地址。`DemoCatalogService` 已获准工具结果中携带这些固定类别/数值字段可以接受，保留既有来源授权、引用投影和撤下策略；具体结论及回归计划见 `deliveries/09.md` 第 2.d。
 
