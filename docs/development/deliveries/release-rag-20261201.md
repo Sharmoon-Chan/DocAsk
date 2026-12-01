@@ -14,7 +14,7 @@
 - [status 第11、13、14、17～19节](status.md)，以及 [11-11 修复/验收记录](20261111-source-answer-fixes.md)。旧发布的镜像、备份位置和通过数只作历史依据。
 - 本次配置决定以 [10.md 第5节](10.md#5-结论与收尾) 和 [status 第19节](status.md) 为准，第18节的旧阈值决定已失效。
 
-下文 Bash 块只供 11-S2 在既有安装目录本地执行，不包含服务器登录方式。`/opt/exobrain` 是 deploy/README 的目录约定，执行时核对；若现值不同，先记录差异，不把模板覆盖到现网。凡有失败、现值不符或待填项未确认，停止后续变更并报告；已经切换后按第8节回滚。
+下文 Bash 块只供 11-S2 在既有安装目录本地执行，不包含服务器登录方式。`/opt/exobrain` 是 deploy/README 的目录约定，执行时核对；若现值不同，先记录差异，不把模板覆盖到现网。凡有失败、现值不符或待填项未确认，停止后续变更并报告；已经切换后按第8节回滚，**第2节after-start仅私有库计数变化的分支除外：停止报告，不回滚**。
 
 ## 1. 版本与本次一起交付的改动
 
@@ -251,9 +251,32 @@ docker compose exec -T postgres psql -X -U exobrain -d exobrain -v ON_ERROR_STOP
 test -s "$TASK11_STAGE/preserve-${TASK11_PHASE}.tsv"
 if [ "$TASK11_PHASE" = baseline ]; then
   cat "$TASK11_STAGE/preserve-baseline.tsv"
-else
-  cmp -- "$TASK11_STAGE/preserve-baseline.tsv" "$TASK11_STAGE/preserve-${TASK11_PHASE}.tsv"
+elif cmp -s -- "$TASK11_STAGE/preserve-baseline.tsv" "$TASK11_STAGE/preserve-${TASK11_PHASE}.tsv"; then
   printf 'Preservation %s: identical to baseline\n' "$TASK11_PHASE"
+elif [ "$TASK11_PHASE" != after-start ]; then
+  # 09/10后app停止，仍要求逐字节一致。
+  cmp -- "$TASK11_STAGE/preserve-baseline.tsv" "$TASK11_STAGE/preserve-${TASK11_PHASE}.tsv"
+  exit 1
+else
+  # diff退出1表示确有差异，是下面分流的输入，不让set-e提前结束。
+  TASK11_DIFF_STATUS=0
+  diff -u -- "$TASK11_STAGE/preserve-baseline.tsv" "$TASK11_STAGE/preserve-after-start.tsv" || TASK11_DIFF_STATUS=$?
+  test "$TASK11_DIFF_STATUS" -eq 1
+  # 只排除允许并发变化的三项；公开KB活动范围和所有向量绑定仍受保护。
+  for TASK11_SIDE in baseline after-start; do
+    awk -F '\t' -v public_ids="$(cat "$TASK11_STAGE/public-kb-ids.csv")" '
+      BEGIN { n=split(public_ids, ids, ","); for (i=1; i<=n; i++) public_kb[ids[i]]=1; }
+      $1 == "CHUNK_ROWS" || $1 == "PRIVATE_DOCUMENT" { next; }
+      $1 == "KB_ACTIVE" && !($2 in public_kb) { next; }
+      { print; }
+    ' "$TASK11_STAGE/preserve-${TASK11_SIDE}.tsv" > "$TASK11_STAGE/preserve-${TASK11_SIDE}-protected.tsv"
+  done
+  if cmp -s -- "$TASK11_STAGE/preserve-baseline-protected.tsv" "$TASK11_STAGE/preserve-after-start-protected.tsv"; then
+    printf '%s\n' 'STOP_REPORT_ONLY: only CHUNK_ROWS/private KB_ACTIVE/PRIVATE_DOCUMENT changed; do not roll back.' >&2
+    exit 20
+  fi
+  printf '%s\n' 'ROLLBACK_REQUIRED: public documents/public active revision or vector binding changed; follow section 8.' >&2
+  exit 21
 fi
 TASK11_PRESERVE_SCRIPT
 bash -n "$TASK11_STAGE/preserve.sh"
@@ -263,7 +286,9 @@ TASK11_PRESERVE_SETUP
 
 PUBLIC_DOCUMENT只含这两个公开库活动revision内的文档id、filename、source_hash和chunk数；PRIVATE_DOCUMENT只含KB/document ID和计数，不列私有文件名/正文；KB_ACTIVE覆盖所有库，未发布库显示NULL及legacy范围计数。绑定记录只选非密钥列，端点只记指纹和是否符合预期，不输出私有URL。基线的公开文档数/哈希还须与已知13份来源和第7节gold核对。
 
-本节只执行baseline；after-09、after-10和after-start的实际命令分别放在第5节09后、第5节10后和第7节启动核对中，**每阶段只执行一次**，不得提前跑或再次创建同名回执。每次逐项与基线相同才继续；仅比较库/索引来源和模型绑定，不比较聊天/运行行。精选仅按第7节验证能列出、原文能打开，**不要求前后逐字节相同**。不要重跑本节首次的ivfflat预检SQL。
+本节只执行baseline；after-09、after-10和after-start的实际命令分别放在第5节09后、第5节10后和第7节启动核对中，**每阶段只执行一次**，不得提前跑或再次创建同名回执。09/10后app停止，必须与基线完全一致。after-start新app已可接收私有库上传，若不一致，脚本先打印完整diff（仅公开文件名，私有行只有ID/计数），再分流：仅CHUNK_ROWS、私有KB_ACTIVE、PRIVATE_DOCUMENT变化时退出20，**停下报告、不回滚**；公开文档、公开库活动revision或向量绑定有差异时退出21，**按第8节回滚**。退出0才继续冒烟，不能把20当作放行。
+
+仅比较库/索引来源和模型绑定，不比较聊天/运行行；任何KB的向量绑定行仍受保护。精选仅按第7节验证能列出、原文能打开，**不要求前后逐字节相同**。不要重跑本节首次的ivfflat预检SQL。
 
 私有配置现值只读提取 `app.retrieval` 的允许项；下面适用于现有块式 YAML（app顶层、子键2空格）。若用流式、锚点、额外配置导入或别的缩进，停止用此提取结果作决定，改由运维在受限环境解析，仍只抄允许项：
 
@@ -356,10 +381,10 @@ print('PASS: exported raw migration blobs from c8d3d17')
 '@ | & 'D:\Soft\Python\Anaconda5.3.0\python.exe' -
 ```
 
-按已有产物交接方式把这两个导出文件放进首次预检创建的 `/opt/exobrain/release-staging/rag-c8d3d17/`，不覆盖旧文件；服务器上**停写前**执行下块。完整SHA-256即下方清单的两值；清单独占创建，验证通过才执行备份/迁移。新镜像标签/新JAR完整哈希由操作者输入第3节实际产物值，镜像ID从本机已装载标签解析并落盘；不把旧镜像ID当新值，不让后续步骤依赖未传出的子进程变量：
+按已有产物交接方式把这两个导出文件放进首次预检创建的 `/opt/exobrain/release-staging/rag-c8d3d17/`，不覆盖旧文件；服务器上**停写前**执行下块。将下方两个带尖括号的参数替换成第3节构建/交接记录里的**新镜像完整标签**及**新JAR完整SHA-256**，保持引号；它们不是凭据。脚本通过位置参数取值，不读stdin或/dev/tty，可在非交互环境执行。完整迁移SHA-256即下方清单的两值；回执已存在时逐字节比较，相同继续、不同停止，不覆盖现有回执。镜像ID从本机已装载标签解析并落盘；不把旧镜像ID当新值，不让后续步骤依赖未传出的子进程变量：
 
 ```bash
-bash <<'TASK11_STAGE_ARTIFACTS'
+bash -s -- '<第3节的新镜像完整标签>' '<第3节的新JAR完整SHA-256>' <<'TASK11_STAGE_ARTIFACTS'
 set -euo pipefail
 set -C
 cd /opt/exobrain
@@ -368,19 +393,32 @@ TASK11_STAGE=/opt/exobrain/release-staging/rag-c8d3d17
 test -n "$TASK11_STAGE"
 test -f "$TASK11_STAGE/20261129-09-drop-ivfflat.sql"
 test -f "$TASK11_STAGE/20261130-10-keyword-search.sql"
-cat > "$TASK11_STAGE/migrations.sha256" <<'TASK11_HASHES'
+TASK11_NEW_IMAGE=${1:?expected new image tag from section 3}
+TASK11_NEW_JAR_SHA=${2:?expected new JAR SHA-256 from section 3}
+test "$#" -eq 2
+[[ "$TASK11_NEW_IMAGE" =~ ^exobrain:[0-9]{8}-[0-9a-f]{12}$ ]]
+[[ "$TASK11_NEW_JAR_SHA" =~ ^[0-9a-f]{64}$ ]]
+test "${TASK11_NEW_IMAGE##*-}" = "${TASK11_NEW_JAR_SHA:0:12}"
+TASK11_RECEIPT_TMP=$(mktemp)
+trap 'rm -f -- "$TASK11_RECEIPT_TMP"' EXIT
+task11_record() {
+  # >|仅重写本次mktemp文件，已有正式回执从不覆盖。
+  cat >| "$TASK11_RECEIPT_TMP"
+  if [ -e "$TASK11_STAGE/$1" ]; then
+    cmp -- "$TASK11_RECEIPT_TMP" "$TASK11_STAGE/$1"
+  else
+    cat "$TASK11_RECEIPT_TMP" > "$TASK11_STAGE/$1"
+  fi
+}
+task11_record migrations.sha256 <<'TASK11_HASHES'
 ccee5963d7b88304773c18a940d8e1d652a025bf4b7ecb951b874c648db8f8e6  20261129-09-drop-ivfflat.sql
 5fc6f6cedbe03d32781e51a2d44c288aed6655a831128ca18c9bd04f31d12697  20261130-10-keyword-search.sql
 TASK11_HASHES
 (cd "$TASK11_STAGE" && sha256sum -c migrations.sha256)
-read -r -p 'New image tag from section 3: ' TASK11_NEW_IMAGE < /dev/tty
-read -r -p 'New JAR SHA-256 from section 3: ' TASK11_NEW_JAR_SHA < /dev/tty
-[[ "$TASK11_NEW_IMAGE" =~ ^exobrain:[0-9]{8}-[0-9a-f]{12}$ ]]
-[[ "$TASK11_NEW_JAR_SHA" =~ ^[0-9a-f]{64}$ ]]
-test "${TASK11_NEW_IMAGE##*-}" = "${TASK11_NEW_JAR_SHA:0:12}"
-printf '%s\n' "$TASK11_NEW_IMAGE" > "$TASK11_STAGE/new-image.txt"
-printf '%s\n' "$TASK11_NEW_JAR_SHA" > "$TASK11_STAGE/new-jar-sha256.txt"
-docker image inspect --format '{{.Id}}' "$TASK11_NEW_IMAGE" > "$TASK11_STAGE/new-image-id.txt"
+printf '%s\n' "$TASK11_NEW_IMAGE" | task11_record new-image.txt
+printf '%s\n' "$TASK11_NEW_JAR_SHA" | task11_record new-jar-sha256.txt
+TASK11_NEW_IMAGE_ID=$(docker image inspect --format '{{.Id}}' "$TASK11_NEW_IMAGE")
+printf '%s\n' "$TASK11_NEW_IMAGE_ID" | task11_record new-image-id.txt
 docker image inspect --format '{{.Os}}/{{.Architecture}}' "$TASK11_NEW_IMAGE"
 TASK11_STAGE_ARTIFACTS
 ```
@@ -418,8 +456,7 @@ set -euo pipefail
 cd /opt/exobrain
 umask 077
 TASK11_STAMP=$(date '+%Y%m%d-%H%M%S')
-TASK11_BACKUP="backups/pre-rag-${TASK11_STAMP}"
-mkdir "$TASK11_BACKUP"
+TASK11_BACKUP=$(mktemp -d "backups/pre-rag-${TASK11_STAMP}-XXXXXX")
 printf 'Backup directory: %s\n' "$TASK11_BACKUP"
 TASK11_STAGE=/opt/exobrain/release-staging/rag-c8d3d17
 test -s "$TASK11_STAGE/preserve-baseline.tsv"
@@ -428,7 +465,6 @@ test -f "$TASK11_STAGE/20261129-09-drop-ivfflat.sql"
 test -f "$TASK11_STAGE/20261130-10-keyword-search.sql"
 (cd "$TASK11_STAGE" && sha256sum -c migrations.sha256)
 test ! -e "$TASK11_STAGE/backup-dir.txt"
-printf '/opt/exobrain/%s\n' "$TASK11_BACKUP" > "$TASK11_STAGE/backup-dir.txt"
 TASK11_APP_CID=$(docker compose ps -a -q app)
 test -n "$TASK11_APP_CID"
 TASK11_OLD_IMAGE=$(docker inspect --format '{{.Config.Image}}' "$TASK11_APP_CID")
@@ -472,6 +508,7 @@ gzip -t "$TASK11_BACKUP/documents.tar.gz"
 tar -tzf "$TASK11_BACKUP/documents.tar.gz" > "$TASK11_BACKUP/documents.list"
 sha256sum "$TASK11_BACKUP/database.dump" "$TASK11_BACKUP/documents.tar.gz" "$TASK11_BACKUP/compose.yaml" "$TASK11_BACKUP/previous-image.tar.gz" > "$TASK11_BACKUP/SHA256SUMS"
 sha256sum -c "$TASK11_BACKUP/SHA256SUMS"
+printf '/opt/exobrain/%s\n' "$TASK11_BACKUP" > "$TASK11_STAGE/backup-dir.txt"
 printf '%s\n' 'Backup passed; app remains stopped for the approved migration steps.'
 TASK11_BACKUP_SCRIPT
 )
@@ -507,7 +544,7 @@ exit 1
 TASK11_RECOVER_OLD
 ```
 
-脚本因在途非0而退出时，app本来未停；只等待后报告，不改队列。重新备份须在用户/主负责人知情后使用新的时间目录，不能把不完整目录当成功备份。成功时 `cmp` 不输出内容、`diff -rq` 只报告不同文件名（没有差异时无输出），任一差异都会使脚本失败；不运行会打印密钥字节的diff或cmp选项。若已切换新版本后失败，改用第8节回滚。
+脚本因在途非0而退出时，app本来未停；等待任务结束后，直接重跑同一个 `bash backups/backup-rag-20261201.sh`，不重新创建脚本、不改队列。这条正常等待路径不会写backup-dir.txt；每次mktemp创建独立时间目录，即便同秒重跑也不冲突，不完整目录保留且不会被当成功备份。**backup-dir.txt仅在全部校验及sha256sum -c成功后最后落盘**；已有此标记代表备份已经成功，不再次备份。成功时 `cmp` 不输出内容、`diff -rq` 只报告不同文件名（没有差异时无输出），任一差异都会使脚本失败；不运行会打印密钥字节的diff或cmp选项。若已切换新版本后失败，改用第8节回滚。
 
 `secrets`备份含私有运行配置、持久模型加密密钥和既有密码文件，只放本次权限受限目录，保持原属主/权限，不展示内容、不进Git/报告；若预检发现密钥/配置实际位于目录外，先按现有挂载源补齐受限备份，未齐不继续。保留前端current目录和Nginx现配置；把现有站点/网关配置另存到同一受限备份中，源位置由运维沿用现网约定核对，本手册不更改它们。
 
@@ -614,9 +651,39 @@ SELECT count(*) AS chunk_rows,
        count(*) FILTER (WHERE search_tsv IS DISTINCT FROM array_to_tsvector(docask_search_terms(content))) AS inconsistent_tsv
 FROM public.chunk_bge_m3;
 SELECT docask_search_terms('混合检索 NO_ANSWER_PRODUCED');
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_attribute
+      WHERE attrelid = 'public.chunk_bge_m3'::regclass AND attname = 'search_tsv'
+        AND NOT attisdropped AND attgenerated = 's') THEN
+    RAISE EXCEPTION 'STOP: search_tsv is not a stored generated column';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_index i
+      JOIN pg_class c ON c.oid = i.indexrelid JOIN pg_am a ON a.oid = c.relam
+      WHERE i.indexrelid = to_regclass('public.idx_chunk_bge_m3_search_tsv')
+        AND i.indrelid = 'public.chunk_bge_m3'::regclass AND a.amname = 'gin'
+        AND i.indisvalid AND i.indisready) THEN
+    RAISE EXCEPTION 'STOP: search_tsv GIN is missing, invalid or not ready';
+  END IF;
+  IF EXISTS (SELECT 1 FROM public.chunk_bge_m3 WHERE content <> '' AND search_tsv IS NULL) THEN
+    RAISE EXCEPTION 'STOP: body_without_tsv is not zero';
+  END IF;
+  IF EXISTS (SELECT 1 FROM public.chunk_bge_m3
+      WHERE search_tsv IS DISTINCT FROM array_to_tsvector(docask_search_terms(content))) THEN
+    RAISE EXCEPTION 'STOP: inconsistent_tsv is not zero';
+  END IF;
+  IF docask_search_terms('混合检索 NO_ANSWER_PRODUCED')
+      IS DISTINCT FROM ARRAY['answer','no','produced','合检','检索','混合']::text[] THEN
+    RAISE EXCEPTION 'STOP: tokenizer output differs from the frozen assertion';
+  END IF;
+END $$;
 SET LOCAL ROLE exobrain_app;
 SELECT count(*) AS readable_rows, count(search_tsv) AS readable_tsv FROM public.chunk_bge_m3;
 SELECT cardinality(docask_search_terms('混合检索 NO_ANSWER_PRODUCED')) AS usable_terms;
+DO $$ BEGIN
+  IF cardinality(docask_search_terms('混合检索 NO_ANSWER_PRODUCED')) IS DISTINCT FROM 6 THEN
+    RAISE EXCEPTION 'STOP: usable_terms under the application role is not six';
+  END IF;
+END $$;
 SELECT count(*) AS probe_matches FROM public.chunk_bge_m3
 WHERE search_tsv @@ docask_search_query('混合检索 NO_ANSWER_PRODUCED');
 ROLLBACK;
@@ -630,7 +697,7 @@ TASK11_MIGRATE10
 bash /opt/exobrain/release-staging/rag-c8d3d17/preserve.sh after-10
 ```
 
-预期：ivfflat_absent=t且ivfflat_count=0（任一不符停止）；生成列attgenerated=`s`；GIN存在且valid/ready均t；chunk_rows=N、body_without_tsv=0、inconsistent_tsv=0；分词输出与[10-S2](10.md#2-数据库层)原样一致：**`{answer,no,produced,合检,检索,混合}`**；应用角色可读search_tsv、usable_terms=6，匹配数照实记录，不设必须大于0的假断言。SET LOCAL ROLE核对的是实际受限角色的表/函数权限，不仅是管理员能查询。此角色名若不符预检，先报告。
+预期：ivfflat_absent=t且ivfflat_count=0；生成列attgenerated=`s`；GIN存在、实际访问方法为gin且valid/ready均t；chunk_rows=N、body_without_tsv=0、inconsistent_tsv=0；分词输出与[10-S2](10.md#2-数据库层)原样一致：**`{answer,no,produced,合检,检索,混合}`**；应用角色可读search_tsv、usable_terms=6。除行数N由保全cmp外，以上条件都用DO自动断言，任一不符抛错停止，不再仅靠打印/人眼核对。probe_matches照实记录，不设必须大于0的假断言。SET LOCAL ROLE核对的是实际受限角色的表/函数权限，不仅是管理员能查询。此角色名若不符预检，先报告。
 
 10-S2已验证新增行会自动计算；本次生产只做只读权限核对，不为验收向chunk表插测试行。若权限不够，不临时授予超级用户；停下由主负责人审查最小GRANT。任一核对不符不启动新镜像。10事务失败会回滚该次函数/列/GIN变更；先成功的09删除索引独立保留，旧镜像仍可运行（第8节）。
 
@@ -776,7 +843,7 @@ TASK11_SWITCH_IMAGE
 
 ### 新容器身份、挂载、保全及覆盖核对
 
-app已由上块启动；下块只读容器/JAR/目录现值并写本次受限回执，比较的ID和JAR哈希来自第3节的真实产物，不从新容器自身生成“预期值”。保全比较的数据库和所有卷都保持原样；任一差异停止并按第8节处理：
+app已由上块启动；下块只读容器/JAR/目录现值并写本次受限回执，比较的ID和JAR哈希来自第3节的真实产物，不从新容器自身生成“预期值”。身份、挂载/current等差异按第8节处理；after-start保全复查按第2节分流，**仅私有计数变化停止报告、不回滚**，不能当镜像失败：
 
 ```bash
 bash <<'TASK11_VERIFY_STARTED'
@@ -798,7 +865,17 @@ cat "$TASK11_STAGE/mounts-after.tsv"
 cmp -- "$TASK11_STAGE/mounts-before.tsv" "$TASK11_STAGE/mounts-after.tsv"
 readlink -f current > "$TASK11_STAGE/frontend-current-after.txt"
 cmp -- "$TASK11_STAGE/frontend-current.txt" "$TASK11_STAGE/frontend-current-after.txt"
-bash "$TASK11_STAGE/preserve.sh" after-start
+if bash "$TASK11_STAGE/preserve.sh" after-start; then
+  :
+else
+  TASK11_PRESERVE_STATUS=$?
+  if [ "$TASK11_PRESERVE_STATUS" -eq 20 ]; then
+    printf '%s\n' 'STOP_REPORT_ONLY: leave the new app as-is and report private changes; do not roll back.' >&2
+  elif [ "$TASK11_PRESERVE_STATUS" -eq 21 ]; then
+    printf '%s\n' 'ROLLBACK_REQUIRED: follow section 8 before further smoke checks.' >&2
+  fi
+  exit "$TASK11_PRESERVE_STATUS"
+fi
 TASK11_VERIFY_STARTED
 ```
 
@@ -850,14 +927,15 @@ min-score和max-distance都空：有候选时检索层不按分数/距离拒答�
 
 1. 在旧前端展开“执行过程”，取得本次run状态/耗时；同一游客Cookie读取 `GET /api/demo/chat-sessions/<sessionId>/runs`、`GET /api/demo/runs/<runId>`，检查MODEL_CALL、TOOL_CALL、RETRIEVAL、PERSIST_MESSAGE及是否有DELIVERY_REPAIR/ANSWER_FALLBACK。只查看自己的新会话。
 2. **run.events的RETRIEVAL.detail只有OK/NO_MATCH等短状态，不含ranking。** 读取 `GET /api/demo/chat-messages/session/<sessionId>`，在 `data.chatMessages[]` 选择role=tool、`metadata.runId`等于本run且 `metadata.toolResponse.name=KnowledgeTool` 的消息；将其 **content字符串解析为JSON**，读取顶层ranking。相同信封也在 `metadata.toolResponse.responseData`。旧UI若未直接展示JSON，用浏览器Network该响应核对，不为此改前端。
-3. 数据库只读交叉核对时，以本次session/run的参数定位，不全库导出聊天或正文。下块在11-S2提示输入刚取得的非敏感session/run UUID，并通过psql变量转义后只读查询，不依赖其它子进程变量：
+3. 数据库只读交叉核对时，以本次session/run的参数定位，不全库导出聊天或正文。下块的参数1取刚完成冒烟会话的 `sessionId`（个人会话响应/消息接口），参数2取同一会话运行列表响应 `data.runs[].runId`；替换带尖括号的占位参数，保持引号。它们不是凭据；脚本不读终端，通过psql变量转义后只读查询，不依赖其它子进程变量：
 
 ```bash
-bash <<'TASK11_RUN_RECORD'
+bash -s -- '<本次冒烟sessionId>' '<该会话本次runId>' <<'TASK11_RUN_RECORD'
 set -euo pipefail
 cd /opt/exobrain
-read -r -p 'Smoke session UUID: ' TASK11_SESSION_ID < /dev/tty
-read -r -p 'Smoke run UUID: ' TASK11_RUN_ID < /dev/tty
+TASK11_SESSION_ID=${1:?expected smoke session UUID from its session response}
+TASK11_RUN_ID=${2:?expected smoke run UUID from that sessions run list}
+test "$#" -eq 2
 [[ "$TASK11_SESSION_ID" =~ ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$ ]]
 [[ "$TASK11_RUN_ID" =~ ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$ ]]
 docker compose exec -T postgres psql -X -U exobrain -d exobrain -v ON_ERROR_STOP=1 -P pager=off \
@@ -1112,6 +1190,38 @@ finally:
 另用标准库STDIN审计三种合成YAML布局各执行true/false，6次均保持其它键、两阈值为空；重复enabled键拒绝且原文件不变；篡改迁移哈希在执行前拒绝；SPRING_APPLICATION_JSON存在时拒绝并隐藏其值，缺失时通过。辅助演练程序首次生成时因嵌套三引号触发 `SyntaxError: invalid syntax`，接着尝试读取尚未生成的audit.py失败；修正仅在TEMP的辅助程序后完整顺序演练通过，未因此执行或改动生产步骤，失败未当成通过。
 
 收尾以load-env开头的Python3.7标准库审计实际得到：**20个Bash代码块、17个可执行内嵌脚本均通过bash -n；11处本地链接/锚点通过；两份SQL的SHA-256与c8d3d17 Git blob一致；两把密钥及数据库口令的敏感值扫描通过（不输出值）；UTF-8/围栏和唯一修改路径检查通过。** `git diff --check`退出0。未跑Unit、pytest、PostgresIt，未连接生产或本地数据库，未执行真实备份/迁移/配置/启动/冒烟/回滚。仅新增本轮提交 **`Make the runbook rechecks safe while the app is stopped`**；本步单文档限制优先于另建11.md，无其它范围偏离。等待主负责人复审，用户明确批准上线之前不进入11-S2。
+
+### 第三轮返工（2026-12-01）
+
+实际开工三条Git命令得到feat/11-release、HEAD `2637a51 Make the runbook rechecks safe while the app is stopped`、working tree clean。本轮只修改本文件，按用户五项意见落实：
+
+1. 产物记录与冒烟运行读取的四个交互read改为两个 `bash -s -- <参数1> <参数2>` 块，内部用`${1:?...}`/`${2:?...}`取值；参数来源和原有校验规则均写明，不访问终端，可用非交互stdin。
+2. backup-dir.txt保留开头“尚不存在”的检查，但仅在全部备份校验及sha256sum -c通过后写；在途非零不写成功标记，等待后可直接重跑脚本。独立mktemp目录避免同秒重跑撞名，不完整备份目录保留。产物四份回执改为“存在则cmp，相同继续、不同停止；不存在才创建”，中途失败可重跑；各preserve阶段继续独占写入、每阶段只跑一次。
+3. after-start不一致时先输出diff，再按两公开库ID过滤受保护项目；仅CHUNK_ROWS、PRIVATE_DOCUMENT、私有KB_ACTIVE变化返回20，停止报告、不回滚；公开文档/公开KB活动revision/任意向量绑定有差异返回21，按第8节回滚。第7节保留并解释该退出码，不把20当放行或发布失败。09/10后app停止，仍必须完全一致。
+4. 第5节10后新增DO断言：STORED生成列标记s、实际GIN访问方法及valid/ready、body_without_tsv=0、inconsistent_tsv=0、精确分词数组、SET LOCAL ROLE后usable_terms=6；任一不符抛错。probe_matches仍仅记录，不设人为命中门槛。未改两份迁移SQL或其固定哈希。
+5. 重新提取手册命令做完整离线顺序演练，并增加非终端stdin、在途首次非零后重跑、after-start仅私有项目变化；另验证公开文档/公开活动revision/绑定差异分别进入回滚分支。
+
+实际演练命令（TEMP中标准库辅助程序，非仓库文件）：
+
+```powershell
+. .\scripts\load-env.ps1; & 'D:\Soft\Python\Anaconda5.3.0\python.exe' 'C:\Users\Sharmoon\AppData\Local\Temp\jchatmind-release11-third-final-jtp61a2w\audit.py'
+```
+
+结果为 **49个离线shell检查步骤通过**。所有Bash的stdin/stdout/stderr均为管道，先以 `test ! -t 0` 断言非终端，再执行手册提取的块；仅将路径改到合成安装目录、用合成值填位置参数，docker/curl/数据库输出全部由假命令提供。正常路径覆盖预检→备份→09/10及复查→配置→启动核对→合成运行读取→两种回滚；没有真实网络、数据库、镜像、应用或问答调用。
+
+| 新增场景 | 真实离线检查结果 |
+| --- | --- |
+| 非终端stdin | 产物/冒烟参数块均通过，不需tty或交互read |
+| 产物块中途失败后重跑、再以同值重跑 | 合成镜像inspect首次失败为预期注入；回执保留，第二次完成，第三次逐字节相同比较通过 |
+| 在途首次非零、第二次为零 | 首次退出1但app未停、backup-dir.txt不存在；第二次使用新目录完成备份、app停止且最后写入成功目录 |
+| after-start仅私有三类项目变化 | 先打印diff，实际退出20，输出STOP_REPORT_ONLY；新app保持运行，未重启/未调用回滚 |
+| 公开文档、公开活动revision、绑定分别变化 | 三个独立基线/单次after-start回执各退出21，输出ROLLBACK_REQUIRED |
+
+另有2项离线保护检查通过：不同产物参数使已有回执比较失败且原字节不变；重复preserve阶段被独占创建拒绝、原回执不变。DO断言只作本轮源码核对，**没有在真实PostgreSQL执行**，假SQL输出不充当数据库验收数字。
+
+辅助演练首次在新镜像ID比较处退出1，关键输出为 `new-image-id.txt ... running-image-id.txt differ: byte 72, line 1`；原因为Windows假命令输出CRLF，而新参数回执由Bash printf输出LF。修正TEMP模拟驱动为Linux实际使用的LF后，在全新合成目录重跑49项全部通过；没有据此去修改生产命令或抹掉失败记录。合成镜像inspect失败和在途非零属于上述预期分支，不当作生产故障。
+
+收尾重跑 `git diff --check`、链接检查、敏感值扫描及bash -n：20个Bash块/17个可执行内嵌脚本、11处本地链接/锚点、两份固定提交迁移SHA-256、三题原文/来源哈希与唯一修改路径均通过；两把密钥及数据库口令扫描通过，仅报结果不输出值。未跑Unit、pytest、PostgresIt，未连接生产或本地库，未执行真实备份/迁移/配置/启动/冒烟/回滚。新建提交 **`Make the runbook rerunnable and non-interactive`**，不amend、不合并、不推送；本步单文档范围优先于另建11.md的一般要求，无其它偏离。停在主负责人复审及用户明确批准上线之前。
 
 11-S2交付必须填写：实际版本/构建/配置、备份可读与保全、全表N/locale/pgvector/索引、09和10每步SQL及耗时、两开关/空阈值生效证据、三题首次运行/引用/时延/内容结论、保留前端与精选核对、是否回滚、没做或没验证的及原因。报告不能出现口令、密钥、私有网络地址、登录方式或完整secrets/compose。
 
