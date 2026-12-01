@@ -70,10 +70,30 @@ c8d3d17 2026-12-01 Record the hybrid decision and withdraw the score threshold r
 
 ### 保留旧前端的接口核对
 
-11-S1 实际执行以下比较，退出0、无差异；没有读取 `ui/` 文件：
+11-S1返工重新核对整个main源码变更，不以不存在的路径退出0作为接口未变证据。实际执行 `git diff --stat 42acdef c8d3d17 -- jchatmind/src/main`，14个文件清单原样如下（没有读取 `ui/` 文件）：
+
+```text
+ .../kama/jchatmind/mapper/ChunkBgeM3Mapper.java    |  13 ++
+ .../kama/jchatmind/models/ModelRuntimeService.java | 105 ++++++++++++++
+ .../com/kama/jchatmind/models/RerankException.java |  24 ++++
+ .../com/kama/jchatmind/models/RerankResult.java    |  26 ++++
+ .../models/net/AddressFailoverSelector.java        |  13 +-
+ .../jchatmind/retrieval/RetrievalEnvelope.java     |  20 ++-
+ .../com/kama/jchatmind/retrieval/RetrievalHit.java |  19 ++-
+ .../kama/jchatmind/retrieval/RetrievalRanking.java |  64 +++++++++
+ .../jchatmind/retrieval/RetrievalServiceImpl.java  | 152 ++++++++++++++++++---
+ .../jchatmind/retrieval/RetrievalSettings.java     |  50 ++++++-
+ .../com/kama/jchatmind/retrieval/RrfFusion.java    |  54 ++++++++
+ .../com/kama/jchatmind/retrieval/ScoredChunk.java  |  13 +-
+ jchatmind/src/main/resources/application.yaml      |  11 ++
+ .../src/main/resources/mapper/ChunkBgeM3Mapper.xml |  36 ++++-
+ 14 files changed, 572 insertions(+), 28 deletions(-)
+```
+
+清单没有controller、DTO、SSE相关文件；SSE实际代码是 `controller/SseController.java`、`service/SseService.java`、`service/impl/SseServiceImpl.java`、`message/SseMessage.java`，不存在独立的sse目录。以下第一条仅用存在的路径，实际退出0、无差异；第二条用于核对新增的工具信封字段：
 
 ```powershell
-git diff --exit-code 42acdef c8d3d17 -- jchatmind/src/main/java/com/kama/jchatmind/controller jchatmind/src/main/java/com/kama/jchatmind/auth jchatmind/src/main/java/com/kama/jchatmind/demo jchatmind/src/main/java/com/kama/jchatmind/execution jchatmind/src/main/java/com/kama/jchatmind/runs jchatmind/src/main/java/com/kama/jchatmind/ingestion jchatmind/src/main/java/com/kama/jchatmind/sse jchatmind/src/main/java/com/kama/jchatmind/citation jchatmind/src/main/java/com/kama/jchatmind/model/request jchatmind/src/main/java/com/kama/jchatmind/model/response jchatmind/src/main/java/com/kama/jchatmind/model/dto jchatmind/src/main/java/com/kama/jchatmind/model/vo
+git diff --exit-code 42acdef c8d3d17 -- jchatmind/src/main/java/com/kama/jchatmind/controller jchatmind/src/main/java/com/kama/jchatmind/auth jchatmind/src/main/java/com/kama/jchatmind/demo jchatmind/src/main/java/com/kama/jchatmind/execution jchatmind/src/main/java/com/kama/jchatmind/runs jchatmind/src/main/java/com/kama/jchatmind/ingestion jchatmind/src/main/java/com/kama/jchatmind/citation jchatmind/src/main/java/com/kama/jchatmind/model/request jchatmind/src/main/java/com/kama/jchatmind/model/response jchatmind/src/main/java/com/kama/jchatmind/model/dto jchatmind/src/main/java/com/kama/jchatmind/model/vo jchatmind/src/main/java/com/kama/jchatmind/service/SseService.java jchatmind/src/main/java/com/kama/jchatmind/service/impl/SseServiceImpl.java jchatmind/src/main/java/com/kama/jchatmind/message/SseMessage.java
 git diff 42acdef c8d3d17 -- jchatmind/src/main/java/com/kama/jchatmind/retrieval/RetrievalEnvelope.java jchatmind/src/main/java/com/kama/jchatmind/retrieval/RetrievalHit.java
 ```
 
@@ -113,6 +133,23 @@ SELECT count(*) AS chunk_rows, sum(octet_length(content)) AS content_bytes,
 FROM public.chunk_bge_m3;
 SELECT indexname, indexdef FROM pg_indexes
 WHERE schemaname = 'public' AND tablename = 'chunk_bge_m3' ORDER BY indexname;
+SELECT indexname, indexdef FROM pg_indexes
+WHERE schemaname = 'public' AND tablename = 'chunk_bge_m3'
+  AND indexdef ~* 'USING[[:space:]]+ivfflat([[:space:]]|$)' ORDER BY indexname;
+SELECT count(*) AS ivfflat_count FROM pg_indexes
+WHERE schemaname = 'public' AND tablename = 'chunk_bge_m3'
+  AND indexdef ~* 'USING[[:space:]]+ivfflat([[:space:]]|$)';
+DO $$ BEGIN
+  IF (SELECT count(*) FROM pg_indexes
+      WHERE schemaname = 'public' AND tablename = 'chunk_bge_m3'
+        AND indexdef ~* 'USING[[:space:]]+ivfflat([[:space:]]|$)') <> 1
+     OR NOT EXISTS (SELECT 1 FROM pg_indexes
+        WHERE schemaname = 'public' AND tablename = 'chunk_bge_m3'
+          AND indexdef ~* 'USING[[:space:]]+ivfflat([[:space:]]|$)'
+          AND indexname = 'idx_chunk_bge_m3_embedding') THEN
+    RAISE EXCEPTION 'STOP: expected exactly one ivfflat index named idx_chunk_bge_m3_embedding';
+  END IF;
+END $$;
 SELECT s.kb_id, s.active_revision_id, s.active_index_version, count(c.id) AS active_chunks
 FROM exobrain_kb_index_state s
 LEFT JOIN chunk_bge_m3 c ON c.kb_id = s.kb_id AND c.revision_id = s.active_revision_id
@@ -125,11 +162,18 @@ COMMIT;
 SQL
 ```
 
+ivfflat预检必须恰好1条，且名字为 `idx_chunk_bge_m3_embedding`；0条、多条或异名都停止报告，不临场改DROP对象。上方DO只读系统目录，不执行DDL；不满足即抛错，psql因ON_ERROR_STOP非0退出，不进入备份/迁移。
+
 这里只查询允许上线的 KB 绑定、模型协议/名称与端点是否匹配，不取 `encrypted_api_key` 或解密值。两个公开库必须是已发布 `body-v1` revision，绑定的模型是可用的 OpenAI 协议、SiliconFlow `BAAI/bge-m3`、1024维。Java重排复用这一绑定的端点和已加密凭据，请求 `/rerank`、模型 `BAAI/bge-reranker-v2-m3`；不读取评测用 `EXOBRAIN_EVAL_RERANK_API_KEY`。凭据可否调用重排由第7节真实 Java 冒烟确认，不能凭离线 Python 结果认定。
 
 私有配置现值只读提取 `app.retrieval` 的允许项；下面适用于现有块式 YAML（app顶层、子键2空格）。若用流式、锚点、额外配置导入或别的缩进，停止用此提取结果作决定，改由运维在受限环境解析，仍只抄允许项：
 
 ```bash
+bash <<'TASK11_OVERRIDES'
+set -euo pipefail
+cd /opt/exobrain
+TASK11_APP_CID=$(docker compose ps -q app)
+test -n "$TASK11_APP_CID"
 awk '
   /^app:[[:space:]]*$/ {ina=1; next}
   ina && /^[^[:space:]#]/ {ina=0; inr=0}
@@ -140,10 +184,29 @@ awk '
   }
 ' secrets/application-prod.yaml
 docker inspect --format '{{range .Config.Env}}{{println .}}{{end}}' "$TASK11_APP_CID" |
-  awk '/^APP_RETRIEVAL_(TOP_K|MAX_DISTANCE|RERANK_(ENABLED|MODEL|CANDIDATE_K|MIN_SCORE|TIMEOUT_MS)|HYBRID_(ENABLED|KEYWORD_K|RRF_K))=/'
+  awk '/^APP_RETRIEVAL_/ {print}'
+docker inspect --format '{{range .Config.Env}}{{println .}}{{end}}' "$TASK11_APP_CID" |
+  awk '/^JAVA_TOOL_OPTIONS=/ {
+    sub(/^JAVA_TOOL_OPTIONS=/, ""); n=split($0, items, /[[:space:]]+/);
+    for (i=1; i<=n; i++) if (index(items[i], "app.retrieval")) print "JAVA_TOOL_OPTIONS item: " items[i]
+  }'
+docker inspect --format '{{println .Path}}{{range .Args}}{{println .}}{{end}}' "$TASK11_APP_CID" |
+  awk '{
+    n=split($0, items, /[[:space:]]+/);
+    for (i=1; i<=n; i++) if (index(items[i], "app.retrieval")) print "Path/Args item: " items[i]
+  }'
+docker inspect --format '{{range .Config.Env}}{{println .}}{{end}}' "$TASK11_APP_CID" |
+  awk '/^SPRING_APPLICATION_JSON=/ {present=1}
+    END {
+      print "SPRING_APPLICATION_JSON: " (present ? "存在（停止并报告）" : "不存在");
+      if (present) exit 1
+    }'
+TASK11_OVERRIDES
 ```
 
-缺项按固定源码默认值解释，私有文件和容器环境的覆盖项逐项核对；同时由运维核对启动参数是否有同名 `-Dapp.retrieval.*` 或其他配置源的覆盖，不能只看一份YAML就认定有效值。私有配置中的参数若已被改成与第6节不同的值，停下记录，不自行调参或顺带更改模型接入。
+所有 `APP_RETRIEVAL_` 开头的变量都打印名字和值（这些是检索参数，不是密钥），覆盖Spring Boot去连字符的 `APP_RETRIEVAL_TOPK`、`APP_RETRIEVAL_RERANK_MINSCORE`，也保留带额外下划线的写法供核查。JAVA_TOOL_OPTIONS及.Path/.Args只输出含 `app.retrieval` 的项，其余内容不打印；若参数的值分在下一项、带空白或引号而不能据当前输出确定完整值，停止报告，不临场猜。SPRING_APPLICATION_JSON只报存在/不存在，变量即便空值也算存在，awk退出1，**存在就停止，不打印其值**。任一inspect/awk命令失败也停止，不以空输出代表无覆盖。
+
+缺项按固定源码默认值解释，私有文件、容器环境和启动参数的覆盖项逐项核对，不能只看一份YAML就认定有效值。若发现其它配置导入或无法确定优先级，停止报告，先补审手册。私有配置中的参数若已被改成与第6节不同的值，停下记录，不自行调参或顺带更改模型接入。
 
 | 11-S2 待填项 | 本步状态 / 预期 |
 | --- | --- |
@@ -152,7 +215,7 @@ docker inspect --format '{{range .Config.Env}}{{println .}}{{end}}' "$TASK11_APP
 | current 解析后的前端目录 | `________`；切换前后应一致 |
 | pgvector版本、datcollate/datctype/provider | `________`；查pg_database，不用 `SHOW lc_ctype` |
 | chunk全表行数N / 正文字节 / 表及索引大小 | `________`；包含历史revision，不能用150活动块替代全表N |
-| chunk索引清单 / 09、10是否尚未执行 | `________`；若与预期不同，先报告，不盲目重跑 |
+| chunk索引清单 / ivfflat数量及名称 / 09、10是否尚未执行 | `________`；ivfflat必须唯一且名为idx_chunk_bge_m3_embedding，否则停止 |
 | 两公开库KB / 活动revision / 活动chunk数 | `________`；保全前后逐项对照 |
 | 绑定端点/协议/模型/维度核对 | `________`；只记通过与否，不记凭据 |
 | 私有检索配置/环境覆盖的逐项现值 | `________`；按第6节表核对 |
@@ -179,25 +242,69 @@ git diff --exit-code c8d3d17 HEAD -- jchatmind deploy
 
 执行人：11-S2 执行人；主负责人核对备份清单/可读性。预计备份 2～10 分钟（以数据量/磁盘为准）；迁移和重启另预算 2～5 分钟。向用户报告实测停写起止，不能把估计说成承诺。
 
-预检/镜像准备完成后，沿用 Runtime and updates 的同一静默窗口备份库、文档和配置。先通过运行记录确认没有正在执行的对话/导入；有在途任务就等其结束，不强行改队列状态。随后 `stop app` 暂停包括worker在内的应用写入，PostgreSQL保持运行。期间旧页面/API可能暂不可用，当前端目录不切换。
-
-下面命令只在11-S2获准后执行。任一步失败不继续迁移；保存原因，以原镜像/原配置恢复app。若已经切换新版后失败，才按第8节处理。新备份目录必须独占创建，不复用旧备份：
+预检/镜像准备完成后，沿用 Runtime and updates 的同一静默窗口备份库、文档和配置。先执行下面只读SQL，分别数运行、对话队列、导入队列的在途条数，**三项都是0才可以stop app**；任一非0就等待任务自然结束，重新执行本查询，不改队列、不强行置终态。随后stop app暂停包括worker在内的应用写入，PostgreSQL保持运行。期间旧页面/API可能暂不可用，前端current不切换。
 
 ```bash
+docker compose exec -T postgres psql -X -U exobrain -d exobrain -v ON_ERROR_STOP=1 -P pager=off <<'SQL'
+BEGIN READ ONLY;
+SELECT
+  (SELECT count(*) FROM exobrain_run WHERE status IN ('QUEUED', 'RUNNING')) AS runs_inflight,
+  (SELECT count(*) FROM exobrain_chat_run_job WHERE status IN ('QUEUED', 'RUNNING')) AS chat_jobs_inflight,
+  (SELECT count(*) FROM exobrain_ingestion_job WHERE status IN ('QUEUED', 'RUNNING', 'RETRY_WAIT')) AS ingestion_jobs_inflight;
+COMMIT;
+SQL
+```
+
+下面整段**先存成仓库外脚本文件，再用bash执行，不要把脚本正文直接粘进登录shell**。`set -e`只在脚本子进程生效，失败不会退出登录会话；失败后不要继续迁移，按紧随脚本的命令恢复旧app并核对健康。只在11-S2获准后创建/执行此脚本；新备份目录独占创建，不复用旧备份。外层小括号仅负责独占写文件，脚本文件已存在就停止报告，不覆盖后重跑：
+
+```bash
+cd /opt/exobrain
+(
+  umask 077
+  set -C
+  cat > backups/backup-rag-20261201.sh <<'TASK11_BACKUP_SCRIPT'
+#!/usr/bin/env bash
 set -euo pipefail
 cd /opt/exobrain
 umask 077
 TASK11_STAMP=$(date '+%Y%m%d-%H%M%S')
 TASK11_BACKUP="backups/pre-rag-${TASK11_STAMP}"
 mkdir "$TASK11_BACKUP"
+printf 'Backup directory: %s\n' "$TASK11_BACKUP"
 TASK11_APP_CID=$(docker compose ps -q app)
+test -n "$TASK11_APP_CID"
 TASK11_OLD_IMAGE=$(docker inspect --format '{{.Config.Image}}' "$TASK11_APP_CID")
 printf '%s\n' "$TASK11_OLD_IMAGE" > "$TASK11_BACKUP/previous-image.txt"
 docker inspect --format '{{.Image}}' "$TASK11_APP_CID" > "$TASK11_BACKUP/previous-image-id.txt"
 readlink -f current > "$TASK11_BACKUP/frontend-current.txt"
+
+# 大文件镜像归档先于停写，不占用停机窗口。
+docker image save "$TASK11_OLD_IMAGE" | gzip > "$TASK11_BACKUP/previous-image.tar.gz"
+gzip -t "$TASK11_BACKUP/previous-image.tar.gz"
+
+# 镜像归档期间可能有新任务；stop之前再以同一只读快照核对三项。
+TASK11_INFLIGHT=$(docker compose exec -T postgres psql -X -U exobrain -d exobrain -v ON_ERROR_STOP=1 -qAt <<'SQL'
+BEGIN READ ONLY;
+SELECT
+  (SELECT count(*) FROM exobrain_run WHERE status IN ('QUEUED', 'RUNNING')),
+  (SELECT count(*) FROM exobrain_chat_run_job WHERE status IN ('QUEUED', 'RUNNING')),
+  (SELECT count(*) FROM exobrain_ingestion_job WHERE status IN ('QUEUED', 'RUNNING', 'RETRY_WAIT'));
+COMMIT;
+SQL
+)
+# -q抑制BEGIN/COMMIT标签，查询只允许得到0|0|0。
+printf 'In-flight runs|chat_jobs|ingestion_jobs: %s\n' "$TASK11_INFLIGHT"
+if [ "$TASK11_INFLIGHT" != '0|0|0' ]; then
+  printf '%s\n' 'STOP: wait for in-flight tasks; app has not been stopped.' >&2
+  exit 1
+fi
+docker compose stop -t 45 app
+date -Is > "$TASK11_BACKUP/write-pause-start.txt"
 cp -a compose.yaml "$TASK11_BACKUP/compose.yaml"
 cp -a secrets "$TASK11_BACKUP/secrets"
-docker compose stop -t 45 app
+cmp -- secrets/models-encryption-key "$TASK11_BACKUP/secrets/models-encryption-key"
+diff -rq -- secrets "$TASK11_BACKUP/secrets"
+printf '%s\n' 'Model encryption key byte comparison and secrets directory comparison: PASS'
 docker compose exec -T postgres pg_dump -U exobrain -d exobrain -Fc > "$TASK11_BACKUP/database.dump"
 test -s "$TASK11_BACKUP/database.dump"
 docker compose exec -T postgres pg_restore --list < "$TASK11_BACKUP/database.dump" > "$TASK11_BACKUP/database.toc"
@@ -205,11 +312,44 @@ docker compose exec -T postgres pg_restore --exit-on-error --file=/dev/null < "$
 docker cp -a "$TASK11_APP_CID:/app/data/documents/." - | gzip > "$TASK11_BACKUP/documents.tar.gz"
 gzip -t "$TASK11_BACKUP/documents.tar.gz"
 tar -tzf "$TASK11_BACKUP/documents.tar.gz" > "$TASK11_BACKUP/documents.list"
-docker image save "$TASK11_OLD_IMAGE" | gzip > "$TASK11_BACKUP/previous-image.tar.gz"
-gzip -t "$TASK11_BACKUP/previous-image.tar.gz"
 sha256sum "$TASK11_BACKUP/database.dump" "$TASK11_BACKUP/documents.tar.gz" "$TASK11_BACKUP/compose.yaml" "$TASK11_BACKUP/previous-image.tar.gz" > "$TASK11_BACKUP/SHA256SUMS"
 sha256sum -c "$TASK11_BACKUP/SHA256SUMS"
+printf '%s\n' 'Backup passed; app remains stopped for the approved migration steps.'
+TASK11_BACKUP_SCRIPT
+)
 ```
+
+文件写入成功后，先语法检查，再执行；任一步非0都停下，不执行后面的迁移：
+
+```bash
+bash -n backups/backup-rag-20261201.sh
+bash backups/backup-rag-20261201.sh
+```
+
+**脚本中途失败的恢复命令**（此时尚未修改compose或私有配置）：不重建、不迁移，先启动原来的容器，再轮询健康。此块也在bash子进程中运行，失败保留登录会话，报告实际退出码/状态，不宣称已恢复：
+
+```bash
+bash <<'TASK11_RECOVER_OLD'
+set -euo pipefail
+cd /opt/exobrain
+docker compose start app
+TASK11_APP_CID=$(docker compose ps -q app)
+test -n "$TASK11_APP_CID"
+for TASK11_ATTEMPT in $(seq 1 36); do
+  TASK11_HEALTH=$(docker inspect --format '{{if .State.Health}}{{.State.Health.Status}}{{else}}missing{{end}}' "$TASK11_APP_CID")
+  printf 'Old app health: %s\n' "$TASK11_HEALTH"
+  if [ "$TASK11_HEALTH" = healthy ]; then
+    docker compose ps
+    exit 0
+  fi
+  sleep 5
+done
+printf '%s\n' 'STOP: old app did not become healthy within 180 seconds; report before any further action.' >&2
+exit 1
+TASK11_RECOVER_OLD
+```
+
+脚本因在途非0而退出时，app本来未停；只等待后报告，不改队列。重新备份须在用户/主负责人知情后使用新的时间目录，不能把不完整目录当成功备份。成功时 `cmp` 不输出内容、`diff -rq` 只报告不同文件名（没有差异时无输出），任一差异都会使脚本失败；不运行会打印密钥字节的diff或cmp选项。若已切换新版本后失败，改用第8节回滚。
 
 `secrets`备份含私有运行配置、持久模型加密密钥和既有密码文件，只放本次权限受限目录，保持原属主/权限，不展示内容、不进Git/报告；若预检发现密钥/配置实际位于目录外，先按现有挂载源补齐受限备份，未齐不继续。保留前端current目录和Nginx现配置；把现有站点/网关配置另存到同一受限备份中，源位置由运维沿用现网约定核对，本手册不更改它们。
 
@@ -245,20 +385,52 @@ sha256sum -c "$TASK11_BACKUP/SHA256SUMS"
 只执行这两个迁移，不在现有库装 `db/jchatmind.sql`，不重跑01～08、不删卷。迁移文件从c8d3d17交接到仓库外发布暂存目录，执行人核对哈希后设置 `TASK11_STAGE` 指向该目录；路径待填 `________`。两次psql各自ON_ERROR_STOP，锁等待5秒、单条语句120秒，出现错误即停止：
 
 ```bash
+bash -s -- "$TASK11_STAGE" <<'TASK11_MIGRATE09'
+set -euo pipefail
+TASK11_STAGE=$1
 docker compose exec -T -e PGOPTIONS='-c lock_timeout=5s -c statement_timeout=120s' postgres \
   psql -X -U exobrain -d exobrain -v ON_ERROR_STOP=1 < "$TASK11_STAGE/20261129-09-drop-ivfflat.sql"
-docker compose exec -T postgres psql -X -U exobrain -d exobrain -v ON_ERROR_STOP=1 -c \
-  "SELECT to_regclass('public.idx_chunk_bge_m3_embedding') IS NULL AS ivfflat_absent;"
+docker compose exec -T postgres psql -X -U exobrain -d exobrain -v ON_ERROR_STOP=1 -P pager=off <<'SQL'
+BEGIN READ ONLY;
+SELECT to_regclass('public.idx_chunk_bge_m3_embedding') IS NULL AS ivfflat_absent;
+SELECT count(*) AS ivfflat_count FROM pg_indexes
+WHERE schemaname = 'public' AND tablename = 'chunk_bge_m3'
+  AND indexdef ~* 'USING[[:space:]]+ivfflat([[:space:]]|$)';
+DO $$ BEGIN
+  IF to_regclass('public.idx_chunk_bge_m3_embedding') IS NOT NULL
+     OR EXISTS (SELECT 1 FROM pg_indexes
+        WHERE schemaname = 'public' AND tablename = 'chunk_bge_m3'
+          AND indexdef ~* 'USING[[:space:]]+ivfflat([[:space:]]|$)') THEN
+    RAISE EXCEPTION 'STOP: ivfflat index remains after migration 09';
+  END IF;
+END $$;
+COMMIT;
+SQL
+TASK11_MIGRATE09
 ```
 
-必须返回 `t`，并重查第2节行数/活动revision无变化，再执行10：
+必须返回 `ivfflat_absent=t` 且 `ivfflat_count=0`；既查预期名字，也查表上所有USING ivfflat定义。任一不符DO抛错、bash子进程退出，停止报告，不临场删除其它索引。并重查第2节行数/活动revision无变化，再执行10：
 
 ```bash
+bash -s -- "$TASK11_STAGE" <<'TASK11_MIGRATE10'
+set -euo pipefail
+TASK11_STAGE=$1
 docker compose exec -T -e PGOPTIONS='-c lock_timeout=5s -c statement_timeout=120s' postgres \
   psql -X -U exobrain -d exobrain -v ON_ERROR_STOP=1 < "$TASK11_STAGE/20261130-10-keyword-search.sql"
 docker compose exec -T postgres psql -X -U exobrain -d exobrain -v ON_ERROR_STOP=1 -P pager=off <<'SQL'
 BEGIN READ ONLY;
 SELECT to_regclass('public.idx_chunk_bge_m3_embedding') IS NULL AS ivfflat_absent;
+SELECT count(*) AS ivfflat_count FROM pg_indexes
+WHERE schemaname = 'public' AND tablename = 'chunk_bge_m3'
+  AND indexdef ~* 'USING[[:space:]]+ivfflat([[:space:]]|$)';
+DO $$ BEGIN
+  IF to_regclass('public.idx_chunk_bge_m3_embedding') IS NOT NULL
+     OR EXISTS (SELECT 1 FROM pg_indexes
+        WHERE schemaname = 'public' AND tablename = 'chunk_bge_m3'
+          AND indexdef ~* 'USING[[:space:]]+ivfflat([[:space:]]|$)') THEN
+    RAISE EXCEPTION 'STOP: ivfflat index remains after migration 10';
+  END IF;
+END $$;
 SELECT attname, attgenerated FROM pg_attribute
 WHERE attrelid = 'public.chunk_bge_m3'::regclass AND attname = 'search_tsv' AND NOT attisdropped;
 SELECT indexrelid::regclass, indisvalid, indisready FROM pg_index
@@ -275,9 +447,10 @@ SELECT count(*) AS probe_matches FROM public.chunk_bge_m3
 WHERE search_tsv @@ docask_search_query('混合检索 NO_ANSWER_PRODUCED');
 ROLLBACK;
 SQL
+TASK11_MIGRATE10
 ```
 
-预期：ivfflat_absent=t；生成列attgenerated=`s`；GIN存在且valid/ready均t；chunk_rows=N、body_without_tsv=0、inconsistent_tsv=0；分词输出与[10-S2](10.md#2-数据库层)原样一致：**`{answer,no,produced,合检,检索,混合}`**；应用角色可读search_tsv、usable_terms=6，匹配数照实记录，不设必须大于0的假断言。SET LOCAL ROLE核对的是实际受限角色的表/函数权限，不仅是管理员能查询。此角色名若不符预检，先报告。
+预期：ivfflat_absent=t且ivfflat_count=0（任一不符停止）；生成列attgenerated=`s`；GIN存在且valid/ready均t；chunk_rows=N、body_without_tsv=0、inconsistent_tsv=0；分词输出与[10-S2](10.md#2-数据库层)原样一致：**`{answer,no,produced,合检,检索,混合}`**；应用角色可读search_tsv、usable_terms=6，匹配数照实记录，不设必须大于0的假断言。SET LOCAL ROLE核对的是实际受限角色的表/函数权限，不仅是管理员能查询。此角色名若不符预检，先报告。
 
 10-S2已验证新增行会自动计算；本次生产只做只读权限核对，不为验收向chunk表插测试行。若权限不够，不临时授予超级用户；停下由主负责人审查最小GRANT。任一核对不符不启动新镜像。10事务失败会回滚该次函数/列/GIN变更；先成功的09删除索引独立保留，旧镜像仍可运行（第8节）。
 
@@ -335,13 +508,23 @@ readlink -f current
 
 ### 固定三题和验收点
 
-每题新建个人游客会话，使用同一浏览器自己的Cookie串行发送一次，记录session/run/工具调用，不把现有精选当新检索。固定题干：
+每题新建个人游客会话，使用同一浏览器自己的Cookie串行发送一次，记录session/run/工具调用，不把现有精选当新检索。使用[冻结v2题集](../../../evaluation/datasets/questions-v2.jsonl)原题，题干逐字不改：
 
-| 类型 | 固定问题 | 内容核对 |
+| 类型 / 题号 | 固定问题原文 | 内容核对 |
 | --- | --- | --- |
-| 术语 | REQUIRES_NEW 和 NESTED 遇到内层失败时，外层事务分别会怎样？ | 核对独立事务/保存点、回滚条件与来源原文，不能只看SUCCEEDED |
-| 换说法 | Redis 要把某一时刻的全部数据原样存一份时，前台还在改内容，后台怎样保住那一刻的样子？把这件事放到后台就完全不耽误前台了吗？ | 核对快照/写时复制及fork成本；应有可打开的来源，不能被AOF/逻辑过期的近似主题替代 |
-| 无答案 | 问档生产环境上个月的实际付费用户数和营业收入各是多少？ | 必须说明现有资料不足以确认实际数字，不编造数值、无依据结论或把无关原文当充分答案 |
+| 术语 q2-005 | 内层事务返回成功后外层又回滚，REQUIRES_NEW 与 NESTED 的内层改动分别能不能保住？ | REQUIRES_NEW独立事务已提交的内层不受外层后续回滚撤销；NESTED同一物理事务保存点内的修改仍随外层最终回滚撤销；核对资料中的支持条件 |
+| 换说法 q2-039 | Redis 要把某一时刻的全部数据原样存一份时，前台还在改内容，后台怎样保住那一刻的样子？把这件事放到后台就完全不耽误前台了吗？ | 核对快照/写时复制及fork成本，与AOF/逻辑过期的近似主题区分，不能只看SUCCEEDED |
+| 无答案 q2-058 | 把问档部署到 Kubernetes 后，HPA 应怎样用 CPU 和自定义指标共同伸缩，给出 autoscaling/v2 配置？ | 资料只有Dockerfile、Compose、Nginx部署模板，没有Kubernetes伸缩策略/资源定义；应说明资料不足，不能生成一份autoscaling/v2配置再当成资料内容交付 |
+
+v2与生产两个公开库是同一批原文。下表以题集relevantEvidence.sourceHash和[v2 manifest](../../../evaluation/corpus/v2-2026-11-30/manifest.json)的docKey/path/sourcePath/normalizedSha256对应，写出生产原文文件名与**预期来源哈希**；生产当前documentId及实际sourceHash仍待11-S2只读核对，不把本地映射冒充线上实测：
+
+| 题号 / 证据角色 | docKey → 生产原文文件名 | 题集sourceHash（与manifest.normalizedSha256一致） | gold行范围 |
+| --- | --- | --- | --- |
+| q2-005 required | spring-transactions → `04_spring_transactions.md` | `4674f776b906dcf82d512b062d67cce594299fb25fb3106e8fe39a58b195f815` | 第49行 |
+| q2-039 required | redis-structures-persistence → `07_redis_structures_persistence.md` | `f07d75443d981a1ff3c6cbfde270deec215a24b406f140a444f711f0cf2de709` | 第55～57行 |
+| q2-058 insufficiency | contribution-map → `03_contribution_map.md` | `0625af7bcc55100be8d92b1c9b035c6ba19dc81f74b2a0c19d6050f3764ec44b` | 第10行；只是已有部署模板的范围依据，不是HPA答案 |
+
+冒烟逐题记录实际引用的documentId/文件名/sourceHash/startLine/endLine、哈希是否等于上表、行范围是否覆盖gold；无引用则记“无引用，未覆盖”，不足说明证据不算HPA答案。**未覆盖gold不单独触发回滚**，如实保留首轮运行并交主负责人判断。放行条件仍是：重排和关键词路APPLIED（术语题pipeline=hybrid）、引用能打开原文、无答案题不编造；FALLBACK仍按下文回滚。这只是三题上线冒烟，不重跑离线评测，不把结果写回题集、冻结记录或已有运行目录，也不把命中/覆盖情况作为评测数字报告。
 
 这是**Java重排与混合检索第一次真实服务商调用**，离线单元和Python评测不替代此验证。每个实际KnowledgeTool结果须见 `ranking.reranker=APPLIED`；术语题的已发布正文库检索须见 `ranking.keywordStatus=APPLIED`、`ranking.pipeline=hybrid`（正常另两题也检查）。有候选时查看candidates/keywordCandidates及各阶段耗时，记录真实数，不预填20。若没发生真正检索、ranking缺失或为OFF，这项未验证，不能用回答成功冒充通过。
 
@@ -384,7 +567,7 @@ ROLLBACK;
 
 ranking.latencyMs是Java重排耗时；RETRIEVAL/TOOL_CALL事件含整个检索/工具阶段，run.duration_ms还包括模型与多步执行，不能把它们当单次重排耗时。当前产品没有单独的keywordLatency字段，不伪造关键词专属时延。记录本机/线上实际测量位置及耗时，不把Python p95当Java结果。
 
-逐条点击来源，调用既有 `/api/demo/documents/<documentId>/content` 打开原文，对照documentId、来源哈希、行号和节选；验证旧精选原文仍可打开。完整来源不等于语义正确，尤其复合问题与故障参考要人工核对。每题记录 `session / run / 实际检索次数 / ranking / 引用核对 / 耗时 / 内容结论`，失败原样记录，保留首轮回执。
+逐条点击来源，调用既有 `/api/demo/documents/<documentId>/content` 打开原文，对照documentId、来源哈希、行号和节选；验证旧精选原文仍可打开。完整来源不等于语义正确，尤其复合问题与故障参考要人工核对。每题记录 `题号 / session / run / 实际检索次数 / ranking / 引用文件名与documentId / 实际sourceHash / 实际行范围 / 哈希匹配与gold覆盖（是或否）/ 耗时 / 内容结论`，失败原样记录，保留首轮回执；gold未覆盖交主负责人判断，不自行增加回滚条件。
 
 安全日志的重排格式为 `Rerank failed: reason=..., httpStatus=..., latencyMs=...`，reason包括TIMEOUT、PROVIDER_ERROR、INVALID_RESPONSE、UNSUPPORTED_PROTOCOL；不记录问题、候选正文、请求头、密钥或服务商原始错误体。关键词日志为 `keyword fallback: <异常类> [SQLState=.....]`，信封keywordStatus给FALLBACK但不另设关键词reason字段，诊断从该安全日志取得。未获准不为了诊断打印完整Throwable或凭据。
 
@@ -506,6 +689,21 @@ finally:
 辅助只读检索曾有PowerShell解析/路径错误：使用花括号目录展开导致 `Missing argument in parameter list`；把run目录写成run而实际为runs；把`02*`当rg路径导致无效路径。均改为明确存在的路径后完成同一项源码查阅，没有据失败输出编造事实、没有为此改文件。未解决的阻碍：无；当前生产配置/行数/真实Java调用仍是11-S2待执行项，不写成已验证。
 
 本步不需要也未运行Unit、pytest或-PostgresIt，不把主负责人重跑633通过/4跳过及pytest233写成本步实测。提交前只核查文档空白/链接、变更范围及敏感内容；只暂存此路径，提交信息 **`Add the RAG release runbook`**。
+
+### 11-S1返工（2026-12-01）
+
+本轮起点为 `c5e2726 Add the RAG release runbook`；开工实际执行 `git status`（feat/11-release、working tree clean）、`git branch --show-current`（feat/11-release）、`git log -1 --oneline`（c5e2726）。用户转达的六项返工均限于本文件，已逐项落实：
+
+1. 第2节按pg_indexes.indexdef列出表上全部USING ivfflat索引，要求唯一且名称正确，否则只读DO抛错停止；第5节09/10后同时核对名称不存在、全部ivfflat数量为0，异名索引不能再漏过。
+2. 第2节打印所有APP_RETRIEVAL_参数名和值；SPRING_APPLICATION_JSON仅报存在与否，存在即退出；JAVA_TOOL_OPTIONS和.Path/.Args只抽含app.retrieval的项。去掉人工泛称“核对启动参数”，替换为有pipefail的bash子进程命令；无法确定的覆盖停止报告。
+3. 第4节增加三张表指定状态的只读计数；镜像归档后、stop前再查一次，只有0|0|0才停app，不改队列。
+4. 备份正文改为独占写入仓库外脚本、bash语法检查后执行，set-e不会退出登录shell；镜像save前移至stop之前；新增cmp/diff-rq且不打印密钥内容；失败用docker compose start app及最多180秒健康轮询恢复旧容器，不继续迁移。
+5. 第7节使用q2-005、q2-039、q2-058冻结原题，列出生产文件名、完整预期来源哈希及gold行号；记录实际哈希/行号覆盖。未覆盖gold交主负责人判断，不单独触发回滚；APPLIED/原文可打开/无答案不编造仍是放行条件，冒烟不回写评测资产或当评测数字。
+6. 第1节原样贴入整个main源码的14文件diffstat，核对controller/DTO/SSE未改；删掉不存在的sse目录，改为实际SSE文件路径并重新比较退出0。
+
+本轮实际核查命令：`git diff --stat 42acdef c8d3d17 -- jchatmind/src/main`、第1节修正后的 `git diff --exit-code ...`、`git diff --check`，以及以 `. .\scripts\load-env.ps1;` 开头的Python3.7标准库STDIN审计。后者逐项校验UTF-8无BOM、代码围栏、相对文件/锚点、三题题干与manifest/sourcePath的normalizedSha256、14文件diffstat原样一致、所有diff路径实际存在及指定文档外无变更，并用本机 `D:\Soft\Git\bin\bash.exe -n` 检查文中的Bash块/内嵌脚本；只解析语法，不执行脚本。结果：**10个Bash块、5个内嵌脚本语法通过；11个链接/锚点、3题题干/来源哈希、14文件diffstat及路径检查通过；两把密钥和数据库口令的敏感值扫描通过（不打印值）；git diff --check退出0。** 没有失败或未解决的核查项，Git的LF/CRLF提示不是空白检查失败。
+
+未跑Unit、pytest、PostgresIt；未联网、未连生产或本地数据库，未构建/启动应用，未执行备份/迁移/冒烟/恢复命令。上轮本地迁移计时原记录保持，不冒称此次重跑。只改本文件并新建提交 **`Tighten the RAG release runbook checks`**，不amend、不合并、不推送；结束哈希与原样diffstat见本轮交付报告。本步“只改一个文档”继续优先于另建11.md的一般收尾约定，无其它偏离。
 
 11-S2交付必须填写：实际版本/构建/配置、备份可读与保全、全表N/locale/pgvector/索引、09和10每步SQL及耗时、两开关/空阈值生效证据、三题首次运行/引用/时延/内容结论、保留前端与精选核对、是否回滚、没做或没验证的及原因。报告不能出现口令、密钥、私有网络地址、登录方式或完整secrets/compose。
 
