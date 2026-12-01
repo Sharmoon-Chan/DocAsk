@@ -14,7 +14,7 @@
 - [status 第11、13、14、17～19节](status.md)，以及 [11-11 修复/验收记录](20261111-source-answer-fixes.md)。旧发布的镜像、备份位置和通过数只作历史依据。
 - 本次配置决定以 [10.md 第5节](10.md#5-结论与收尾) 和 [status 第19节](status.md) 为准，第18节的旧阈值决定已失效。
 
-下文 Bash 块只供 11-S2 在既有安装目录本地执行，不包含服务器登录方式。`/opt/exobrain` 是 deploy/README 的目录约定，执行时核对；若现值不同，先记录差异，不把模板覆盖到现网。凡有失败、现值不符或待填项未确认，停止后续变更并报告；已经切换后按第8节回滚，**第2节after-start仅私有库计数变化的分支除外：停止报告，不回滚**。
+下文 Bash 块只供 11-S2 在既有安装目录本地执行，不包含服务器登录方式。`/opt/exobrain` 是 deploy/README 的目录约定，执行时核对；若现值不同，先记录差异，不把模板覆盖到现网。凡有失败、现值不符或待填项未确认，停止后续变更并报告；已经切换后按第8节回滚，**第2节after-start仅全表计数或私有库记录（含绑定）新增、删除、改动的分支除外：停止报告，不回滚**。after-start只有公开文档、公开库活动revision或公开库向量绑定的差异才触发保全回滚。
 
 ## 1. 版本与本次一起交付的改动
 
@@ -262,20 +262,21 @@ else
   TASK11_DIFF_STATUS=0
   diff -u -- "$TASK11_STAGE/preserve-baseline.tsv" "$TASK11_STAGE/preserve-after-start.tsv" || TASK11_DIFF_STATUS=$?
   test "$TASK11_DIFF_STATUS" -eq 1
-  # 只排除允许并发变化的三项；公开KB活动范围和所有向量绑定仍受保护。
+  # 私有库记录可随用户操作新增、删除或改动；只保护两个公开库的数据。
   for TASK11_SIDE in baseline after-start; do
     awk -F '\t' -v public_ids="$(cat "$TASK11_STAGE/public-kb-ids.csv")" '
       BEGIN { n=split(public_ids, ids, ","); for (i=1; i<=n; i++) public_kb[ids[i]]=1; }
       $1 == "CHUNK_ROWS" || $1 == "PRIVATE_DOCUMENT" { next; }
       $1 == "KB_ACTIVE" && !($2 in public_kb) { next; }
+      $1 == "KB_EMBEDDING" && !($2 in public_kb) { next; }
       { print; }
     ' "$TASK11_STAGE/preserve-${TASK11_SIDE}.tsv" > "$TASK11_STAGE/preserve-${TASK11_SIDE}-protected.tsv"
   done
   if cmp -s -- "$TASK11_STAGE/preserve-baseline-protected.tsv" "$TASK11_STAGE/preserve-after-start-protected.tsv"; then
-    printf '%s\n' 'STOP_REPORT_ONLY: only CHUNK_ROWS/private KB_ACTIVE/PRIVATE_DOCUMENT changed; do not roll back.' >&2
+    printf '%s\n' 'STOP_REPORT_ONLY: only total count or private KB/document/binding rows were added, removed or changed; do not roll back.' >&2
     exit 20
   fi
-  printf '%s\n' 'ROLLBACK_REQUIRED: public documents/public active revision or vector binding changed; follow section 8.' >&2
+  printf '%s\n' 'ROLLBACK_REQUIRED: public documents/public KB active revision/public KB vector binding changed; follow section 8.' >&2
   exit 21
 fi
 TASK11_PRESERVE_SCRIPT
@@ -286,9 +287,9 @@ TASK11_PRESERVE_SETUP
 
 PUBLIC_DOCUMENT只含这两个公开库活动revision内的文档id、filename、source_hash和chunk数；PRIVATE_DOCUMENT只含KB/document ID和计数，不列私有文件名/正文；KB_ACTIVE覆盖所有库，未发布库显示NULL及legacy范围计数。绑定记录只选非密钥列，端点只记指纹和是否符合预期，不输出私有URL。基线的公开文档数/哈希还须与已知13份来源和第7节gold核对。
 
-本节只执行baseline；after-09、after-10和after-start的实际命令分别放在第5节09后、第5节10后和第7节启动核对中，**每阶段只执行一次**，不得提前跑或再次创建同名回执。09/10后app停止，必须与基线完全一致。after-start新app已可接收私有库上传，若不一致，脚本先打印完整diff（仅公开文件名，私有行只有ID/计数），再分流：仅CHUNK_ROWS、私有KB_ACTIVE、PRIVATE_DOCUMENT变化时退出20，**停下报告、不回滚**；公开文档、公开库活动revision或向量绑定有差异时退出21，**按第8节回滚**。退出0才继续冒烟，不能把20当作放行。
+本节只执行baseline；after-09、after-10和after-start的实际命令分别放在第5节09后、第5节10后和第7节启动核对中，**每阶段只执行一次**，不得提前跑或再次创建同名回执。09/10后app停止，必须与基线完全一致。after-start新app已可接收私有库上传、创建和删除库，若不一致，脚本先打印完整diff（不含私有文件名/正文），再分流：仅CHUNK_ROWS、PRIVATE_DOCUMENT、私有KB_ACTIVE、私有KB_EMBEDDING的新增、删除或改动时退出20，**停下报告、不回滚**；受保护的只有PUBLIC_DOCUMENT、两个公开库的KB_ACTIVE和KB_EMBEDDING，这三类有差异时退出21，**按第8节回滚**。退出0才直接继续冒烟，不能把20当作放行。
 
-仅比较库/索引来源和模型绑定，不比较聊天/运行行；任何KB的向量绑定行仍受保护。精选仅按第7节验证能列出、原文能打开，**不要求前后逐字节相同**。不要重跑本节首次的ivfflat预检SQL。
+仅比较库/索引来源和模型绑定，不比较聊天/运行行；私有库绑定不纳入after-start回滚判断。**退出20后，主负责人看完已打印的diff并同意，才从第7节「再次完整执行第2节的TASK11_OVERRIDES覆盖检查块」接着往下；不重跑after-start，也不覆盖它的回执。** 精选仅按第7节验证能列出、原文能打开，**不要求前后逐字节相同**。不要重跑本节首次的ivfflat预检SQL。
 
 私有配置现值只读提取 `app.retrieval` 的允许项；下面适用于现有块式 YAML（app顶层、子键2空格）。若用流式、锚点、额外配置导入或别的缩进，停止用此提取结果作决定，改由运维在受限环境解析，仍只抄允许项：
 
@@ -358,7 +359,16 @@ git diff --exit-code c8d3d17 HEAD -- jchatmind deploy
 
 第一条必须无差异；源码固定c8d3d17，若本手册之后又改过后端，不继续。真实执行时保留脱敏构建摘要和退出码。当前主负责人验收是 Unit637总数/633通过/4跳过、pytest233；它不是11-S1或未来构建的实跑结果，未来构建仍需通过。
 
-在仓库外新建仅含 `app.jar` 和仓库 `deploy/Dockerfile` 的干净目录，将 `jchatmind/target/jchatmind-0.0.1-SNAPSHOT.jar` 复制为 `app.jar`；用 `Get-FileHash -Algorithm SHA256` 记全哈希，取前12位作第1节标签。按Build节执行 `docker build -t <新标签> -f Dockerfile .`，记录镜像ID/架构，确认与生产架构一致。打包/传递镜像沿用既有产物交接方式；在执行目录装载并核对后，先验证新旧标签都可用，再停写。构建上下文不含 `.env`、secrets、UI产物或任何生产配置。
+在仓库外新建仅含 `app.jar` 和仓库 `deploy/Dockerfile` 的干净目录，将 `jchatmind/target/jchatmind-0.0.1-SNAPSHOT.jar` 复制为 `app.jar`。在该干净目录执行下面命令，**明确转为小写**，不直接使用Get-FileHash默认的大写输出：
+
+```powershell
+$task11JarSha = (Get-FileHash -Algorithm SHA256 app.jar).Hash.ToLowerInvariant()
+$task11JarShort = $task11JarSha.Substring(0, 12)
+$task11JarSha
+$task11JarShort
+```
+
+记录小写完整哈希 `$task11JarSha`；第1节镜像标签后缀使用小写 `$task11JarShort`。下方产物块参数1使用带此小写后缀的完整标签，参数2使用此小写完整哈希；产物块仍严格拒绝大写，不在服务器端悄悄转换。按Build节执行 `docker build -t <新标签> -f Dockerfile .`，记录镜像ID/架构，确认与生产架构一致。打包/传递镜像沿用既有产物交接方式；在执行目录装载并核对后，先验证新旧标签都可用，再停写。构建上下文不含 `.env`、secrets、UI产物或任何生产配置。
 
 ### 从固定提交导出迁移及记录待启镜像
 
@@ -843,7 +853,7 @@ TASK11_SWITCH_IMAGE
 
 ### 新容器身份、挂载、保全及覆盖核对
 
-app已由上块启动；下块只读容器/JAR/目录现值并写本次受限回执，比较的ID和JAR哈希来自第3节的真实产物，不从新容器自身生成“预期值”。身份、挂载/current等差异按第8节处理；after-start保全复查按第2节分流，**仅私有计数变化停止报告、不回滚**，不能当镜像失败：
+app已由上块启动；下块只读容器/JAR/目录现值并写本次受限回执，比较的ID和JAR哈希来自第3节的真实产物，不从新容器自身生成“预期值”。身份、挂载/current等差异按第8节处理；after-start保全复查按第2节分流，**仅全表计数或私有库记录（含绑定）的新增、删除、改动停止报告、不回滚**，只有公开文档、公开库活动revision或公开库绑定差异才触发保全回滚，不能把正常私有库操作当镜像失败：
 
 ```bash
 bash <<'TASK11_VERIFY_STARTED'
@@ -870,16 +880,16 @@ if bash "$TASK11_STAGE/preserve.sh" after-start; then
 else
   TASK11_PRESERVE_STATUS=$?
   if [ "$TASK11_PRESERVE_STATUS" -eq 20 ]; then
-    printf '%s\n' 'STOP_REPORT_ONLY: leave the new app as-is and report private changes; do not roll back.' >&2
+    printf '%s\n' 'STOP_REPORT_ONLY: total count/private rows changed; leave the new app as-is, report and wait for review; do not roll back.' >&2
   elif [ "$TASK11_PRESERVE_STATUS" -eq 21 ]; then
-    printf '%s\n' 'ROLLBACK_REQUIRED: follow section 8 before further smoke checks.' >&2
+    printf '%s\n' 'ROLLBACK_REQUIRED: protected public data changed; follow section 8 before further smoke checks.' >&2
   fi
   exit "$TASK11_PRESERVE_STATUS"
 fi
 TASK11_VERIFY_STARTED
 ```
 
-然后**再次完整执行第2节的TASK11_OVERRIDES覆盖检查块**：这次YAML、环境和.Path/.Args属于新镜像容器，以第6节表判定真正生效值；停机时旧容器的输出不作本次生效证据。日志只筛指定安全行，下面块在启动核对后跑一次、三题冒烟后再跑一次；0匹配行是正常结果，awk退出0，不因grep的无匹配退出1而误报失败：
+然后**再次完整执行第2节的TASK11_OVERRIDES覆盖检查块**：after-start退出0时直接到这里；若退出20，须先由主负责人看完diff并同意，再从本段接着往下，**不重跑after-start**。这次YAML、环境和.Path/.Args属于新镜像容器，以第6节表判定真正生效值；停机时旧容器的输出不作本次生效证据。日志只筛指定安全行，下面块在启动核对后跑一次、三题冒烟后再跑一次；0匹配行是正常结果，awk退出0，不因grep的无匹配退出1而误报失败：
 
 ```bash
 bash <<'TASK11_SAFE_LOGS'
@@ -1222,6 +1232,34 @@ finally:
 辅助演练首次在新镜像ID比较处退出1，关键输出为 `new-image-id.txt ... running-image-id.txt differ: byte 72, line 1`；原因为Windows假命令输出CRLF，而新参数回执由Bash printf输出LF。修正TEMP模拟驱动为Linux实际使用的LF后，在全新合成目录重跑49项全部通过；没有据此去修改生产命令或抹掉失败记录。合成镜像inspect失败和在途非零属于上述预期分支，不当作生产故障。
 
 收尾重跑 `git diff --check`、链接检查、敏感值扫描及bash -n：20个Bash块/17个可执行内嵌脚本、11处本地链接/锚点、两份固定提交迁移SHA-256、三题原文/来源哈希与唯一修改路径均通过；两把密钥及数据库口令扫描通过，仅报结果不输出值。未跑Unit、pytest、PostgresIt，未连接生产或本地库，未执行真实备份/迁移/配置/启动/冒烟/回滚。新建提交 **`Make the runbook rerunnable and non-interactive`**，不amend、不合并、不推送；本步单文档范围优先于另建11.md的一般要求，无其它偏离。停在主负责人复审及用户明确批准上线之前。
+
+### 第四轮返工（2026-12-01）
+
+实际开工执行 `git status`、`git branch --show-current`、`git log -1 --oneline`，得到feat/11-release、HEAD `32e341a Make the runbook rerunnable and non-interactive`、working tree clean。用户转达的主负责人本机PostgreSQL17.11复核：首次/09后/10后只读DO正向通过，故意改错分词数组、usable_terms、GIN名称/访问方法、生成列均抛出对应STOP；应用角色补齐生产同样授权后通过；非终端产物回执重跑/不同值停止也符合预期。以上是**主负责人复核结果**，不是本轮重新执行数据库测试。
+
+本轮只作两项修改：after-start过滤新增“私有KB_EMBEDDING跳过”，受保护项目只剩公开文档、两个公开库的活动revision和绑定；两条分流提示及开头/第2节/第7节说明同步。私有库新增、删除、上传、绑定改动均退出20，停下报告不回滚；公开库三类变化退出21，按第8节回滚。退出20后经主负责人查看diff同意，从第7节TASK11_OVERRIDES覆盖检查接着往下，**不重跑after-start**。09/10后保全仍必须完全一致，各阶段独占回执不改。前面第三轮“任意向量绑定受保护”的记录为当时规则，**已由本轮收窄为公开库绑定**。
+
+第3节改用 `(Get-FileHash -Algorithm SHA256 app.jar).Hash.ToLowerInvariant()`；完整哈希、前12位镜像标签后缀、产物块两个参数统一使用小写值。服务器产物块严格小写校验保持，不静默转换输入。
+
+本轮相关离线演练实际命令（仅TEMP辅助程序及合成数据，未保存到仓库）：
+
+```powershell
+. .\scripts\load-env.ps1; & 'D:\Soft\Python\Anaconda5.3.0\python.exe' 'C:\Users\Sharmoon\AppData\Local\Temp\jchatmind-release11-fourth-audit-rd8htb38\audit.py'
+```
+
+程序直接提取手册preserve.sh及产物块，仅把安装目录改到TEMP、以合成回执代替Docker/SQL输出。**28个相关离线场景全部通过**，stdin均为管道；每个preserve场景也验证重复执行被独占创建拒绝，原阶段回执不变：
+
+| 场景 | 实测退出码 / 断言 |
+| --- | --- |
+| 已有私有库上传、新建私有库并上传、新建空私有库、删除私有库、已有私有库绑定变化 | 5项各返回20，打印diff及STOP_REPORT_ONLY，不输出ROLLBACK_REQUIRED |
+| 公开文档哈希、公开库活动revision、公开库绑定，各仅改一项 | 3项各返回21，打印diff及ROLLBACK_REQUIRED |
+| 上述8种差异分别在after-09、after-10发生 | 共16项各返回1，保持停机阶段完全一致要求，不走after-start分流 |
+| after-start与基线一致 | 1项返回0 |
+| 产物参数全小写、大写JAR哈希、大写标签后缀 | 3项分别返回0、1、1；两种大写拒绝均未写新镜像身份回执 |
+
+另在TEMP的合成app.jar上实际执行PowerShell Get-FileHash及ToLowerInvariant，完整64位哈希和12位后缀均通过区分大小写的 `[0-9a-f]` 断言；此合成文件不是真实构建产物。本轮无非预期检查失败；负向用例的退出1是预期拒绝，不是运行错误。
+
+收尾重跑 `git diff --check`、链接检查、敏感值扫描、`bash -n`：20个Bash代码块、17个可执行内嵌脚本、11处本地链接/锚点、两份固定迁移哈希、三题原文/来源哈希与唯一变更路径核对均通过；两把密钥及数据库口令扫描通过，只报结果不输出值。只改本文件并新建提交 **`Narrow the after-start rollback to public data`**，不amend、不合并、不推送。未连接生产或本地数据库，未执行真实备份/迁移/配置/启动/冒烟/回滚，未跑Unit、pytest、PostgresIt；主负责人数据库实测不冒充本轮结果。本步单文档范围优先于另建11.md的一般收尾要求，无其它偏离。等待主负责人复审及用户明确批准上线。
 
 11-S2交付必须填写：实际版本/构建/配置、备份可读与保全、全表N/locale/pgvector/索引、09和10每步SQL及耗时、两开关/空阈值生效证据、三题首次运行/引用/时延/内容结论、保留前端与精选核对、是否回滚、没做或没验证的及原因。报告不能出现口令、密钥、私有网络地址、登录方式或完整secrets/compose。
 
