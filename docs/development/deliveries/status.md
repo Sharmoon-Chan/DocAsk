@@ -473,3 +473,96 @@ dev间隔也保留：分数阈值距最低有答案分a约0.231、距max(R)约0.
 仓库application.yaml仍rerank.enabled=false、hybrid.enabled=false，min-score/max-distance留空；本节true取值仅在后续发布时外部配置，本步骤不部署、不合并、不推送。样本小且按题配对包含同义组相关题，不构成生产泛化、统计非劣或生成答案质量保证。
 
 证据：[10.md第4、5节](10.md)、[ADR 0009](../../adr/0009-keyword-and-hybrid-retrieval.md)、[四组报告](../../../evaluation/runs/v2-hybrid-rerank/evaluation-report.md)、[冻结阈值复核存档](../../../evaluation/runs/v2-hybrid-rerank/refusal-test-v2.json)。10-S5本轮回归的实际命令和结果见10.md第5节，不使用S4/主负责人数字冒充本轮运行。
+
+## 20. 11-S2上线预检暂停：现网身份与手册不符（2026-12-02）
+
+本次用户已在同一会话明确写出「批准按手册上线」，并要求先执行第2节、完成后等待「继续」。执行人为当前会话，工作目录为 `D:\Code\Java\JChatMind`，分支 `feat/11-release`，本步骤起始提交 `37711db Narrow the after-start rollback to public data`。本节只记录实际执行情况，不表示完成上线或放行；手册 `release-rag-20261201.md` 未修改。
+
+开工三条命令实际输出如下，均退出0；2026-12-02恢复执行前再次执行，结果相同：
+
+```text
+git status
+On branch feat/11-release
+nothing to commit, working tree clean
+
+git branch --show-current
+feat/11-release
+
+git log -1 --oneline
+37711db Narrow the after-start rollback to public data
+```
+
+此前 `git rev-parse main feat/11-release` 确认两个引用均为 `37711db3104f9e33b62ff9a97417d9495dfc9ce7`；`git diff --name-only c8d3d17 HEAD` 只列出本次上线手册。后端源码固定提交仍为 `c8d3d17`，未进入构建。最初因连接目标尚未明确暂停，用户补充后已明确；所有本次传输和执行均使用「本机已配置的 SSH」，连接参数不写入记录。本机连接配置未改。
+
+### 20.1 文件通道、命令及退出码
+
+本机Python3.7通过 `subprocess.check_output(['git', 'show', 'HEAD:docs/development/deliveries/release-rag-20261201.md'])` 取得原始字节，仅切出第2节四个Bash块，不替换文字；逐块验证UTF-8、无BOM、LF后写至仓库外独立临时目录。脚本正文未经过PowerShell文本读写、here-string或管道。服务器脚本目录为 `/tmp/jchatmind-release11-s2-z36mrjzb/`，与预检独占创建的 `/opt/exobrain/release-staging/rag-c8d3d17/` 分离。
+
+文件传输退出0。远端实际校验命令如下，退出0；四个文件的本机/服务器完整SHA-256全部相同：
+
+```text
+sha256sum -- /tmp/jchatmind-release11-s2-z36mrjzb/s02-01-preflight.sh /tmp/jchatmind-release11-s2-z36mrjzb/s02-02-database.sh /tmp/jchatmind-release11-s2-z36mrjzb/s02-03-preserve-setup.sh /tmp/jchatmind-release11-s2-z36mrjzb/s02-04-overrides.sh
+```
+
+| 文件 / 手册块 | SHA-256 | 执行结果 |
+| --- | --- | --- |
+| `s02-01-preflight.sh` / TASK11_PREFLIGHT | `441674a3b7f77d76c26d3b268db132cb983410fd02469bcf6ae86ba4213cd494` | 已执行，退出0；身份比对与手册预期不符后停止 |
+| `s02-02-database.sh` / 首次数据库只读SQL | `f06e0bdab4e733c3d48607708083076a9b2eab1c9be5b770bb663875184e110d` | 未执行；在前一块核对时已触发停止条件 |
+| `s02-03-preserve-setup.sh` / TASK11_PRESERVE_SETUP | `9a08406322e87325be0bb0802bc321dbec4d5e0ce9e186ae58d45c1043788911` | 未执行；未生成baseline或公开库ID回执 |
+| `s02-04-overrides.sh` / TASK11_OVERRIDES | `4ce6fb263f32eedca717d584532412e92d635b1047d7ebad0f1202405b5d6f12` | 未执行；未读取私有检索配置或容器覆盖项 |
+
+远端实际执行的块命令原文为：
+
+```text
+bash /tmp/jchatmind-release11-s2-z36mrjzb/s02-01-preflight.sh
+```
+
+执行开始 `2026-12-02T13:04:16.624195+08:00`，结束 `2026-12-02T13:04:18.144437+08:00`，退出0。只读输出及退出码已留存于仓库外本次回执。脚本命令成功与上线核对通过是两件事：本次只执行1/4个第2节块，其余3个未执行；镜像标签和JAR哈希两项身份核对未通过，不写成预检通过。
+
+### 20.2 当前身份、挂载及停止原因
+
+安装目录 `/opt/exobrain`。`docker compose ps` 显示app和PostgreSQL均为 `Up 2 weeks (healthy)` / `Up 7 weeks (healthy)`；未执行停止或重建。实际身份与手册第1节历史预期如下：
+
+| 项目 | 手册预期 / 历史依据 | 本次生产实测 |
+| --- | --- | --- |
+| 后端镜像标签 | `exobrain:20261111-6c3292da4de2` | **`exobrain:20261114-failover4`** |
+| 后端镜像ID | 未预填 | `sha256:ac308050eabe470d5c7f08b0c73ab35578cf41fbdb8bdb797dcd07bf4fc7c270` |
+| `/app/app.jar` SHA-256 | `6c3292da4de2cb82a6d8e7e342878acac70c2e6be8d4fae90a364dd1805f4fce` | **`a1f9aa40dc9e161b28f310860678b6ce6e97e621c2528b1fb72318189e83dcac`** |
+| `current`解析后的前端目录 | 历史目录 `source-answer-20261111-223318-c2eee0126e90`，手册称11-17前端尚无发布记录 | `/opt/exobrain/releases/20261117-ui-e055ccc25eb1` |
+| 磁盘 | 须核对备份空间 | 文件系统40G，已用23G，可用15G，使用率61%；尚未核对备份实际所需空间 |
+
+挂载摘要按手册确定排序，实际为：
+
+```text
+bind	-	/run/secrets/application-prod.yaml	false
+bind	-	/run/secrets/bootstrap-admin-password	false
+bind	-	/run/secrets/models-encryption-key	false
+volume	exobrain_documents	/app/data/documents	true
+```
+
+预检已独占创建固定stage目录，并留下 `previous-image.txt`、`previous-image-id.txt`、`previous-jar.sha256`、`frontend-current.txt`、`mounts-before.tsv` 五份回执；后续不得重新执行TASK11_PREFLIGHT覆盖或重建同一stage。未直接读取或输出 `.env`、secrets或compose全文，没有修改生产配置、数据库、镜像、前端current或挂载。
+
+按手册第1节「生产当前标签和JAR身份……若不同……停下报告，不直接覆盖」立即停止。app一直健康运行，未发生停写，因此未执行第4节旧app恢复命令，也未执行第8节回滚。现网前端已指向11-17目录，是另一项与手册历史记录不同的事实；没有读取仓库 `ui/` 文件，也未构建或发布前端。
+
+### 20.3 本次未执行、未验证及待决定事项
+
+| 11-S2交付清单 | 本次实际状态 / 原因 |
+| --- | --- |
+| 版本、构建、产物交接、新镜像ID/架构 | 仅核对现有标签、镜像ID、JAR哈希；第3节未执行，未构建JAR/镜像、未导出迁移、未交接或装载新产物 |
+| 备份路径、dump可读性、文档清单/哈希、配置/密钥备份、旧镜像归档 | 未执行；身份核对不符，未进入第4节；未做恢复演练 |
+| 全表N、正文字节、表/索引大小、locale、pgvector版本、索引清单及ivfflat断言 | 未验证；首次数据库只读SQL尚未执行，不能推断09/10当前状态 |
+| 两公开库ID、body-v1活动revision/计数、13份来源哈希、模型绑定及端点核对、保全baseline | 未验证；TASK11_PRESERVE_SETUP尚未执行；无after-09/after-10/after-start结果 |
+| 09/10实际SQL、每步耗时、锁表预算 | 未执行、未计时；未取得生产N，未计算生产迁移估时或确认停写窗口 |
+| 两开关、空阈值、私有覆盖、权限/主密钥保全 | 未读取或验证；TASK11_OVERRIDES及第6节尚未执行，无配置生效证据 |
+| 第7节首次运行、ranking/APPLIED、引用documentId/文件名/sourceHash/行号/gold、时延、回答内容 | 三题均未执行；未产生本次session/run或Java服务商调用证据 |
+| 旧前端功能、首页、公开目录、精选、原文预览、SSE、未登录管理拒绝、游客隔离 | 仅记录current现值；功能检查未执行，用户浏览器冒烟尚未开始 |
+| 安全日志与放行 | 两次TASK11_SAFE_LOGS均未执行；本次不放行，停在身份差异报告 |
+| 停写开始 / 结束 / 时长 | 未开始 / 未发生 / 无停写窗口；app持续运行 |
+| 回滚 | **未执行回滚**，未停app、未切镜像或修改配置，不填写「回滚通过」 |
+| 自动化测试 | Unit、pytest、PostgresIt均未执行；本次只执行预检，没有代码改动；不引用历史通过数作为本次结果 |
+
+早期整本手册读取曾因工具输出上限截断，随后改用分节读取补全，没有从截断输出推断生产事实。当前未解决的阻碍为生产镜像/JAR与手册基线不符；前端发布历史也有差异，须由主负责人核对实际版本及后续执行依据。在收到明确处理意见和「继续」之前不进入第3节，不临场修改命令或把当前镜像默认为已审查的回滚基线。
+
+收尾实际执行 `git diff --check`，退出0；Git提示新增LF行以后可能转换为CRLF，未报告空白错误。本机新增记录的敏感值扫描通过，仅核对已加载环境值是否出现，不输出值；追加时原有status.md字节保持不变。
+
+本轮只在 `status.md` 新增本节，使用本地提交信息 `Record the RAG release`，不合并、不推送。手册和冻结资产未改；本步骤指定写status.md的收尾要求优先于AGENTS.md另建任务交付文件的一般约定。Git收尾检查结果、结束提交和原样diffstat见交付报告。
