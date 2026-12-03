@@ -23,9 +23,12 @@
 ### 代码与镜像身份
 
 - 后端源码固定为 **`c8d3d17`**。本手册提交只增加文档，不改变该版后端。11-S2 若 HEAD 又有代码变化，停止并重新审查，不换一个提交继续构建。
-- 用户提供及第17节记录的生产镜像是 **`exobrain:20261111-6c3292da4de2`**。历史 JAR SHA-256 是 `6c3292da4de2cb82a6d8e7e342878acac70c2e6be8d4fae90a364dd1805f4fce`。这是 11-11 打的产物，对应源码后来分批在 11-14 提交，**没有一个 Git 提交可与该镜像逐字节对应**。不能把下方比较锚点写成旧镜像的精确源码或宣称已做过旧二进制兼容实测。
+- 12-02 的两次现场执行（由用户提供，本轮未连接生产）确认正在运行 **`exobrain:20261114-failover4`**，镜像 ID `sha256:ac308050eabe470d5c7f08b0c73ab35578cf41fbdb8bdb797dcd07bf4fc7c270`。容器创建于 11-14 19:19:59（+08:00），restarts=0，healthy。
+- `/app/app.jar` 为 63035303 字节，SHA-256 `a1f9aa40dc9e161b28f310860678b6ce6e97e621c2528b1fb72318189e83dcac`；`/app/failover-spi.jar` 为 11783 字节，SHA-256 `8da544ffa38ca47c3d4b2269b4b4abee5f9b3dbc2e1235cbc0c737ce692a9432`。两个文件属主 `0:0`、权限 `0644`。
+- 镜像于 11-14 在服务器构建：`exobrain:20261114-failover` 从 `exobrain:20261111-6c3292da4de2` COPY app.jar；failover4 再从 failover COPY app.jar 和 failover-spi.jar，均未使用 `--chown`。11-11 候选镜像也曾从 `exobrain:20261103-6b04814` COPY app.jar。自定义后缀 `.jar-sha256`、`.candidate` 及 OCI revision/version label 是从 10-20、11-11 层继承来的，**不能作为当前 JAR 的身份证据**。
+- failover4 的 150 个依赖 JAR 清单与本机 c8d3d17 构建完全一致；application.yaml（2825 字节、CRC32 `ed247f96`）及 mapper/ChunkBgeM3Mapper.xml（6950 字节、CRC32 `3befd73c`）等于 42acdef 的 CRLF 检出。models/net class 编译于 11-14 18:52，AddressFailoverSelector.class 为 7477 字节，是 71e8617 之前版本。依据这些证据，它来自 11-14 工作区，源码随后提交为 f653235 到 42acdef；**没有逐字节对应到某个提交**，42acdef 仍只是源码比较锚点。
 - 新标签沿用 11-11 的 `exobrain:<构建日YYYYMMDD>-<JAR_SHA256前12位>` 规则；构建日和短哈希由实际产物产生，**不预填 JAR 哈希**。源码提交另记 `c8d3d17`。待填：新标签 `________`；完整 JAR SHA-256 `________`；镜像 ID/架构 `________`。
-- 生产当前标签和 JAR 身份在 11-S2 按第2节复核；若不同于上面的历史记录，停下报告，不直接覆盖。
+- 续做 11-S2 先按第2节补充预检核对上述现网身份及 12-02 的五份回执；不同就停下报告。新 SPI 完整 SHA-256 另记 `________`。
 
 ### main 的提交清单与范围
 
@@ -68,7 +71,7 @@ c8d3d17 2026-12-01 Record the hybrid decision and withdraw the score threshold r
 
 其余上述提交为文档、评测、校准、测试或前端，不另行导入冻结语料/运行资产到生产。
 
-### 保留旧前端的接口核对
+### 保留现网前端 e055ccc 的接口核对
 
 11-S1返工重新核对整个main源码变更，不以不存在的路径退出0作为接口未变证据。实际执行 `git diff --stat 42acdef c8d3d17 -- jchatmind/src/main`，14个文件清单原样如下（没有读取 `ui/` 文件）：
 
@@ -97,9 +100,9 @@ git diff --exit-code 42acdef c8d3d17 -- jchatmind/src/main/java/com/kama/jchatmi
 git diff 42acdef c8d3d17 -- jchatmind/src/main/java/com/kama/jchatmind/retrieval/RetrievalEnvelope.java jchatmind/src/main/java/com/kama/jchatmind/retrieval/RetrievalHit.java
 ```
 
-第二条显示工具信封 schemaVersion 仍为1，新增可空 `ranking`、`rerankScore`，原字段/旧构造器保留，null 不输出；不是新增或重命名 HTTP/SSE/引用接口。引用登记、公开精选投影、请求/响应 DTO、游客/账号路由和运行读取 API 均在第一条的无差异范围内。关闭两开关的历史字节测试来自 `472ac6b`；不声称本步又在历史生产 JAR 上执行。源码核对支持保留旧前端，真实旧前端兼容仍由11-S2冒烟验收。
+第二条显示工具信封 schemaVersion 仍为1，新增可空 `ranking`、`rerankScore`，原字段/旧构造器保留，null 不输出；不是新增或重命名 HTTP/SSE/引用接口。引用登记、公开精选投影、请求/响应 DTO、游客/账号路由和运行读取 API 均在第一条的无差异范围内。关闭两开关的历史字节测试来自 `472ac6b`；不声称本步又在历史生产 JAR 上执行。源码核对支持保留现网前端 e055ccc，实际兼容仍由11-S2冒烟验收。
 
-11-17 的 `8730b02`、`e5602aa`、`e055ccc` 没有发布记录，本次**不构建/不发布前端，也不切 current**；是否另发由用户决定。历史前端目录 `source-answer-20261111-223318-c2eee0126e90` 仅作预期，现值在第2节待填。
+12-02 实测 current 指向 `/opt/exobrain/releases/20261117-ui-e055ccc25eb1`。11-17 已发布过 `8730b02`、`e5602aa`、`e055ccc` 三次前端；用户提供的 `git diff e055ccc c8d3d17 -- ui` 为空。本次**保留现网前端 e055ccc，不构建、不发布前端，也不切 current**；本轮不读取 ui/。
 
 现有 Build/热升级说明不要求先推送 Git 远端；status 第3节曾把推送 `exobrain` 和触发 CI 作为单独获准的动作。**用户决定项：是否另行授权上线前推送 exobrain/main（可能触发CI）**。本手册不包含推送命令，11-S1不推；若另有外部流程要求推送才能取源码，停下等用户决定，不自行推送。
 
@@ -107,7 +110,7 @@ git diff 42acdef c8d3d17 -- jchatmind/src/main/java/com/kama/jchatmind/retrieval
 
 执行人：11-S2 执行人查询，主负责人核对；预计 5～10 分钟。此节读完、填完并通过后才进入停写。这里只给查询，不代表11-S1已经读取服务器。
 
-在安装目录执行，只输出指定字段，不运行完整 `docker inspect`、`docker compose config` 或 cat 私有配置：
+以下 TASK11_PREFLIGHT 原文保留作历史依据：**12-02 已执行并退出0，stage 及五份回执已存在，续做不要重跑。** 当时第2节其余三块未跑。续做时第一个执行紧随其后的 TASK11_PREFLIGHT_RESUME。所有镜像/环境 JSON 仅在脚本内存解析，不打印全量 inspect、compose 或私有配置。
 
 ```bash
 bash <<'TASK11_PREFLIGHT'
@@ -133,7 +136,69 @@ df -h .
 TASK11_PREFLIGHT
 ```
 
-本次固定发布记录目录为 `/opt/exobrain/release-staging/rag-c8d3d17`（仓库外）；只在首次预检独占创建，已存在就停止报告，不覆盖旧回执。后续块自己重设TASK11_STAGE，不依赖上一个bash子进程的变量。记录目录和数据备份目录不同，文件不进Git。首次预检要求旧app正在运行且健康，才能docker exec核对旧JAR；之后的配置检查可在停止状态运行。容器查询统一用 `docker compose ps -a -q app`，不会把已停止容器当不存在。
+### 续做第一块：复核原回执并补记 SPI
+
+本块可重跑；原五份回执必须已经存在，任何不一致都停止报告。12-02 可用空间约15G，镜像有21个tag；重新确认备份空间，但不清理 `/tmp` 的 app-failover*.jar 或 failover-build*/，也不删旧镜像。现场 JAVA_TOOL_OPTIONS 首项为指定 bootclasspath，另有四个 APP_MODELS_FAILOVER_ 变量，port=443、probe timeout=800ms、cache=30000ms；hosts 的值不记录。现场两条启用日志已出现，启动自检8个边缘地址有3个不通。
+
+```bash
+bash <<'TASK11_PREFLIGHT_RESUME'
+set -euo pipefail
+set -C
+cd /opt/exobrain
+umask 077
+TASK11_STAGE=/opt/exobrain/release-staging/rag-c8d3d17
+test -d "$TASK11_STAGE"
+TASK11_RECEIPT_TMP=$(mktemp)
+trap 'rm -f -- "$TASK11_RECEIPT_TMP"' EXIT
+task11_record() {
+  cat >| "$TASK11_RECEIPT_TMP"
+  if [ -e "$TASK11_STAGE/$1" ]; then
+    cmp -- "$TASK11_RECEIPT_TMP" "$TASK11_STAGE/$1"
+  else
+    cat "$TASK11_RECEIPT_TMP" > "$TASK11_STAGE/$1"
+  fi
+}
+for TASK11_NAME in previous-image.txt previous-image-id.txt previous-jar.sha256 frontend-current.txt mounts-before.tsv; do
+  test -s "$TASK11_STAGE/$TASK11_NAME"
+done
+TASK11_APP_CID=$(docker compose ps -a -q app)
+test -n "$TASK11_APP_CID"
+test "$(docker inspect --format '{{.State.Health.Status}}' "$TASK11_APP_CID")" = healthy
+docker inspect --format '{{.Config.Image}}' "$TASK11_APP_CID" | task11_record previous-image.txt
+docker inspect --format '{{.Image}}' "$TASK11_APP_CID" | task11_record previous-image-id.txt
+docker exec "$TASK11_APP_CID" sha256sum /app/app.jar | task11_record previous-jar.sha256
+readlink -f current | task11_record frontend-current.txt
+docker inspect --format '{{range .Mounts}}{{.Type}}{{"\t"}}{{if .Name}}{{.Name}}{{else}}-{{end}}{{"\t"}}{{.Destination}}{{"\t"}}{{.RW}}{{println}}{{end}}' "$TASK11_APP_CID" |
+  LC_ALL=C sort | sed '/^$/d' | task11_record mounts-before.tsv
+printf 'PASS: five previous receipts\n'
+docker exec "$TASK11_APP_CID" sha256sum /app/failover-spi.jar | task11_record previous-spi.sha256
+TASK11_ENV_SUMMARY=$(python3 - "$TASK11_APP_CID" <<'TASK11_RESUME_PY'
+import json, re, shlex, subprocess, sys
+try:
+    raw = subprocess.check_output(['docker', 'inspect', '--format', '{{json .Config.Env}}', sys.argv[1]], stderr=subprocess.PIPE)
+    env = json.loads(raw)
+    assert isinstance(env, list) and all(isinstance(x, str) and '=' in x for x in env)
+    pairs = [x.split('=', 1) for x in env]
+    assert len({x[0] for x in pairs}) == len(pairs)
+    options = [x for x in shlex.split(dict(pairs).get('JAVA_TOOL_OPTIONS', '')) if x.startswith('-Xbootclasspath')]
+    assert options == ['-Xbootclasspath/a:/app/failover-spi.jar']
+    names = sorted(k for k, v in pairs if k.startswith('APP_MODELS_FAILOVER_'))
+    assert all(re.fullmatch(r'[A-Z0-9_]+', k) for k in names)
+    print(options[0])
+    for name in names:
+        print(name)
+except Exception:
+    sys.exit('STOP: failover environment check failed')
+TASK11_RESUME_PY
+)
+printf '%s\n' "$TASK11_ENV_SUMMARY" | head -n 1 | task11_record previous-bootclasspath.txt
+printf '%s\n' "$TASK11_ENV_SUMMARY" | tail -n +2 | task11_record previous-failover-env-names.txt
+printf 'PASS: SPI, bootclasspath and failover environment name receipts\n'
+TASK11_PREFLIGHT_RESUME
+```
+
+
+本次固定发布记录目录为 `/opt/exobrain/release-staging/rag-c8d3d17`（仓库外）；首次预检已独占创建；续做仅用补充块复核，既有回执从不覆盖。后续块自己重设TASK11_STAGE，不依赖上一个bash子进程的变量。记录目录和数据备份目录不同，文件不进Git。首次预检要求旧app正在运行且健康，才能docker exec核对旧JAR；之后的配置检查可在停止状态运行。容器查询统一用 `docker compose ps -a -q app`，不会把已停止容器当不存在。
 
 挂载摘要只输出类型、卷名、容器目标路径、RW布尔值（true=读写、false=只读），不含绑定源目录或环境；LC_ALL=C排序后与第7节新容器摘要逐字节比较，不能再次把Mounts数组排列变化判成数据变化（11-12教训）。勿把全量环境、密钥或私有compose内容写入公共报告。
 
@@ -320,23 +385,79 @@ docker inspect --format '{{println .Path}}{{range .Args}}{{println .}}{{end}}' "
     n=split($0, items, /[[:space:]]+/);
     for (i=1; i<=n; i++) if (index(items[i], "app.retrieval")) print "Path/Args item: " items[i]
   }'
-docker inspect --format '{{range .Config.Env}}{{println .}}{{end}}' "$TASK11_APP_CID" |
-  awk '/^SPRING_APPLICATION_JSON=/ {present=1}
-    END {
-      print "SPRING_APPLICATION_JSON: " (present ? "存在（停止并报告）" : "不存在");
-      if (present) exit 1
-    }'
+TASK11_STAGE=/opt/exobrain/release-staging/rag-c8d3d17
+test -d "$TASK11_STAGE"
+umask 077
+set -C
+TASK11_RECEIPT_TMP=$(mktemp)
+trap 'rm -f -- "$TASK11_RECEIPT_TMP"' EXIT
+task11_record() {
+  cat >| "$TASK11_RECEIPT_TMP"
+  if [ -e "$TASK11_STAGE/$1" ]; then
+    cmp -- "$TASK11_RECEIPT_TMP" "$TASK11_STAGE/$1"
+  else
+    cat "$TASK11_RECEIPT_TMP" > "$TASK11_STAGE/$1"
+  fi
+}
+TASK11_JSON_KEYS=$(python3 - "$TASK11_APP_CID" <<'TASK11_JSON_KEYS_PY'
+import json, re, subprocess, sys
+def pairs(items):
+    obj = {}
+    for key, value in items:
+        if key in obj:
+            raise ValueError('duplicate key')
+        obj[key] = value
+    return obj
+def invalid_constant(value):
+    raise ValueError('invalid JSON constant')
+try:
+    raw = subprocess.check_output(['docker', 'inspect', '--format', '{{json .Config.Env}}', sys.argv[1]], stderr=subprocess.PIPE)
+    env = json.loads(raw)
+    assert isinstance(env, list) and all(isinstance(x, str) for x in env)
+    values = [x.split('=', 1)[1] for x in env if x.startswith('SPRING_APPLICATION_JSON=')]
+    assert len(values) <= 1
+    if not values:
+        print('SPRING_APPLICATION_JSON: ABSENT')
+    else:
+        obj = json.loads(values[0], object_pairs_hook=pairs, parse_constant=invalid_constant)
+        assert isinstance(obj, dict)
+        paths = set()
+        def walk(value, prefix):
+            if isinstance(value, dict):
+                for key, child in value.items():
+                    path = prefix + '.' + key if prefix else key
+                    paths.add(path)
+                    walk(child, path)
+            elif isinstance(value, list):
+                for index, child in enumerate(value):
+                    path = prefix + '.' + str(index)
+                    paths.add(path)
+                    walk(child, path)
+        walk(obj, '')
+        forbidden = any(re.sub(r'[.\-_]', '', p.lower()).startswith(('appretrieval', 'springconfig', 'springprofiles')) for p in paths)
+        print('SPRING_APPLICATION_JSON: PRESENT')
+        for path in sorted(paths):
+            print(json.dumps(path, ensure_ascii=True))
+        if forbidden:
+            sys.exit('STOP: forbidden SPRING_APPLICATION_JSON key')
+except Exception:
+    sys.exit('STOP: invalid SPRING_APPLICATION_JSON or inspect result')
+TASK11_JSON_KEYS_PY
+) || { TASK11_STATUS=$?; printf '%s\n' "$TASK11_JSON_KEYS"; exit "$TASK11_STATUS"; }
+printf '%s\n' "$TASK11_JSON_KEYS"
+printf '%s\n' "$TASK11_JSON_KEYS" | task11_record spring-application-json-keys.txt
+printf 'PASS: SPRING_APPLICATION_JSON key receipt\n'
 TASK11_OVERRIDES
 ```
 
-所有 `APP_RETRIEVAL_` 开头的变量都打印名字和值（这些是检索参数，不是密钥），覆盖Spring Boot去连字符的 `APP_RETRIEVAL_TOPK`、`APP_RETRIEVAL_RERANK_MINSCORE`，也保留带额外下划线的写法供核查。JAVA_TOOL_OPTIONS及.Path/.Args只输出含 `app.retrieval` 的项，其余内容不打印；若参数的值分在下一项、带空白或引号而不能据当前输出确定完整值，停止报告，不临场猜。SPRING_APPLICATION_JSON只报存在/不存在，变量即便空值也算存在，awk退出1，**存在就停止，不打印其值**。任一inspect/awk命令失败也停止，不以空输出代表无覆盖。
+所有 `APP_RETRIEVAL_` 开头的变量都打印名字和值（这些是检索参数，不是密钥），覆盖Spring Boot去连字符的 `APP_RETRIEVAL_TOPK`、`APP_RETRIEVAL_RERANK_MINSCORE`，也保留带额外下划线的写法供核查。JAVA_TOOL_OPTIONS及.Path/.Args只输出含 `app.retrieval` 的项，其余内容不打印；若参数的值分在下一项、带空白或引号而不能据当前输出确定完整值，停止报告，不临场猜。SPRING_APPLICATION_JSON 只解析并输出排序后的键名，递归展开对象及数组（数组下标使用点号），不输出任何值；输出用 JSON 字符串转义键名以避免控制字符。`ABSENT` 表示“不存在”并通过，按新块输出仅 ASCII 的要求不用中文状态。非法 JSON、空值、非对象顶层、任何层级重复键均停止；键名转小写并去掉点、连字符、下划线后，以 appretrieval、springconfig、springprofiles 开头即停止报告。合法清单连同存在/缺失标记写入 spring-application-json-keys.txt，之后完整重跑必须 cmp 一致；这只证明键集合未变，不声称检查了或固定了模型/demo 的值。任一命令失败均停止。
 
 缺项按固定源码默认值解释，私有文件、容器环境和启动参数的覆盖项逐项核对，不能只看一份YAML就认定有效值。若发现其它配置导入或无法确定优先级，停止报告，先补审手册。私有配置中的参数若已被改成与第6节不同的值，停下记录，不自行调参或顺带更改模型接入。
 
 | 11-S2 待填项 | 本步状态 / 预期 |
 | --- | --- |
 | 查询时间、执行人、安装目录 | `________`，未查询 |
-| 当前镜像标签 / ID / JAR哈希 | `________`；预期标签见第1节，未实测 |
+| 当前镜像标签 / ID / JAR哈希 | `________`；12-02 实测见第1节，续做复核五份回执 |
 | current 解析后的前端目录 | `________`；切换前后应一致 |
 | pgvector版本、datcollate/datctype/provider | `________`；查pg_database，不用 `SHOW lc_ctype` |
 | chunk全表行数N / 正文字节 / 表及索引大小 | `________`；包含历史revision，不能用150活动块替代全表N |
@@ -346,7 +467,7 @@ TASK11_OVERRIDES
 | 私有检索配置/环境覆盖的逐项现值 | `________`；按第6节表核对 |
 | 可用备份空间、迁移估时及停写窗口 | `________`；不足不开始停写 |
 
-## 3. 构建与准备镜像（尚未执行）
+## 3. 构建与准备镜像（11-S2产物准备）
 
 执行人：11-S2 执行人；预计 5～15 分钟（依缓存/传输，停写前完成）。主负责人核对提交、产物哈希和镜像身份。
 
@@ -359,25 +480,114 @@ git diff --exit-code c8d3d17 HEAD -- jchatmind deploy
 
 第一条必须无差异；源码固定c8d3d17，若本手册之后又改过后端，不继续。真实执行时保留脱敏构建摘要和退出码。当前主负责人验收是 Unit637总数/633通过/4跳过、pytest233；它不是11-S1或未来构建的实跑结果，未来构建仍需通过。
 
-在仓库外新建仅含 `app.jar` 和仓库 `deploy/Dockerfile` 的干净目录，将 `jchatmind/target/jchatmind-0.0.1-SNAPSHOT.jar` 复制为 `app.jar`。在该干净目录执行下面命令，**明确转为小写**，不直接使用Get-FileHash默认的大写输出：
+本机只打 JAR，镜像在服务器上从已运行的 failover4 构建。不要用 deploy/Dockerfile 构建本次镜像：它只放 app.jar，缺失 bootclasspath 所需 SPI；JVM 对不存在的 `-Xbootclasspath/a` 文件不报错，会造成故障切换静默失效。以下块从仓库根执行，创建仓库外干净目录并复制为 app.jar，所有哈希均小写。后续本机块沿用同一 PowerShell 会话的 `$task11Artifacts`；断开后从交付记录恢复这个路径，不重新选另一个 JAR。
 
 ```powershell
-$task11JarSha = (Get-FileHash -Algorithm SHA256 app.jar).Hash.ToLowerInvariant()
+. .\scripts\load-env.ps1; $task11Artifacts = Join-Path $env:TEMP ('jchatmind-release11-artifacts-' + [guid]::NewGuid().ToString('N')); New-Item -ItemType Directory -Path $task11Artifacts -ErrorAction Stop | Out-Null; Copy-Item -LiteralPath 'jchatmind/target/jchatmind-0.0.1-SNAPSHOT.jar' -Destination (Join-Path $task11Artifacts 'app.jar') -ErrorAction Stop
+$task11JarSha = (Get-FileHash -Algorithm SHA256 (Join-Path $task11Artifacts 'app.jar')).Hash.ToLowerInvariant()
 $task11JarShort = $task11JarSha.Substring(0, 12)
+$task11NewImage = 'exobrain:' + (Get-Date -Format yyyyMMdd) + '-' + $task11JarShort
+$task11Artifacts
+$task11NewImage
 $task11JarSha
-$task11JarShort
 ```
 
-记录小写完整哈希 `$task11JarSha`；第1节镜像标签后缀使用小写 `$task11JarShort`。下方产物块参数1使用带此小写后缀的完整标签，参数2使用此小写完整哈希；产物块仍严格拒绝大写，不在服务器端悄悄转换。按Build节执行 `docker build -t <新标签> -f Dockerfile .`，记录镜像ID/架构，确认与生产架构一致。打包/传递镜像沿用既有产物交接方式；在执行目录装载并核对后，先验证新旧标签都可用，再停写。构建上下文不含 `.env`、secrets、UI产物或任何生产配置。
+### 从 app.jar 原样提取可重复构建的 SPI
 
-### 从固定提交导出迁移及记录待启镜像
-
-迁移文件必须由Git blob原始字节导出，不从工作区复制，不用PowerShell文本重定向改换行/编码。11-S2在本机仓库根执行以下命令，得到仓库外的新目录（脚本打印路径）：
+下面 Python 3.7 标准库程序只含 ASCII。输出必须恰好是服务声明加5个class，不包含目录条目、manifest 或 FailoverDiagnostics.class；后者依赖 Spring/SLF4J，不能进入启动类路径。每条字节原样复制、禁止框架引用、固定排序/时间戳/权限并使用 ZIP_STORED，逐条核对 CRC 和字节；同一 app.jar 可重复得到同一 SPI 字节。
 
 ```powershell
 . .\scripts\load-env.ps1; @'
-import hashlib, pathlib, subprocess, tempfile
-out = pathlib.Path(tempfile.mkdtemp(prefix='jchatmind-release11-migrations-'))
+import hashlib, pathlib, sys, zipfile
+root = pathlib.Path(sys.argv[1])
+prefix = 'BOOT-INF/classes/'
+package = 'com/kama/jchatmind/models/net/'
+names = ['META-INF/services/java.net.spi.InetAddressResolverProvider'] + [package + name for name in (
+    'AddressFailoverSelector$CachedOrder.class',
+    'AddressFailoverSelector$Probe.class',
+    'AddressFailoverSelector.class',
+    'FailoverAddressResolverProvider$FailoverResolver.class',
+    'FailoverAddressResolverProvider.class',
+)]
+names = sorted(names)
+with zipfile.ZipFile(str(root / 'app.jar')) as source:
+    assert all(source.namelist().count(prefix + name) == 1 for name in names), 'missing or duplicate entry'
+    data = {name: source.read(prefix + name) for name in names}
+    assert all(b'org/springframework' not in raw and b'org/slf4j' not in raw for raw in data.values()), 'forbidden dependency'
+    with zipfile.ZipFile(str(root / 'failover-spi.jar'), 'w', compression=zipfile.ZIP_STORED) as target:
+        for name in names:
+            info = zipfile.ZipInfo(name, (1980, 1, 1, 0, 0, 0))
+            info.create_system = 3
+            info.external_attr = 0o100644 << 16
+            info.compress_type = zipfile.ZIP_STORED
+            target.writestr(info, data[name])
+    with zipfile.ZipFile(str(root / 'failover-spi.jar')) as target:
+        assert target.namelist() == names and len(names) == 6, 'unexpected entry set'
+        for name in names:
+            assert target.getinfo(name).CRC == source.getinfo(prefix + name).CRC, 'CRC mismatch'
+            assert target.read(name) == data[name], 'byte mismatch'
+print('PASS: SPI entries=6; CRC and bytes match app.jar')
+print('SPI_SHA256=' + hashlib.sha256((root / 'failover-spi.jar').read_bytes()).hexdigest())
+'@ | & 'D:\Soft\Python\Anaconda5.3.0\python.exe' - $task11Artifacts
+if ($LASTEXITCODE -ne 0) { throw 'SPI extraction failed' }
+$task11SpiSha = (Get-FileHash -Algorithm SHA256 (Join-Path $task11Artifacts 'failover-spi.jar')).Hash.ToLowerInvariant()
+$task11SpiSha
+```
+
+### 本机启动类路径检查
+
+先写出单文件 Java 程序，再执行三种情况。它先解析 localhost 触发 resolver 初始化，再用 `Class.forName(..., false, null)` 验证启动类加载器；带 SPI 时要求 loader=null/active=true，其余两种要求 CLASS_NOT_FOUND。只在此子测试期间设置 localhost，并恢复原环境；本机检查不访问中转站。输出原样放进11-S2报告，不能用本轮11-S1输出代替未来产物的检查。
+
+```powershell
+. .\scripts\load-env.ps1; $task11Probe = Join-Path $task11Artifacts 'Task11BootProbe.java'; [IO.File]::WriteAllText($task11Probe, @'
+import java.net.InetAddress;
+public class Task11BootProbe {
+    public static void main(String[] args) throws Exception {
+        System.out.println("JVM_STARTED");
+        InetAddress.getAllByName("localhost");
+        try {
+            Class<?> provider = Class.forName("com.kama.jchatmind.models.net.FailoverAddressResolverProvider", false, null);
+            Object active = provider.getMethod("isActive").invoke(null);
+            System.out.println("loader=" + provider.getClassLoader());
+            System.out.println("active=" + active);
+            if (!args[0].equals("present") || provider.getClassLoader() != null || !Boolean.TRUE.equals(active)) {
+                throw new AssertionError("unexpected provider state");
+            }
+        } catch (ClassNotFoundException expected) {
+            System.out.println("CLASS_NOT_FOUND");
+            if (!args[0].equals("absent")) throw expected;
+        }
+    }
+}
+'@, (New-Object System.Text.UTF8Encoding($false)))
+$task11SavedEnv = @{}
+foreach ($task11Name in @('APP_MODELS_FAILOVER_HOSTS', 'JAVA_TOOL_OPTIONS', 'JDK_JAVA_OPTIONS', '_JAVA_OPTIONS')) {
+    $task11SavedEnv[$task11Name] = [Environment]::GetEnvironmentVariable($task11Name, 'Process')
+    [Environment]::SetEnvironmentVariable($task11Name, $null, 'Process')
+}
+try {
+    $env:APP_MODELS_FAILOVER_HOSTS = 'localhost'
+    java ('-Xbootclasspath/a:' + (Join-Path $task11Artifacts 'failover-spi.jar')) $task11Probe present
+    if ($LASTEXITCODE -ne 0) { throw 'Bootclasspath positive check failed' }
+    java $task11Probe absent
+    if ($LASTEXITCODE -ne 0) { throw 'No bootclasspath check failed' }
+    $task11MissingSpi = Join-Path $task11Artifacts 'missing-spi.jar'
+    if (Test-Path -LiteralPath $task11MissingSpi) { throw 'Missing-path fixture already exists' }
+    java ('-Xbootclasspath/a:' + $task11MissingSpi) $task11Probe absent
+    if ($LASTEXITCODE -ne 0) { throw 'Missing bootclasspath file check failed' }
+} finally {
+    foreach ($task11Name in $task11SavedEnv.Keys) { [Environment]::SetEnvironmentVariable($task11Name, $task11SavedEnv[$task11Name], 'Process') }
+}
+```
+
+### 从固定提交导出迁移并传输四个文件
+
+迁移仍从 Git blob 原始字节导出到同一仓库外目录，不从工作区复制，不用 PowerShell 文本重定向改编码/换行。目的文件已存在则只比较，不覆盖：
+
+```powershell
+. .\scripts\load-env.ps1; @'
+import hashlib, pathlib, subprocess, sys
+out = pathlib.Path(sys.argv[1])
 expected = {
     '20261129-09-drop-ivfflat.sql': 'ccee5963d7b88304773c18a940d8e1d652a025bf4b7ecb951b874c648db8f8e6',
     '20261130-10-keyword-search.sql': '5fc6f6cedbe03d32781e51a2d44c288aed6655a831128ca18c9bd04f31d12697',
@@ -385,34 +595,54 @@ expected = {
 for name, digest in sorted(expected.items()):
     raw = subprocess.check_output(['git', 'show', 'c8d3d17:deploy/migrations/' + name])
     assert hashlib.sha256(raw).hexdigest() == digest, 'migration blob hash mismatch'
-    (out / name).write_bytes(raw)
-print(str(out))
+    dest = out / name
+    if dest.exists():
+        assert dest.read_bytes() == raw, 'existing migration differs'
+    else:
+        dest.write_bytes(raw)
 print('PASS: exported raw migration blobs from c8d3d17')
-'@ | & 'D:\Soft\Python\Anaconda5.3.0\python.exe' -
+'@ | & 'D:\Soft\Python\Anaconda5.3.0\python.exe' - $task11Artifacts
+if ($LASTEXITCODE -ne 0) { throw 'Migration export failed' }
 ```
 
-按已有产物交接方式把这两个导出文件放进首次预检创建的 `/opt/exobrain/release-staging/rag-c8d3d17/`，不覆盖旧文件；服务器上**停写前**执行下块。将下方两个带尖括号的参数替换成第3节构建/交接记录里的**新镜像完整标签**及**新JAR完整SHA-256**，保持引号；它们不是凭据。脚本通过位置参数取值，不读stdin或/dev/tty，可在非交互环境执行。完整迁移SHA-256即下方清单的两值；回执已存在时逐字节比较，相同继续、不同停止，不覆盖现有回执。镜像ID从本机已装载标签解析并落盘；不把旧镜像ID当新值，不让后续步骤依赖未传出的子进程变量：
+11-S2 获得上线批准后，执行人仅在本机会话设置 `$task11Target` 为既有 SSH 配置中的获准目标；不把登录信息、地址、用户名或别名写入手册、命令回显及交付报告。Windows 自带 scp.exe/ssh.exe 均开启 BatchMode，不交互输入凭据。上传位置固定；重传的内容必须再经过下面服务器构建块的哈希核对和回执比较，不能跳过该块直接停写。
+
+```powershell
+if ([string]::IsNullOrWhiteSpace($task11Target)) { throw 'Set the approved target in this session first' }
+$task11Scp = Join-Path $env:WINDIR 'System32/OpenSSH/scp.exe'
+$task11Ssh = Join-Path $env:WINDIR 'System32/OpenSSH/ssh.exe'
+$task11Upload = @('app.jar', 'failover-spi.jar', '20261129-09-drop-ivfflat.sql', '20261130-10-keyword-search.sql') | ForEach-Object { Join-Path $task11Artifacts $_ }
+& $task11Scp -q -o BatchMode=yes @task11Upload ($task11Target + ':/opt/exobrain/release-staging/rag-c8d3d17/') 2>$null
+if ($LASTEXITCODE -ne 0) { throw 'Artifact upload failed; stop and report' }
+```
+
+### 停写前在服务器构建并核对镜像
+
+下面块替换旧 TASK11_STAGE_ARTIFACTS。三个位置参数依次是新 tag、JAR SHA-256、SPI SHA-256，只接受小写；tag 后12位必须等于 JAR 哈希前12位。基础镜像取 previous-image.txt，构建前必须匹配 previous-image-id.txt；只使用已在服务器的镜像，`--pull=false`、`--network=none`。上下文为 stage 下专用新目录，只放两个0644 JAR和自动生成的 Dockerfile；COPY 不加 --chown。所有 label 键名先校验，动态覆盖后缀键，不硬编码自定义 label 名。
+
+重跑已有 new-image-id.txt 时不构建，只复核 tag/镜像/回执；tag 存在但无 ID 回执就停止，不能覆盖。若构建成功后核对或落盘中断，可能落入此停止分支，由主负责人核查，不能删除 tag 或伪造回执来续跑。构建及验证全在停写前完成，不修改 compose。Docker 输出和镜像 Env 只供程序内存检查，日志/错误不直接打印。
 
 ```bash
-bash -s -- '<第3节的新镜像完整标签>' '<第3节的新JAR完整SHA-256>' <<'TASK11_STAGE_ARTIFACTS'
+bash -s -- '<new-image-tag>' '<new-jar-sha256>' '<new-spi-sha256>' <<'TASK11_STAGE_ARTIFACTS'
 set -euo pipefail
 set -C
 cd /opt/exobrain
 umask 077
 TASK11_STAGE=/opt/exobrain/release-staging/rag-c8d3d17
-test -n "$TASK11_STAGE"
-test -f "$TASK11_STAGE/20261129-09-drop-ivfflat.sql"
-test -f "$TASK11_STAGE/20261130-10-keyword-search.sql"
-TASK11_NEW_IMAGE=${1:?expected new image tag from section 3}
-TASK11_NEW_JAR_SHA=${2:?expected new JAR SHA-256 from section 3}
-test "$#" -eq 2
+test -d "$TASK11_STAGE"
+TASK11_NEW_IMAGE=${1:?expected new image tag}
+TASK11_NEW_JAR_SHA=${2:?expected new JAR SHA-256}
+TASK11_NEW_SPI_SHA=${3:?expected new SPI SHA-256}
+test "$#" -eq 3
 [[ "$TASK11_NEW_IMAGE" =~ ^exobrain:[0-9]{8}-[0-9a-f]{12}$ ]]
 [[ "$TASK11_NEW_JAR_SHA" =~ ^[0-9a-f]{64}$ ]]
+[[ "$TASK11_NEW_SPI_SHA" =~ ^[0-9a-f]{64}$ ]]
 test "${TASK11_NEW_IMAGE##*-}" = "${TASK11_NEW_JAR_SHA:0:12}"
+test "$(sha256sum "$TASK11_STAGE/app.jar" | awk '{print $1}')" = "$TASK11_NEW_JAR_SHA"
+test "$(sha256sum "$TASK11_STAGE/failover-spi.jar" | awk '{print $1}')" = "$TASK11_NEW_SPI_SHA"
 TASK11_RECEIPT_TMP=$(mktemp)
 trap 'rm -f -- "$TASK11_RECEIPT_TMP"' EXIT
 task11_record() {
-  # >|仅重写本次mktemp文件，已有正式回执从不覆盖。
   cat >| "$TASK11_RECEIPT_TMP"
   if [ -e "$TASK11_STAGE/$1" ]; then
     cmp -- "$TASK11_RECEIPT_TMP" "$TASK11_STAGE/$1"
@@ -425,15 +655,211 @@ ccee5963d7b88304773c18a940d8e1d652a025bf4b7ecb951b874c648db8f8e6  20261129-09-dr
 5fc6f6cedbe03d32781e51a2d44c288aed6655a831128ca18c9bd04f31d12697  20261130-10-keyword-search.sql
 TASK11_HASHES
 (cd "$TASK11_STAGE" && sha256sum -c migrations.sha256)
+python3 - "$TASK11_STAGE" "$TASK11_NEW_IMAGE" "$TASK11_NEW_JAR_SHA" "$TASK11_NEW_SPI_SHA" "$TASK11_RECEIPT_TMP" <<'TASK11_BUILD_PY'
+import hashlib, json, os, pathlib, re, shutil, subprocess, sys, tempfile
+def require(condition, code):
+    if not condition:
+        raise ValueError(code)
+def command(args):
+    return subprocess.check_output(args, stderr=subprocess.PIPE)
+def inspect(ref):
+    result = json.loads(command(['docker', 'image', 'inspect', ref]))
+    require(isinstance(result, list) and len(result) == 1, 'IMAGE_INSPECT')
+    return result[0]
+try:
+    stage, tag, jar_sha, spi_sha, result_file = sys.argv[1:]
+    stage = pathlib.Path(stage)
+    expected = {'new-image.txt': tag, 'new-jar-sha256.txt': jar_sha, 'new-spi-sha256.txt': spi_sha}
+    for name, value in expected.items():
+        if (stage / name).exists():
+            require((stage / name).read_bytes() == (value + '\n').encode('ascii'), 'RECEIPT_MISMATCH')
+    base_tag = (stage / 'previous-image.txt').read_text().strip()
+    base_id = (stage / 'previous-image-id.txt').read_text().strip()
+    require(base_tag.startswith('exobrain:') and re.fullmatch(r'[a-zA-Z\d][\w.-]{0,127}', base_tag.split(':', 1)[1], flags=re.ASCII), 'BASE_TAG')
+    require(re.fullmatch(r'sha256:[0-9a-f]{64}', base_id), 'BASE_ID_FORMAT')
+    base = inspect(base_tag)
+    require(base['Id'] == base_id, 'BASE_ID_MISMATCH')
+    labels = base['Config'].get('Labels') or {}
+    require(all(re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._-]*', key) for key in labels), 'LABEL_KEY')
+    updates = {'org.opencontainers.image.revision': 'c8d3d176671a0e0994737d4b86b9dc20aa1e7283',
+               'org.opencontainers.image.version': tag.split(':', 1)[1]}
+    for key in labels:
+        if key.endswith('.jar-sha256'):
+            updates[key] = jar_sha
+        elif key.endswith('.candidate'):
+            updates[key] = ''
+    if (stage / 'new-image-id.txt').exists():
+        new_id = (stage / 'new-image-id.txt').read_text().strip()
+        require(re.fullmatch(r'sha256:[0-9a-f]{64}', new_id), 'NEW_ID_FORMAT')
+        for name in expected:
+            require((stage / name).is_file(), 'MISSING_RECEIPT')
+        require(inspect(tag)['Id'] == new_id, 'NEW_TAG_ID_MISMATCH')
+        print('PASS: recorded image reused; no build')
+    else:
+        existing = subprocess.run(['docker', 'image', 'inspect', tag], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        require(existing.returncode != 0, 'TAG_EXISTS_WITHOUT_RECEIPT')
+        context = pathlib.Path(tempfile.mkdtemp(prefix='image-build-', dir=str(stage)))
+        for name, digest in [('app.jar', jar_sha), ('failover-spi.jar', spi_sha)]:
+            dest = context / name
+            shutil.copyfile(str(stage / name), str(dest))
+            os.chmod(str(dest), 0o644)
+            require(hashlib.sha256(dest.read_bytes()).hexdigest() == digest, 'CONTEXT_HASH')
+        lines = ['FROM ' + base_tag, 'COPY app.jar /app/app.jar', 'COPY failover-spi.jar /app/failover-spi.jar']
+        lines += ['LABEL ' + key + '=' + json.dumps(value) for key, value in sorted(updates.items())]
+        (context / 'Dockerfile').write_bytes(('\n'.join(lines) + '\n').encode('ascii'))
+        require(inspect(base_tag)['Id'] == base_id, 'BASE_ID_CHANGED')
+        command(['docker', 'build', '--pull=false', '--network=none', '-t', tag, str(context)])
+        new_id = inspect(tag)['Id']
+        require(re.fullmatch(r'sha256:[0-9a-f]{64}', new_id), 'NEW_ID_FORMAT')
+        print('PASS: local base image build')
+    new = inspect(new_id)
+    require(inspect(base_tag)['Id'] == base_id, 'BASE_ID_CHANGED')
+    base_layers, new_layers = base['RootFS']['Layers'], new['RootFS']['Layers']
+    require(len(new_layers) == len(base_layers) + 2 and new_layers[:len(base_layers)] == base_layers, 'LAYER_PREFIX')
+    print('PASS: base layer prefix; exactly two added layers')
+    fields = ('User', 'WorkingDir', 'Entrypoint', 'Cmd', 'Env', 'ExposedPorts')
+    require(all(new['Config'].get(k) == base['Config'].get(k) for k in fields), 'RUNTIME_CONFIG')
+    require(all(new.get(k) == base.get(k) for k in ('Os', 'Architecture')), 'PLATFORM')
+    expected_labels = dict(labels)
+    expected_labels.update(updates)
+    require(new['Config'].get('Labels') == expected_labels, 'LABEL_VALUES')
+    print('PASS: runtime config, platform and updated labels')
+    hashes = command(['docker', 'run', '--rm', '--network', 'none', '--entrypoint', 'sh', new_id, '-c',
+                      'test -r /app/app.jar && test -r /app/failover-spi.jar && sha256sum /app/app.jar /app/failover-spi.jar'])
+    require(hashes.decode('ascii').splitlines() == [jar_sha + '  /app/app.jar', spi_sha + '  /app/failover-spi.jar'], 'IMAGE_JAR_HASHES')
+    print('PASS: both JAR files readable and hashes match as image user')
+    require(inspect(tag)['Id'] == new_id, 'NEW_TAG_ID_CHANGED')
+    pathlib.Path(result_file).write_bytes((new_id + '\n').encode('ascii'))
+except ValueError as error:
+    # Only our fixed error codes are printed, never docker output or label values.
+    safe = {'IMAGE_INSPECT', 'RECEIPT_MISMATCH', 'BASE_TAG', 'BASE_ID_FORMAT', 'BASE_ID_MISMATCH', 'LABEL_KEY', 'NEW_ID_FORMAT', 'MISSING_RECEIPT', 'NEW_TAG_ID_MISMATCH', 'TAG_EXISTS_WITHOUT_RECEIPT', 'CONTEXT_HASH', 'BASE_ID_CHANGED', 'LAYER_PREFIX', 'RUNTIME_CONFIG', 'PLATFORM', 'LABEL_VALUES', 'IMAGE_JAR_HASHES', 'NEW_TAG_ID_CHANGED'}
+    sys.exit('STOP: ' + (str(error) if str(error) in safe else 'BUILD_CHECK_FAILED'))
+except Exception:
+    sys.exit('STOP: BUILD_CHECK_FAILED')
+TASK11_BUILD_PY
+TASK11_NEW_IMAGE_ID=$(cat "$TASK11_RECEIPT_TMP")
 printf '%s\n' "$TASK11_NEW_IMAGE" | task11_record new-image.txt
 printf '%s\n' "$TASK11_NEW_JAR_SHA" | task11_record new-jar-sha256.txt
-TASK11_NEW_IMAGE_ID=$(docker image inspect --format '{{.Id}}' "$TASK11_NEW_IMAGE")
+printf '%s\n' "$TASK11_NEW_SPI_SHA" | task11_record new-spi-sha256.txt
 printf '%s\n' "$TASK11_NEW_IMAGE_ID" | task11_record new-image-id.txt
-docker image inspect --format '{{.Os}}/{{.Architecture}}' "$TASK11_NEW_IMAGE"
+printf 'PASS: four new image receipts\n'
 TASK11_STAGE_ARTIFACTS
 ```
 
-待填：构建命令实际结果 `________`；JAR大小/哈希 `________`；新镜像标签/ID/架构 `________`；产物交接与装载核对 `________`。不因源码尚未推送就擅自推送 `exobrain`。
+所有 Bash 块须从已审提交的原文提取为 UTF-8无BOM/LF 文件，通过文件通道上传再执行。不得把 here-document 正文拼进 SSH 命令行或 PowerShell 双引号字符串。下例在本机从当前已审 HEAD 提取上块，完整替换三个占位符（其它 Bash 块也按各自围栏原样提取、逐块执行，不能一次跑完整手册）。执行前核对 `$task11NewImage`、`$task11JarSha`、`$task11SpiSha` 均来自本节产物：
+
+```powershell
+. .\scripts\load-env.ps1; @'
+import pathlib, re, subprocess, sys
+root, tag, jar_sha, spi_sha = sys.argv[1:]
+assert re.fullmatch(r'exobrain:[0-9]{8}-[0-9a-f]{12}', tag)
+assert re.fullmatch(r'[0-9a-f]{64}', jar_sha) and re.fullmatch(r'[0-9a-f]{64}', spi_sha)
+assert tag.rsplit('-', 1)[1] == jar_sha[:12]
+doc = subprocess.check_output(['git', 'show', 'HEAD:docs/development/deliveries/release-rag-20261201.md']).decode('utf-8')
+blocks = re.findall(r'^```bash\n(.*?)^```', doc, re.M | re.S)
+selected = [b for b in blocks if "<<'TASK11_STAGE_ARTIFACTS'" in b]
+assert len(selected) == 1
+block = selected[0].replace('<new-image-tag>', tag).replace('<new-jar-sha256>', jar_sha).replace('<new-spi-sha256>', spi_sha)
+pathlib.Path(root, 'task11-stage-artifacts.sh').write_bytes(block.encode('utf-8'))
+print('PASS: extracted reviewed Bash block to file')
+'@ | & 'D:\Soft\Python\Anaconda5.3.0\python.exe' - $task11Artifacts $task11NewImage $task11JarSha $task11SpiSha
+if ($LASTEXITCODE -ne 0) { throw 'Bash extraction failed' }
+& $task11Scp -q -o BatchMode=yes (Join-Path $task11Artifacts 'task11-stage-artifacts.sh') ($task11Target + ':/opt/exobrain/release-staging/rag-c8d3d17/task11-stage-artifacts.sh') 2>$null
+if ($LASTEXITCODE -ne 0) { throw 'Bash upload failed' }
+& $task11Ssh -o BatchMode=yes $task11Target 'bash /opt/exobrain/release-staging/rag-c8d3d17/task11-stage-artifacts.sh 2>&1' 2>$null
+if ($LASTEXITCODE -ne 0) { throw 'Remote artifact checks failed; stop and report' }
+```
+
+待填：构建结果 `________`；两个 JAR 大小/哈希 `________`；新镜像标签/ID/架构 `________`；四文件传输及服务器哈希、层和镜像配置核对 `________`。不因源码尚未推送就擅自推送 exobrain。
+
+### 安装第7、8节共用的故障切换检查
+
+写法沿用 preserve.sh：停写前在 stage 安装 failover.sh，已有脚本必须 cmp 相同；此安装块不重建容器。第7节启动、第8节关开关后、第8节恢复旧镜像后三处共用。调用方只指定本次回执文件名，新容器用 new-spi-sha256.txt，旧容器用 previous-spi.sha256。
+
+检查总时限120秒（包含Docker命令等待）：healthy、SPI哈希、唯一且精确的 bootclasspath 项、两条启用日志均须通过。日志出现 provider active=false 或 address failover disabled 立即失败；不打印任何日志原文、环境值或异常正文。每项只输出 PASS/FAIL，所有失败退出22并输出 FAILOVER_INACTIVE。重建容器用自己的 docker logs，不加 --since；本检查不是用旧容器日志推断新容器。回执中的旧哈希带路径，新哈希为单值，两种格式分别校验。
+
+```bash
+bash <<'TASK11_FAILOVER_SETUP'
+set -euo pipefail
+set -C
+cd /opt/exobrain
+umask 077
+TASK11_STAGE=/opt/exobrain/release-staging/rag-c8d3d17
+test -d "$TASK11_STAGE"
+TASK11_RECEIPT_TMP=$(mktemp)
+trap 'rm -f -- "$TASK11_RECEIPT_TMP"' EXIT
+task11_record() {
+  cat >| "$TASK11_RECEIPT_TMP"
+  if [ -e "$TASK11_STAGE/$1" ]; then
+    cmp -- "$TASK11_RECEIPT_TMP" "$TASK11_STAGE/$1"
+  else
+    cat "$TASK11_RECEIPT_TMP" > "$TASK11_STAGE/$1"
+  fi
+}
+task11_record failover.sh <<'TASK11_FAILOVER_SCRIPT'
+#!/usr/bin/env bash
+set -euo pipefail
+trap 'printf "FAILOVER_INACTIVE\n"; exit 22' ERR
+cd /opt/exobrain
+python3 - "${1:-}" <<'TASK11_FAILOVER_PY'
+import json, pathlib, re, shlex, subprocess, sys, time
+deadline = time.monotonic() + 120
+item = 'receipt'
+def command(args):
+    remaining = deadline - time.monotonic()
+    if remaining <= 0:
+        raise ValueError('deadline')
+    return subprocess.check_output(args, stderr=subprocess.PIPE, timeout=remaining)
+def fail():
+    print('FAIL: ' + item)
+    print('FAILOVER_INACTIVE')
+    sys.exit(22)
+try:
+    stage = pathlib.Path('/opt/exobrain/release-staging/rag-c8d3d17')
+    receipt = sys.argv[1]
+    assert receipt in ('new-spi-sha256.txt', 'previous-spi.sha256')
+    parts = (stage / receipt).read_text().split()
+    assert (len(parts) == 1 if receipt == 'new-spi-sha256.txt' else len(parts) == 2 and parts[1] == '/app/failover-spi.jar')
+    assert re.fullmatch(r'[0-9a-f]{64}', parts[0])
+    item = 'healthy'
+    cid = command(['docker', 'compose', 'ps', '-a', '-q', 'app']).decode().strip()
+    assert cid and len(cid.split()) == 1
+    while command(['docker', 'inspect', '--format', '{{.State.Health.Status}}', cid]).strip() != b'healthy':
+        time.sleep(min(2, max(0, deadline - time.monotonic())))
+    print('PASS: healthy')
+    item = 'SPI hash'
+    actual = command(['docker', 'exec', cid, 'sha256sum', '/app/failover-spi.jar']).decode('ascii').split()
+    assert actual == [parts[0], '/app/failover-spi.jar']
+    print('PASS: SPI hash')
+    item = 'bootclasspath'
+    env = json.loads(command(['docker', 'inspect', '--format', '{{json .Config.Env}}', cid]))
+    assert isinstance(env, list) and all(isinstance(x, str) for x in env)
+    values = [x.split('=', 1)[1] for x in env if x.startswith('JAVA_TOOL_OPTIONS=')]
+    assert len(values) == 1
+    options = [x for x in shlex.split(values[0]) if x.startswith('-Xbootclasspath')]
+    assert options == ['-Xbootclasspath/a:/app/failover-spi.jar']
+    print('PASS: bootclasspath')
+    item = 'failover logs'
+    while True:
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            fail()
+        result = subprocess.run(['docker', 'logs', cid], stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=remaining)
+        assert result.returncode == 0
+        lines = (result.stdout + b'\n' + result.stderr).decode('utf-8', errors='replace').splitlines()
+        assert not any('provider active=false' in line or 'address failover disabled' in line for line in lines)
+        if any('address failover provider active=true' in line for line in lines) and any('address failover active: hosts=' in line for line in lines):
+            break
+        time.sleep(min(2, max(0, deadline - time.monotonic())))
+    print('PASS: failover logs')
+except Exception:
+    fail()
+TASK11_FAILOVER_PY
+TASK11_FAILOVER_SCRIPT
+bash -n "$TASK11_STAGE/failover.sh"
+printf 'PASS: shared failover check installed\n'
+TASK11_FAILOVER_SETUP
+```
 
 ## 4. 短暂停写与一致备份
 
@@ -816,7 +1242,7 @@ TASK11_CONFIG_SETUP
 
 09冻结的t*=0.341未被改写，但任务10预登记复核显示D在v2 test误拒7/20（95%区间约18%～57%）、dev误拒6/30、test口语改写4/4误拒，故不纳入生产。v2就是两公开库原文，生产检索词多由模型生成，风险不能忽略；v2无答案仅10题，不在此另定阈值。重排排序仍开启；混合只通过门槛，B→D Hit@1改善2/退步1，不能宣称明确提升。
 
-仓库application.yaml仍两开关false、两阈值空，**不改默认配置文件**；仅11-S2的私有配置按本节变更。修改后app仍停止：**重跑第2节覆盖检查块时主要验私有YAML抽取结果**，`ps -a -q app`仍能找到停止的旧容器；其Env/.Path/.Args是旧容器快照，不代表修改已生效，不能拿旧值误判配置失败。第7节重建新容器后再跑同一块，才核对新容器实际覆盖。任何SPRING_APPLICATION_JSON或未经批准的覆盖仍须停止；不输出其它私有内容，不换模型密钥，不添加评测用密钥变量。
+仓库application.yaml仍两开关false、两阈值空，**不改默认配置文件**；仅11-S2的私有配置按本节变更。修改后app仍停止：**重跑第2节覆盖检查块时主要验私有YAML抽取结果**，`ps -a -q app`仍能找到停止的旧容器；其Env/.Path/.Args是旧容器快照，不代表修改已生效，不能拿旧值误判配置失败。第7节重建新容器后再跑同一块，才核对新容器实际覆盖。任何被第2节拒绝的 JSON 键、变化的键名清单或未经批准的覆盖仍须停止；不输出其它私有内容，不换模型密钥，不添加评测用密钥变量。
 
 待填：私有限定差异复核 `________`；参数/覆盖项一致 `________`；文件权限与主密钥保全 `________`。
 
@@ -875,6 +1301,12 @@ cat "$TASK11_STAGE/mounts-after.tsv"
 cmp -- "$TASK11_STAGE/mounts-before.tsv" "$TASK11_STAGE/mounts-after.tsv"
 readlink -f current > "$TASK11_STAGE/frontend-current-after.txt"
 cmp -- "$TASK11_STAGE/frontend-current.txt" "$TASK11_STAGE/frontend-current-after.txt"
+if bash "$TASK11_STAGE/failover.sh" new-spi-sha256.txt; then
+  printf 'PASS: failover before preservation\n'
+else
+  printf 'FAILOVER_INACTIVE: restore previous image directly; skip disabling switches\n'
+  exit 22
+fi
 if bash "$TASK11_STAGE/preserve.sh" after-start; then
   :
 else
@@ -889,7 +1321,9 @@ fi
 TASK11_VERIFY_STARTED
 ```
 
-然后**再次完整执行第2节的TASK11_OVERRIDES覆盖检查块**：after-start退出0时直接到这里；若退出20，须先由主负责人看完diff并同意，再从本段接着往下，**不重跑after-start**。这次YAML、环境和.Path/.Args属于新镜像容器，以第6节表判定真正生效值；停机时旧容器的输出不作本次生效证据。日志只筛指定安全行，下面块在启动核对后跑一次、三题冒烟后再跑一次；0匹配行是正常结果，awk退出0，不因grep的无匹配退出1而误报失败：
+退出码统一处理：**20** 为 STOP_REPORT_ONLY，主负责人审阅差异并同意后从下段继续，不重跑 after-start；**21** 为公开数据保全失败，按第8节回滚；**22** 为 FAILOVER_INACTIVE，直接执行第8节 TASK11_RESTORE_IMAGE，跳过 TASK11_DISABLE，关检索开关无法恢复地址故障切换。其它失败停止报告并按第8节处理。
+
+然后**再次完整执行第2节的TASK11_OVERRIDES覆盖检查块**，其中 JSON 键名必须与首次回执一致：after-start退出0时直接到这里；若退出20，须先由主负责人看完diff并同意，再从本段接着往下，**不重跑after-start**。这次YAML、环境和.Path/.Args属于新镜像容器，以第6节表判定真正生效值；停机时旧容器的输出不作本次生效证据。日志只筛指定安全行，下面块在启动核对后跑一次、三题冒烟后再跑一次；0匹配行是正常结果，awk退出0，不因grep的无匹配退出1而误报失败：
 
 ```bash
 bash <<'TASK11_SAFE_LOGS'
@@ -981,13 +1415,13 @@ ranking.latencyMs是Java重排耗时；RETRIEVAL/TOOL_CALL事件含整个检索/
 
 安全日志的重排格式为 `Rerank failed: reason=..., httpStatus=..., latencyMs=...`，reason包括TIMEOUT、PROVIDER_ERROR、INVALID_RESPONSE、UNSUPPORTED_PROTOCOL；不记录问题、候选正文、请求头、密钥或服务商原始错误体。关键词日志为 `keyword fallback: <异常类> [SQLState=.....]`，信封keywordStatus给FALLBACK但不另设关键词reason字段，诊断从该安全日志取得。未获准不为了诊断打印完整Throwable或凭据。
 
-待填：三题逐项回执 `________`；Java APPLIED证据 `________`；旧前端/API/引用/保全检查 `________`；放行或回滚决定 `________`。
+待填：三题逐项回执 `________`；Java APPLIED证据 `________`；现网前端e055ccc/API/引用/保全检查 `________`；放行或回滚决定 `________`。
 
-## 8. 回滚（先关开关，仍有问题再换旧镜像）
+## 8. 回滚（故障切换失效直接换旧镜像）
 
 执行人：11-S2 执行人立即止损，主负责人核查；第一步预计 1～3 分钟，换镜像再预留 1～3 分钟。不删卷、不还原整库去覆盖上线后新增聊天。
 
-**最快路径：** 复用第6节的受限配置脚本关两开关，min-score/max-distance仍空，再重建新镜像app。这里不执行第7节“新pipeline必须APPLIED”的断言，因为关开关后ranking可为空；只核对健康和真实向量检索/引用恢复。首轮失败证据保留，不重跑三题冒充首次成功：
+**退出22直接换旧镜像：** 跳过下方 TASK11_DISABLE，直接执行 TASK11_RESTORE_IMAGE。新镜像从 failover4 构建，上线结束前不删任何旧镜像。其它检索问题的最快路径：复用第6节的受限配置脚本关两开关，min-score/max-distance仍空，再重建新镜像app。这里不执行第7节“新pipeline必须APPLIED”的断言，因为关开关后ranking可为空；只核对健康和真实向量检索/引用恢复。首轮失败证据保留，不重跑三题冒充首次成功：
 
 ```bash
 bash <<'TASK11_DISABLE'
@@ -1000,11 +1434,17 @@ docker compose up -d --force-recreate --wait app
 TASK11_APP_CID=$(docker compose ps -a -q app)
 test -n "$TASK11_APP_CID"
 test "$(docker inspect --format '{{.State.Health.Status}}' "$TASK11_APP_CID")" = healthy
+if bash "$TASK11_STAGE/failover.sh" new-spi-sha256.txt; then
+  printf 'PASS: failover after disabling retrieval\n'
+else
+  printf 'FAILOVER_INACTIVE: run TASK11_RESTORE_IMAGE now\n'
+  exit 22
+fi
 docker compose ps
 TASK11_DISABLE
 ```
 
-**仍不恢复才换旧镜像：** 本次backup-dir.txt指向真正备份目录；只恢复本次备份的compose和私有应用YAML，不恢复整个secrets目录或重新生成加密密钥。由于除app.image外compose未改，恢复备份compose即恢复旧标签及其余原值。旧镜像ID不可用则从已校验归档装载，仍须核对ID；保留current/Nginx/卷：
+**退出22、关闭开关后故障切换检查失败，或检索仍不恢复时换旧镜像：** 本次backup-dir.txt指向真正备份目录；只恢复本次备份的compose和私有应用YAML，不恢复整个secrets目录或重新生成加密密钥。由于除app.image外compose未改，恢复备份compose即恢复旧标签及其余原值。旧镜像ID不可用则从已校验归档装载，仍须核对ID；保留current/Nginx/卷：
 
 ```bash
 bash <<'TASK11_RESTORE_IMAGE'
@@ -1035,10 +1475,11 @@ cmp -- "$TASK11_STAGE/previous-jar.sha256" "$TASK11_STAGE/rollback-jar.sha256"
 docker inspect --format '{{range .Mounts}}{{.Type}}{{"\t"}}{{if .Name}}{{.Name}}{{else}}-{{end}}{{"\t"}}{{.Destination}}{{"\t"}}{{.RW}}{{println}}{{end}}' "$TASK11_APP_CID" |
   LC_ALL=C sort | sed '/^$/d' > "$TASK11_STAGE/mounts-rollback.tsv"
 cmp -- "$TASK11_STAGE/mounts-before.tsv" "$TASK11_STAGE/mounts-rollback.tsv"
+bash "$TASK11_STAGE/failover.sh" previous-spi.sha256
 TASK11_RESTORE_IMAGE
 ```
 
-旧镜像恢复后只验旧运行链路，不能再拿新镜像ID/JAR哈希或APPLIED要求来断言；确认健康、游客问答/来源/精选后再结束故障窗口。**数据库迁移留存：** 09已删ivfflat不重建，10的函数、search_tsv和GIN可保留，不做反向DDL、不重导正文。10若事务未成功，仅按实际状态记录，不假称已迁移。数据库损坏/备份恢复属另一个破坏性操作，停下报告，不能自动用dump覆盖正在使用的库。
+旧镜像恢复后共用检查的 SPI 哈希必须匹配 previous-spi.sha256；若仍退出22，保留失败状态并立即报告，不放行、不循环重建。旧镜像恢复后只验旧运行链路，不能再拿新镜像ID/JAR哈希或APPLIED要求来断言；确认健康、游客问答/来源/精选后再结束故障窗口。**数据库迁移留存：** 09已删ivfflat不重建，10的函数、search_tsv和GIN可保留，不做反向DDL、不重导正文。10若事务未成功，仅按实际状态记录，不假称已迁移。数据库损坏/备份恢复属另一个破坏性操作，停下报告，不能自动用dump覆盖正在使用的库。
 
 ### 旧代码对增量数据库的兼容依据
 
@@ -1053,7 +1494,7 @@ git diff --exit-code 42acdef c8d3d17 -- jchatmind/src/main/java/com/kama/jchatmi
 
 两条diff退出0。旧实体没有search_tsv；XML的insert/insertIndexed、updateById、selectById、similaritySearch、searchScoped均显式列出读写列，未把生成列纳入写入，也不按列位置映射。因此新增search_tsv不影响旧列读写，旧INSERT/UPDATE由数据库自动生成新列（应用角色的函数权限须通过第5节核对）。向量排序是 `ORDER BY embedding <-> ... LIMIT ...`，没有强制索引名/计划提示；删ivfflat后仍能用精确L2查询，代价可能增加。旧代码不会调用新关键词函数；增量迁移不改旧列/类型/KB或revision过滤。
 
-这是**查源码得出的读写兼容判断**，不是对无法精确映射的11-11旧JAR做过实际回滚演练的声明。11-S2若真的换回旧镜像，必须验证实际旧二进制的查询、正常写消息及既有引用；不以本段代替现场验收。sourceAnswer/账号权限/前端保留，不能为恢复接口而放宽网关鉴权。
+failover4 的 mapper XML 与 42acdef 的 CRLF 检出一致（CRC32 `3befd73c`），所以按 51c2abe/42acdef 源码做出的上述判断适用于它；这仍不是整个 JAR 与提交逐字节对应，也不是回滚演练。11-S2若真的换回旧镜像，必须验证实际旧二进制的查询、正常写消息及既有引用；不以本段代替现场验收。sourceAnswer/账号权限/前端保留，不能为恢复接口而放宽网关鉴权。
 
 待填：回滚触发/时间 `________`；关闭开关或旧镜像结果 `________`；数据库实际迁移状态 `________`；保全核对 `________`。未触发时写“未执行回滚”，不得填“回滚通过”。
 
@@ -1261,6 +1702,93 @@ finally:
 
 收尾重跑 `git diff --check`、链接检查、敏感值扫描、`bash -n`：20个Bash代码块、17个可执行内嵌脚本、11处本地链接/锚点、两份固定迁移哈希、三题原文/来源哈希与唯一变更路径核对均通过；两把密钥及数据库口令扫描通过，只报结果不输出值。只改本文件并新建提交 **`Narrow the after-start rollback to public data`**，不amend、不合并、不推送。未连接生产或本地数据库，未执行真实备份/迁移/配置/启动/冒烟/回滚，未跑Unit、pytest、PostgresIt；主负责人数据库实测不冒充本轮结果。本步单文档范围优先于另建11.md的一般收尾要求，无其它偏离。等待主负责人复审及用户明确批准上线。
 
-11-S2交付必须填写：实际版本/构建/配置、备份可读与保全、全表N/locale/pgvector/索引、09和10每步SQL及耗时、两开关/空阈值生效证据、三题首次运行/引用/时延/内容结论、保留前端与精选核对、是否回滚、没做或没验证的及原因。报告不能出现口令、密钥、私有网络地址、登录方式或完整secrets/compose。
+### 第五轮返工（2026-12-03）
 
-**当前停止点：等待主负责人审查本手册；之后仍等待用户明确说「批准按手册上线」。** 推送exobrain和11-17前端发布均为用户另定事项，不包含在本步或默认上线动作中。
+起点为 `eef7ad0 Record the RAG release`。本轮开工三条命令及实际输出：
+
+```text
+git status
+On branch feat/11-release
+nothing to commit, working tree clean
+git branch --show-current
+feat/11-release
+git log -1 --oneline
+eef7ad0 Record the RAG release
+```
+
+本轮只修改本文件，按步骤要求不另建11.md、不改status.md，优先于AGENTS一般收尾要求；当前会话顺序完成，未开子agent或并行任务。第9节前四轮数字和旧规则是当时的历史记录；SPRING_APPLICATION_JSON“存在即停”、旧的镜像交接流程已被本轮现行第2、3节替代。12-02现网信息来自用户提供的两次执行结果，本轮没有登录服务器或访问数据库。
+
+本轮改动：
+
+- 第1节改为运行中的 failover4 两个 JAR/镜像身份、构建来源及源码比较依据，明确继承 label 不能标识现有 JAR；前端保留已发布的 e055ccc。第8节补充 mapper CRC32 对源码兼容判断的适用依据及限制。
+- 第2节保留已执行的 TASK11_PREFLIGHT 原文，标明不重跑；补充可重跑的五回执复核、旧 SPI、bootclasspath 和环境名回执。JSON 只解析键路径，拒绝非法/重复/受禁键，记录清单并在新容器完整重查。`ABSENT` 表示“不存在”，以满足新块输出仅 ASCII 的要求。
+- 第3节改成本机 JAR、精确提取6条 SPI、三种启动类路径检查、Windows OpenSSH 四文件传输、服务器从已有 failover4 构建。迁移哈希检查保留；新增严格参数/基础ID/label校验、重跑保护、层前缀及恰好多两层、运行配置一致、镜像用户读取两JAR的哈希验证。
+- stage 共用 failover.sh 在第7节保全前、第8节关开关后、恢复旧镜像后三处调用。120秒内仅报检查状态；失败退出22，直接换旧镜像。退出20/21/22分流及11-S2必填证据同步更新，结束前保留旧镜像。
+
+真实本机构建命令（仓库根，非生产）：
+
+```powershell
+git diff --exit-code c8d3d17 HEAD -- jchatmind deploy
+. .\scripts\load-env.ps1; Push-Location jchatmind; try { .\mvnw.cmd -Punit clean package; $task11BuildExit = $LASTEXITCODE } finally { Pop-Location }; if ($task11BuildExit -ne 0) { throw 'Backend package failed' }
+```
+
+第一条无差异，退出0。构建退出0，关键输出：
+
+```text
+Tests run: 637, Failures: 0, Errors: 0, Skipped: 4
+BUILD SUCCESS
+Total time: 01:33 min
+```
+
+即633通过、0失败、0错误、4跳过。未运行pytest、PostgresIt或评测。本轮构建 app.jar 为63061258字节，SHA-256 `7b4e4936662ab1d3fd5937ad64d79e87d643ccf865ff330549528af747a8fa92`。按手册Python生成的 SPI 为23417字节，SHA-256 `1262cc628f1e24d242f92c127a9f541b7c9c67cc0f5aaac4a7ebb5471bb0b222`；同一个 app.jar 连续执行两次，SPI哈希相同、6条目集合及逐条CRC/字节核对通过。这是本轮离线产物，不预填未来11-S2的新镜像身份。
+
+离线演练实际命令；辅助程序、模拟数据和产物均在仓库外 TEMP，直接从手册提取代码，没有复制一套另写的生产逻辑：
+
+```powershell
+. .\scripts\load-env.ps1; & 'D:\Soft\Python\Anaconda5.3.0\python.exe' 'C:\Users\Sharmoon\AppData\Local\Temp\jchatmind-release11-fifth-at88j2jj\audit.py'
+```
+
+最终退出0：**56组模拟场景通过，0组失败、0组跳过**（预期拒绝的非0退出计为场景通过）。Bash块通过文件执行，stdin为非终端；Docker及日志均为模拟，Python子进程也路由到同一假Docker，不访问真实Docker或生产。超时用模拟时钟推进，未实际等待120秒，不把它描述为现网计时。各场景校验输出不含合成环境/JSON/日志值；回执冲突还核对原回执未被覆盖。
+
+| 类型 | 通过组数 | 核对内容 |
+| --- | ---: | --- |
+| 补充预检 | 9 | 首次及重跑；原五份回执分别不符；SPI、bootclasspath、环境名变化 |
+| JSON键名 | 17 | 不存在；仅demo/models且含数组；平铺/嵌套retrieval、大写、下划线、连字符；spring.config.import/profiles；非法、空、非对象、NaN；各层重复键；重跑相同及第二次键名变化 |
+| 构建与回执 | 19 | 首次及重跑不再构建；三种大写参数、tag后缀错误；两JAR/迁移上传哈希错误；基础ID、恶意label键、tag已有但无回执、层前缀、镜像内哈希、运行配置、label值错误；四份新回执分别不符 |
+| 故障切换 | 11 | 新/旧SPI回执通过；分别缺两种日志行；active=false/disabled；SPI不符；bootclasspath缺失、两项、路径不符；容器不健康。失败均退出22并含FAILOVER_INACTIVE |
+
+真实JDK21启动类路径三种情况均退出0，程序stdout原样为：
+
+```text
+present
+JVM_STARTED
+loader=null
+active=true
+
+absent
+JVM_STARTED
+CLASS_NOT_FOUND
+
+missing-file
+JVM_STARTED
+CLASS_NOT_FOUND
+```
+
+正向另有provider日志 `address failover active: hosts=[localhost] port=443 probeTimeoutMs=800 cacheMs=30000`。这里的localhost仅为本机测试输入；不包含现网域名。负向程序把“找不到类”作为预期，因此退出0。已验证不存在的bootclasspath文件不会阻止JVM启动，不能只凭启动成功验收故障切换。
+
+非预期辅助失败也记录：文档编辑辅助程序在Python3.7读取长中文源码时两次报 `SyntaxError: Non-UTF-8 code starting with '\xe8'`，文件字节UTF-8校验通过，补充显式编码声明后成功；仓库尚未被该失败程序改动。首轮模拟的重跑在 `STOP: NEW_ID_FORMAT` 停止，原因是Git Bash `/tmp` 路径未映射给Windows Python，模拟临时结果写到了不同位置；只修正TEMP适配器的路径转换，在全新模拟目录完成上述全部场景，未据该错误更改生产逻辑或伪造回执。
+
+没有执行：真实镜像构建/传输、生产或本地数据库连接、生产备份/迁移/配置/重建/冒烟/回滚；这些仍由获准的11-S2执行，本轮模拟不充当现网验收。没有直接读取.env或secrets内容，Java/检查命令只通过既有load-env加载环境，不输出变量值。无未解决的离线阻碍；停在主负责人第五轮复审之前。
+
+
+收尾实际命令（仓库外辅助程序）：
+
+```text
+. .\scripts\load-env.ps1; & 'D:\Soft\Python\Anaconda5.3.0\python.exe' 'C:\Users\Sharmoon\AppData\Local\Temp\jchatmind-release11-fifth-at88j2jj\final_checks.py'; if ($LASTEXITCODE -ne 0) { throw 'Final document checks failed' }; & 'C:\Users\Sharmoon\AppData\Local\Temp\jchatmind-release11-fifth-at88j2jj\check_powershell.ps1'
+```
+
+结果：22个Bash围栏块及18个可执行here-document正文通过bash -n，8段嵌入Python通过语法检查，16个PowerShell块通过解析；11处本地链接/锚点、三处共用调用及保全前顺序、TASK11_PREFLIGHT原文不变、UTF-8无BOM/LF、新块ASCII、敏感值不泄露、唯一改动路径均通过。`git diff --check` 和 `git diff --exit-code c8d3d17 HEAD -- jchatmind deploy` 均退出0。Git提示未来检出可能转换CRLF，本次工作文件及提交内容按字节检查保持LF，不修改仓库Git配置。
+
+11-S2交付必须填写：新旧 SPI 完整 SHA-256、本机三种启动类路径检查原始输出、构建块的层前缀/+2层和镜像内两 JAR 哈希核对结果、第7节启动/第8节关开关/恢复旧镜像每次故障切换检查结果（未执行明确注明）、SPRING_APPLICATION_JSON 键名清单（不含值），以及实际版本/构建/配置、备份可读与保全、全表N/locale/pgvector/索引、09和10每步SQL及耗时、两开关/空阈值生效证据、三题首次运行/引用/时延/内容结论、保留前端与精选核对、是否回滚、没做或没验证的及原因。报告不能出现口令、密钥、私有网络地址、登录方式或完整secrets/compose。
+
+**当前停止点：等主负责人复审第五轮；续做 11-S2 时，用户要在新会话里再说一次「批准按手册上线」。** 推送 exobrain 仍为用户另定事项，不包含在本步或默认上线动作中。
