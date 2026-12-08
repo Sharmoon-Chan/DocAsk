@@ -33,17 +33,36 @@ class GroundedAnswerAssemblerTest {
     }
 
     @Test
-    @DisplayName("选择未使用来源或引用未选择来源时拒绝生成答案")
+    @DisplayName("已验证但未使用的来源被剔除，引用未选择来源仍拒绝")
     void generatedAnswerCannotAttachUnusedEvidence() throws Exception {
         CitationRegistry registry = registry(
                 hit("ret-1:1", "chunk-a", "第一节有前提。", 1, 3, 3),
                 hit("ret-1:2", "chunk-b", "第二节有例外。", 2, 7, 7));
-        assertThrows(InvalidAnswerFormatException.class, () -> GroundedAnswerAssembler.assembleGenerated(
+        var answer = GroundedAnswerAssembler.assembleGenerated(
                 "只有第一项 {{cite:ret-1:1}}", List.of(statement(null, "ret-1:1", "前提"),
-                        statement(null, "ret-1:2", "例外")), registry, ignored -> true, false));
+                        statement(null, "ret-1:2", "例外")), registry, ignored -> true, false);
+        assertEquals("只有第一项 [1]", answer.body());
+        assertEquals(1, answer.citations().size());
         assertThrows(InvalidAnswerFormatException.class, () -> GroundedAnswerAssembler.assembleGenerated(
                 "引用未选择的第二项 {{cite:ret-1:2}}", List.of(statement(null, "ret-1:1", "前提")),
                 registry, ignored -> true, false));
+    }
+
+    @Test
+    @DisplayName("剔除未使用来源后重新编号，未使用的非法来源仍拒绝")
+    void unusedSourceRemovalNeverHidesInvalidEvidence() throws Exception {
+        CitationRegistry registry = registry(
+                hit("ret-1:1", "chunk-a", "第一节有前提。", 1, 3, 3),
+                hit("ret-1:2", "chunk-b", "第二节有例外。", 2, 7, 7));
+        var answer = GroundedAnswerAssembler.assembleGenerated("只有第二项 {{cite:ret-1:2}}",
+                List.of(statement(null, "ret-1:1", "前提"), statement(null, "ret-1:2", "例外")),
+                registry, ignored -> true, false);
+        assertEquals("只有第二项 [1]", answer.body());
+        assertEquals("ret-1:2", answer.citations().getFirst().citationId());
+        var invalid = assertThrows(InvalidAnswerFormatException.class, () -> GroundedAnswerAssembler.assembleGenerated(
+                "只有第二项 {{cite:ret-1:2}}", List.of(statement(null, "ret-1:1", "虚构锚点"),
+                        statement(null, "ret-1:2", "例外")), registry, ignored -> true, false));
+        assertEquals(InvalidAnswerFormatException.Reason.QUOTE_MISMATCH, invalid.reason());
     }
 
     @Test

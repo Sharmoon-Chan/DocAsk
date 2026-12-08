@@ -57,44 +57,58 @@ final class GroundedAnswerAssembler {
     static Assembled assembleGenerated(String answer, List<Statement> sources, CitationRegistry registry,
                                        Predicate<String> isSourceAuthorized, boolean partial) {
         if (answer == null || answer.isBlank() || answer.length() > 12000) {
-            throw new InvalidAnswerFormatException("A grounded answer requires a nonempty, bounded answer");
+            throw new InvalidAnswerFormatException(InvalidAnswerFormatException.Reason.EMPTY_ANSWER);
         }
         // Keep the exact same authorization and per-hit quote checks as the fallback path.
         Assembled verified = assembleExtractive(sources, null, registry, isSourceAuthorized, false);
         List<String> ids = sources.stream().map(Statement::citationId).distinct().toList();
+        // Raw numeric citations must not bypass the explicit ID-to-source binding.
+        try {
+            AnswerFormatGuard.verify(answer, 0);
+        } catch (InvalidAnswerFormatException invalid) {
+            throw new InvalidAnswerFormatException(InvalidAnswerFormatException.Reason.RAW_CITATION);
+        }
+        boolean[] protectedCharacters = MarkdownRegions.protectedCharacters(answer);
+        Matcher marker = SOURCE_MARKER.matcher(answer);
+        Set<String> used = new HashSet<>();
+        while (marker.find()) {
+            String id = marker.group(1);
+            if (!ids.contains(id)) {
+                throw new InvalidAnswerFormatException(InvalidAnswerFormatException.Reason.INVALID_CITATION);
+            }
+            if (protectedCharacters[marker.start()] || MarkdownRegions.escaped(answer, marker.start())) {
+                throw new InvalidAnswerFormatException(InvalidAnswerFormatException.Reason.HIDDEN_CITATION);
+            }
+            used.add(id);
+        }
+        if (SOURCE_MARKER.matcher(answer).replaceAll("").contains("{{cite")) {
+            throw new InvalidAnswerFormatException(InvalidAnswerFormatException.Reason.INVALID_CITATION);
+        }
+        if (used.isEmpty()) {
+            throw new InvalidAnswerFormatException(InvalidAnswerFormatException.Reason.MISSING_CITATION);
+        }
+        // All candidates were validated above. Drop only valid unused sources, then relabel the used set.
+        ids = ids.stream().filter(used::contains).toList();
         CitationRegistry.Resolution resolution = registry.resolve(ids, isSourceAuthorized);
         Map<String, Integer> labels = new LinkedHashMap<>();
         for (int index = 0; index < ids.size(); index++) {
             Integer label = resolution.labelsByRequestIndex().get(index + 1);
-            if (label == null) throw new InvalidAnswerFormatException("Every source must remain authorized");
+            if (label == null) throw new InvalidAnswerFormatException(InvalidAnswerFormatException.Reason.SOURCE_UNAUTHORIZED);
             labels.put(ids.get(index), label);
         }
-        // Raw numeric citations must not bypass the explicit ID-to-source binding.
-        AnswerFormatGuard.verify(answer, 0);
-        boolean[] protectedCharacters = MarkdownRegions.protectedCharacters(answer);
-        Matcher marker = SOURCE_MARKER.matcher(answer);
+        marker.reset();
         StringBuilder body = new StringBuilder();
-        Set<String> used = new HashSet<>();
         List<Integer> citationOffsets = new ArrayList<>();
         while (marker.find()) {
-            String id = marker.group(1);
-            Integer label = labels.get(id);
-            if (label == null || protectedCharacters[marker.start()]
-                    || MarkdownRegions.escaped(answer, marker.start())) {
-                throw new InvalidAnswerFormatException("Citations must bind selected sources in visible answer text");
-            }
-            used.add(id);
+            Integer label = labels.get(marker.group(1));
             String numbered = "[" + label + "]";
             marker.appendReplacement(body, Matcher.quoteReplacement(numbered));
             citationOffsets.add(body.length() - numbered.length());
         }
         marker.appendTail(body);
-        if (!used.equals(labels.keySet()) || body.indexOf("{{cite") >= 0) {
-            throw new InvalidAnswerFormatException("Every selected source needs a valid citation marker in the answer");
-        }
         boolean[] renderedProtected = MarkdownRegions.protectedCharacters(body.toString());
         if (citationOffsets.stream().anyMatch(offset -> renderedProtected[offset])) {
-            throw new InvalidAnswerFormatException("Rendered citations must remain visible source references");
+            throw new InvalidAnswerFormatException(InvalidAnswerFormatException.Reason.HIDDEN_CITATION);
         }
         String rendered = (partial ? PARTIAL_PREFIX + "\n\n" : "") + body.toString().strip();
         AnswerFormatGuard.verify(rendered, resolution.citations().size());
