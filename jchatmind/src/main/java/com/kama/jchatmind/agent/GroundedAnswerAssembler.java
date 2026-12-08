@@ -7,7 +7,11 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.function.Predicate;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * 「陈述 + citationId + 原文短引」的装配器（新交付协议 grounded-v1）。
@@ -32,6 +36,7 @@ final class GroundedAnswerAssembler {
     static final String EXTRACTIVE_PREFIX = "以下为本轮检索到的资料原文：";
     static final String PARTIAL_PREFIX = "本次资料只能支持问题的一部分，未覆盖的内容无法确认。";
     static final int MAX_EXTRACTIVE_SOURCES = 3;
+    private static final Pattern SOURCE_MARKER = Pattern.compile("\\{\\{cite:([^{}\\s]+)}}");
 
     /** 模型交付的一条陈述：一句话 + 一个来源 ID + 一段原文短引。 */
     record Statement(String text, String citationId, String evidenceQuote) {
@@ -43,6 +48,57 @@ final class GroundedAnswerAssembler {
     }
 
     private GroundedAnswerAssembler() {
+    }
+
+    /**
+     * Preserve the model's requested prose/table layout, with server-owned citation labels.
+     * Source identity, access and quote existence are checked; this is not a semantic entailment proof.
+     */
+    static Assembled assembleGenerated(String answer, List<Statement> sources, CitationRegistry registry,
+                                       Predicate<String> isSourceAuthorized, boolean partial) {
+        if (answer == null || answer.isBlank() || answer.length() > 12000) {
+            throw new InvalidAnswerFormatException("A grounded answer requires a nonempty, bounded answer");
+        }
+        // Keep the exact same authorization and per-hit quote checks as the fallback path.
+        Assembled verified = assembleExtractive(sources, null, registry, isSourceAuthorized, false);
+        List<String> ids = sources.stream().map(Statement::citationId).distinct().toList();
+        CitationRegistry.Resolution resolution = registry.resolve(ids, isSourceAuthorized);
+        Map<String, Integer> labels = new LinkedHashMap<>();
+        for (int index = 0; index < ids.size(); index++) {
+            Integer label = resolution.labelsByRequestIndex().get(index + 1);
+            if (label == null) throw new InvalidAnswerFormatException("Every source must remain authorized");
+            labels.put(ids.get(index), label);
+        }
+        // Raw numeric citations must not bypass the explicit ID-to-source binding.
+        AnswerFormatGuard.verify(answer, 0);
+        boolean[] protectedCharacters = MarkdownRegions.protectedCharacters(answer);
+        Matcher marker = SOURCE_MARKER.matcher(answer);
+        StringBuilder body = new StringBuilder();
+        Set<String> used = new HashSet<>();
+        List<Integer> citationOffsets = new ArrayList<>();
+        while (marker.find()) {
+            String id = marker.group(1);
+            Integer label = labels.get(id);
+            if (label == null || protectedCharacters[marker.start()]
+                    || MarkdownRegions.escaped(answer, marker.start())) {
+                throw new InvalidAnswerFormatException("Citations must bind selected sources in visible answer text");
+            }
+            used.add(id);
+            String numbered = "[" + label + "]";
+            marker.appendReplacement(body, Matcher.quoteReplacement(numbered));
+            citationOffsets.add(body.length() - numbered.length());
+        }
+        marker.appendTail(body);
+        if (!used.equals(labels.keySet()) || body.indexOf("{{cite") >= 0) {
+            throw new InvalidAnswerFormatException("Every selected source needs a valid citation marker in the answer");
+        }
+        boolean[] renderedProtected = MarkdownRegions.protectedCharacters(body.toString());
+        if (citationOffsets.stream().anyMatch(offset -> renderedProtected[offset])) {
+            throw new InvalidAnswerFormatException("Rendered citations must remain visible source references");
+        }
+        String rendered = (partial ? PARTIAL_PREFIX + "\n\n" : "") + body.toString().strip();
+        AnswerFormatGuard.verify(rendered, resolution.citations().size());
+        return new Assembled(rendered, resolution.citations(), verified.notices(), false);
     }
 
     /**

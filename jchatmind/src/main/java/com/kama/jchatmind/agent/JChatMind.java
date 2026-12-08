@@ -357,7 +357,7 @@ public class JChatMind {
     private record DirectAnswerRequest(String answer, List<String> citationIds) {
     }
 
-    private record SourceAnswerRequest(List<GroundedAnswerAssembler.Statement> sources, boolean insufficient,
+    private record SourceAnswerRequest(String answer, List<GroundedAnswerAssembler.Statement> sources, boolean insufficient,
                                        boolean partial) { }
 
     private SourceAnswerRequest readSourceAnswer(List<AssistantMessage.ToolCall> calls) {
@@ -368,7 +368,7 @@ public class JChatMind {
                 if (node == null || !node.isObject()) throw invalidSourceDelivery();
                 var fields = node.fieldNames();
                 while (fields.hasNext()) {
-                    if (!Set.of("sources", "insufficient", "coverage").contains(fields.next())) throw invalidSourceDelivery();
+                    if (!Set.of("answer", "sources", "insufficient", "coverage").contains(fields.next())) throw invalidSourceDelivery();
                 }
                 JsonNode coverage = node.get("coverage");
                 if (coverage != null && (!coverage.isTextual()
@@ -380,10 +380,13 @@ public class JChatMind {
                 }
                 boolean noAnswer = insufficient != null && insufficient.isBoolean() && insufficient.booleanValue();
                 JsonNode sources = node.get("sources");
+                JsonNode answer = node.get("answer");
                 if (noAnswer) {
-                    if (sources != null && !sources.isNull() || coverage != null) throw invalidSourceDelivery();
-                    return new SourceAnswerRequest(null, true, false);
+                    if (sources != null && !sources.isNull() || coverage != null || answer != null) throw invalidSourceDelivery();
+                    return new SourceAnswerRequest(null, null, true, false);
                 }
+                if (answer == null || !answer.isTextual() || answer.asText().isBlank()
+                        || answer.asText().length() > 12000) throw invalidSourceDelivery();
                 if (sources == null || !sources.isArray() || sources.isEmpty() || sources.size() > 3) {
                     throw invalidSourceDelivery();
                 }
@@ -395,7 +398,7 @@ public class JChatMind {
                     parsed.add(new GroundedAnswerAssembler.Statement(null, source.get("citationId").asText(),
                             source.get("evidenceQuote").asText()));
                 }
-                return new SourceAnswerRequest(parsed, false, partial);
+                return new SourceAnswerRequest(answer.asText(), parsed, false, partial);
             } catch (com.fasterxml.jackson.core.JsonProcessingException invalid) {
                 throw invalidSourceDelivery();
             }
@@ -404,7 +407,7 @@ public class JChatMind {
     }
 
     private static InvalidAnswerFormatException invalidSourceDelivery() {
-        return new InvalidAnswerFormatException("Use sourceAnswer with one to three real sources and optional full/partial coverage, or insufficient:true alone");
+        return new InvalidAnswerFormatException("Use sourceAnswer with answer containing {{cite:citationId}}, one to three real sources and optional full/partial coverage, or insufficient:true alone");
     }
 
     /** Validate before any response is persisted or any member of the batch executes. */
@@ -891,9 +894,10 @@ public class JChatMind {
     private boolean think() {
         String deliveryInstruction = switch (deliveryPolicy()) {
             case SOURCE_EXTRACTIVE -> "需要知识回答时先调用 KnowledgeTool，再单独调用 sourceAnswer，"
-                    + "只选择本轮 citationId 与连续原文锚点，不填写 answer/text/reason，不编写编号。"
-                    + "服务端会展示完整原文并保留条件和例外；只支持部分子问题、版本或数据时传 coverage:partial，"
-                    + "全部所问内容有依据时可省略 coverage 或传 full。真实检索后资料仍不足才可传 insufficient:true，并省略 sources 和 coverage。"
+                    + "在 answer 中基于证据生成正式答案，满足用户要求的句数、总结、表格或步骤，保留条件和例外。"
+                    + "sources 选择本轮 citationId 与连续原文锚点；answer 的相关陈述后写 {{cite:完整citationId}}，每项来源都要引用。"
+                    + "服务端生成编号，不要自己写[n]，不要传text/reason。只支持部分子问题、版本或数据时传 coverage:partial。"
+                    + "全部所问内容有依据时可省略 coverage 或传 full。真实检索后资料仍不足才可传 insufficient:true，并省略 answer、sources 和 coverage。"
                     + "日期问题可调用 getDate，系统会直接展示真实日期。";
             case GROUNDED_REQUIRED -> "需要回答时必须单独调用 groundedAnswer，陈述绑定本轮 citationId 和原文短引；不要自己编写编号。";
             case LEGACY -> "需要回答时必须单独调用 directAnswer，把完整答复放进 answer；显式选择的每个 citationId 都必须来自本轮检索。";
@@ -948,11 +952,12 @@ public class JChatMind {
                         RunEventStatus.FAILED, "INVALID_SOURCE_DELIVERY", "One correction requested; no answer persisted");
                 this.chatMemory.add(this.chatSessionId, new UserMessage(
                         "上一份交付没有通过格式或来源校验，尚未展示答案。继续回答原始问题：先实际检索，"
-                        + "再单独调用 sourceAnswer，只传 sources:[{citationId,evidenceQuote}]，最多三项；"
-                        + "只覆盖部分子问题、版本或数据时加 coverage:partial，否则省略或传full；不要传 answer/text/reason 或编号。"
+                        + "再单独调用 sourceAnswer，传 answer 和 sources:[{citationId,evidenceQuote}]，最多三项；"
+                        + "answer应直接满足原始问题的总结或表格要求，在对应陈述后写{{cite:完整citationId}}，每项来源都要使用。"
+                        + "只覆盖部分子问题、版本或数据时加 coverage:partial，否则省略或传full；不要传text/reason或自行编号。"
                         + "问题明确询问跨资源原子、回滚、一致性等保证时，所选原文自身需有跨资源作用范围说明；"
                         + "缺少这种范围依据应补充关系检索或传partial，不能仅凭各自机制的原文声称full。"
-                        + "已检索且资料不足时只传 insufficient:true，并省略sources和coverage。"));
+                        + "已检索且资料不足时只传 insufficient:true，并省略answer、sources和coverage。"));
             }
         }
     }
@@ -984,9 +989,11 @@ public class JChatMind {
             SourceAnswerRequest source = readSourceAnswer(toolCalls);
             if (source == null || source.insufficient() && !successfulRetrievalAttempt) throw invalidSourceDelivery();
             runtimeGuard.run();
-            GroundedAnswerAssembler.Assembled assembled = GroundedAnswerAssembler.assembleExtractive(
-                    source.sources(), source.insufficient() ? "insufficient" : null,
-                    citationRegistry, this::isSourceAuthorized, source.partial());
+            GroundedAnswerAssembler.Assembled assembled = source.insufficient()
+                    ? GroundedAnswerAssembler.assembleExtractive(null, "insufficient", citationRegistry,
+                            this::isSourceAuthorized, false)
+                    : GroundedAnswerAssembler.assembleGenerated(source.answer(), source.sources(),
+                            citationRegistry, this::isSourceAuthorized, source.partial());
             if (!source.insufficient() && !source.partial()) {
                 // Identity/quote/authorization validation must happen before inspecting the actual
                 // selected bodies. Adjacent retrieved chunks cannot lend scope to this delivery.
@@ -1438,7 +1445,7 @@ public class JChatMind {
         log.warn("Agent 即将结束但用户还没拿到答复，注入提醒补一轮收尾。原因：{}", reason);
         this.finalizeReminderSent = true;
         String tool = switch (deliveryPolicy()) {
-            case SOURCE_EXTRACTIVE -> "sourceAnswer，只选择本轮检索来源与原文锚点；只覆盖部分所问内容时标coverage:partial；尚未检索时先检索";
+            case SOURCE_EXTRACTIVE -> "sourceAnswer，在answer中基于资料生成答案并用{{cite:完整citationId}}绑定sources中的本轮来源与原文锚点；部分覆盖时标coverage:partial；尚未检索时先检索";
             case GROUNDED_REQUIRED -> "groundedAnswer，绑定陈述、来源和原文短引";
             case LEGACY -> "directAnswer，在 answer 参数中交付答复";
         };

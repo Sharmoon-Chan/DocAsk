@@ -87,7 +87,7 @@ public class DemoCatalogService {
         return List.of(
                 new PublicTool("KnowledgeTool", "检索公开演示知识库，回答时说明资料来源。", ToolType.FIXED),
                 new PublicTool("getDate", "读取服务器当前日期，适合测试真实工具调用。", ToolType.FIXED),
-                new PublicTool("sourceAnswer", "展示本轮检索到的完整资料原文与来源编号。", ToolType.FIXED),
+                new PublicTool("sourceAnswer", "根据本轮资料生成答案，附可核对的原文来源与引用编号。", ToolType.FIXED),
                 new PublicTool("terminate", "在任务完成后结束本轮执行。", ToolType.FIXED));
     }
 

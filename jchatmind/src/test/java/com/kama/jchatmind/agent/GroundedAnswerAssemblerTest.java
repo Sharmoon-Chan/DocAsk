@@ -19,6 +19,34 @@ class GroundedAnswerAssemblerTest {
     private static final String DOC = "20000000-0000-0000-0000-000000000001";
 
     @Test
+    @DisplayName("生成答案按真实来源排序编号，模型选择顺序不能错配正文")
+    void generatedAnswerBindsEachClaimToItsActualSource() throws Exception {
+        CitationRegistry registry = registry(
+                hit("ret-1:1", "chunk-a", "第一种操作需要锁。", 1, 3, 3),
+                hit("ret-1:2", "chunk-b", "第二种操作使用原子变量。", 2, 7, 7));
+        var answer = GroundedAnswerAssembler.assembleGenerated(
+                "后者用原子变量 {{cite:ret-1:2}}，前者用锁 {{cite:ret-1:1}}。",
+                List.of(statement(null, "ret-1:2", "原子变量"), statement(null, "ret-1:1", "需要锁")),
+                registry, ignored -> true, false);
+        assertEquals("后者用原子变量 [2]，前者用锁 [1]。", answer.body());
+        assertEquals(List.of("ret-1:1", "ret-1:2"), answer.citations().stream().map(c -> c.citationId()).toList());
+    }
+
+    @Test
+    @DisplayName("选择未使用来源或引用未选择来源时拒绝生成答案")
+    void generatedAnswerCannotAttachUnusedEvidence() throws Exception {
+        CitationRegistry registry = registry(
+                hit("ret-1:1", "chunk-a", "第一节有前提。", 1, 3, 3),
+                hit("ret-1:2", "chunk-b", "第二节有例外。", 2, 7, 7));
+        assertThrows(InvalidAnswerFormatException.class, () -> GroundedAnswerAssembler.assembleGenerated(
+                "只有第一项 {{cite:ret-1:1}}", List.of(statement(null, "ret-1:1", "前提"),
+                        statement(null, "ret-1:2", "例外")), registry, ignored -> true, false));
+        assertThrows(InvalidAnswerFormatException.class, () -> GroundedAnswerAssembler.assembleGenerated(
+                "引用未选择的第二项 {{cite:ret-1:2}}", List.of(statement(null, "ret-1:1", "前提")),
+                registry, ignored -> true, false));
+    }
+
+    @Test
     @DisplayName("原文交付不展示模型新增的结论，并保留完整否定与适用条件")
     void extractiveDeliveryNeverPublishesAnUnsupportedClaim() throws Exception {
         String original = "仅当缓存值已经存在时，才能返回旧值。\n\n这不能保证强一致，也不适用于首次访问。";

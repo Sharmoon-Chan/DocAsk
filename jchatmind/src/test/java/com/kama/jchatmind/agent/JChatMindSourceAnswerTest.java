@@ -64,7 +64,59 @@ class JChatMindSourceAnswerTest {
     private static final String VALID_SELECTION = "{\"citationId\":\"ret-1:1\",\"evidenceQuote\":\"前置条件\"}";
 
     @Test
-    @DisplayName("sourceAnswer存在即启用原文策略，模型旁白不能取代来源内的条件和否定")
+    @DisplayName("用户要求三句话时交付模型组织的三句话及引用，不替换为完整检索片段")
+    void generatedSummarySurvivesTheRealDeliveryLoop() throws Exception {
+        String summary = "执行有前提。单次安全不保证组合安全。不能将当前资料推广到所有版本。";
+        ChatResponse generated = generatedRound("generated", summary + " {{cite:ret-1:1}}", "ret-1:1", "前置条件");
+        Scenario scenario = scripted(envelope(), List.of(step(knowledgeRound("knowledge")),
+                step(response("内部动作说明，不是答案", generated.getResult().getOutput().getToolCalls()))),
+                () -> { }, null, "请用自己的话总结成三句话，不要整段抄原文");
+
+        scenario.runtime.run();
+
+        assertEquals(summary + " [1]", onlyAnswer(scenario).getContent());
+        assertEquals(1, onlyAnswer(scenario).getMetadata().getCitations().size());
+        assertEquals(2, scenario.runtime.modelCalls.get());
+        assertEquals(1, scenario.knowledge.calls.get());
+    }
+
+    @Test
+    @DisplayName("生成的Markdown表格经过真实工具调用后保持表格结构")
+    void generatedTableIsNotReplacedByAnExcerpt() throws Exception {
+        String table = "| 项目 | 结论 |\n| --- | --- |\n"
+                + "| 执行 | 需要前置条件 {{cite:ret-1:1}} |\n"
+                + "| 组合 | 不能推断组合安全 {{cite:ret-1:1}} |\n"
+                + "| 版本 | 不推广到所有版本 {{cite:ret-1:1}} |";
+        Scenario scenario = scripted(envelope(), List.of(step(knowledgeRound("knowledge")),
+                step(generatedRound("table", table, "ret-1:1", "前置条件"))),
+                () -> { }, null, "请用三行对比表回答");
+
+        scenario.runtime.run();
+
+        assertEquals(table.replace("{{cite:ret-1:1}}", "[1]"), onlyAnswer(scenario).getContent());
+        assertEquals(1, onlyAnswer(scenario).getMetadata().getCitations().size());
+        assertEquals(AgentState.FINISHED, scenario.runtime.state());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"没有引用的答案", "结论 [1]", "结论 {{cite:other-run:1}}", "结论 {{cite:}}",
+            "`{{cite:ret-1:1}}`", "[{{cite:ret-1:1}}](https://example.invalid)", "\\{{cite:ret-1:1}}",
+            "{{cite:ret-1:1}}(https://example.invalid)"})
+    @DisplayName("缺引用、伪造编号、外轮来源或隐藏的来源标记必须先修正")
+    void invalidGeneratedCitationGetsOnlyOneRepair(String badAnswer) throws Exception {
+        Scenario scenario = scenario(envelope(), knowledgeRound("knowledge"),
+                generatedRound("bad", badAnswer, "ret-1:1", "前置条件"),
+                generatedRound("good", "执行需要前提 {{cite:ret-1:1}}", "ret-1:1", "前置条件"));
+
+        scenario.runtime.run();
+
+        assertEquals("执行需要前提 [1]", onlyAnswer(scenario).getContent());
+        assertEquals(3, scenario.runtime.modelCalls.get());
+        assertEquals(1, scenario.knowledge.calls.get());
+    }
+
+    @Test
+    @DisplayName("正式答案使用answer并保留来源约束，模型旁白不进入用户正文")
     void sourcePolicyKeepsOriginalConditionsAndIgnoresModelNarration() throws Exception {
         ChatResponse selected = sourceRound("source-1", "ret-1:1", "前置条件");
         ChatResponse withNarration = response(UNTRUSTED, selected.getResult().getOutput().getToolCalls());
@@ -85,10 +137,10 @@ class JChatMindSourceAnswerTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"full", "partial"})
-    @DisplayName("覆盖标志只控制服务端固定提示，真实原文、条件和引用仍完整交付")
+    @DisplayName("覆盖标志控制固定提示，生成答案和真实引用保持关联")
     void explicitCoverageSelectsOnlyTheFixedServerNotice(String coverage) throws Exception {
         Scenario scenario = scenario(envelope(), knowledgeRound("knowledge-1"),
-                toolRound("source-1", "sourceAnswer", "{\"sources\":[" + VALID_SELECTION
+                toolRound("source-1", "sourceAnswer", "{\"answer\":" + JSON.writeValueAsString(SOURCE + " {{cite:ret-1:1}}") + ",\"sources\":[" + VALID_SELECTION
                         + "],\"coverage\":\"" + coverage + "\"}"));
 
         scenario.runtime.run();
@@ -111,7 +163,7 @@ class JChatMindSourceAnswerTest {
                 hit("ret-1:1", "local-scope", local, 1, 3, 3))));
         Scenario scenario = scripted(data, List.of(step(knowledgeRound("knowledge-1")),
                 step(sourceRound("source-full", "ret-1:1", "本地检查")),
-                step(toolRound("source-partial", "sourceAnswer", "{\"sources\":[{\"citationId\":\"ret-1:1\","
+                step(toolRound("source-partial", "sourceAnswer", "{\"answer\":" + JSON.writeValueAsString(local + " {{cite:ret-1:1}}") + ",\"sources\":[{\"citationId\":\"ret-1:1\","
                         + "\"evidenceQuote\":\"本地检查\"}],\"coverage\":\"partial\"}"))),
                 () -> { }, null, "跨系统的两个资源能保证同一次原子提交和回滚吗？");
 
@@ -133,13 +185,13 @@ class JChatMindSourceAnswerTest {
         String data = JSON.writeValueAsString(RetrievalEnvelope.ok("ret-1", List.of(
                 hit("ret-1:1", "cross-scope", original, 1, 3, 3))));
         Scenario scenario = scripted(data, List.of(step(knowledgeRound("knowledge-1")),
-                step(sourceRound("source-full", "ret-1:1", "远端接口"))),
+                step(generatedRound("source-full", original + " {{cite:ret-1:1}}", "ret-1:1", "远端接口"))),
                 () -> { }, null, "跨资源操作能保证随同当前事务一起回滚吗？");
 
         scenario.runtime.run();
 
         ChatMessageDTO answer = onlyAnswer(scenario);
-        assertTrue(answer.getContent().startsWith(GroundedAnswerAssembler.EXTRACTIVE_PREFIX));
+        assertFalse(answer.getContent().startsWith(GroundedAnswerAssembler.EXTRACTIVE_PREFIX));
         assertTrue(answer.getContent().contains(original));
         assertEquals(2, scenario.runtime.modelCalls.get());
         assertEquals(1, scenario.knowledge.calls.get());
@@ -156,7 +208,7 @@ class JChatMindSourceAnswerTest {
                 hit("ret-1:2", "adjacent", adjacent, 2, 9, 9))));
         Scenario scenario = scripted(data, List.of(step(knowledgeRound("knowledge-1")),
                 step(sourceRound("source-full", "ret-1:1", "本地锁")),
-                step(toolRound("source-partial", "sourceAnswer", "{\"sources\":[{\"citationId\":\"ret-1:1\","
+                step(toolRound("source-partial", "sourceAnswer", "{\"answer\":" + JSON.writeValueAsString(local + " {{cite:ret-1:1}}") + ",\"sources\":[{\"citationId\":\"ret-1:1\","
                         + "\"evidenceQuote\":\"本地锁\"}],\"coverage\":\"partial\"}"))),
                 () -> { }, null, "跨服务提交能保证同一次回滚吗？");
 
@@ -182,7 +234,7 @@ class JChatMindSourceAnswerTest {
 
         scenario.runtime.run();
 
-        assertTrue(onlyAnswer(scenario).getContent().startsWith(GroundedAnswerAssembler.EXTRACTIVE_PREFIX));
+        assertFalse(onlyAnswer(scenario).getContent().startsWith(GroundedAnswerAssembler.EXTRACTIVE_PREFIX));
         assertEquals(2, scenario.runtime.modelCalls.get(), "ordinary questions must not be over-rejected");
         assertEquals(1, scenario.knowledge.calls.get());
     }
@@ -266,6 +318,11 @@ class JChatMindSourceAnswerTest {
         String sources = "\"sources\":[" + VALID_SELECTION + "]";
         return Stream.of(
                 "{\"sources\":[]}",
+                "{" + sources + "}",
+                "{" + sources + ",\"answer\":null}",
+                "{" + sources + ",\"answer\":123}",
+                "{" + sources + ",\"answer\":\" \"}",
+                "{\"insufficient\":true,\"answer\":\"额外结论\"}",
                 "{" + sources + ",\"insufficient\":true}",
                 "{" + sources + ",\"answer\":\"" + UNTRUSTED + "\"}",
                 "{" + sources + ",\"text\":\"" + UNTRUSTED + "\"}",
@@ -754,8 +811,15 @@ class JChatMindSourceAnswerTest {
         return response("", List.of(sourceCall(id, citationId, anchor)));
     }
 
+    private static ChatResponse generatedRound(String id, String answer, String citationId, String anchor) throws Exception {
+        var parameters = JSON.createObjectNode().put("answer", answer);
+        parameters.putArray("sources").addObject().put("citationId", citationId).put("evidenceQuote", anchor);
+        return toolRound(id, "sourceAnswer", JSON.writeValueAsString(parameters));
+    }
+
     private static AssistantMessage.ToolCall sourceCall(String id, String citationId, String anchor) throws Exception {
         var parameters = JSON.createObjectNode();
+        parameters.put("answer", SOURCE + " {{cite:" + citationId + "}}");
         parameters.putArray("sources").addObject().put("citationId", citationId).put("evidenceQuote", anchor);
         return new AssistantMessage.ToolCall(id, "function", "sourceAnswer", JSON.writeValueAsString(parameters));
     }
