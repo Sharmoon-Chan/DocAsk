@@ -4,7 +4,7 @@
 
 用户要求“执行修复并测试然后上线；测试加入一些不相关的莫名其妙的问题”，并继续要求不影响本地RAG检索改造。开工工作区干净，分支feat/11-release，起始提交1adac3d。
 
-本次只改回答交付运行时JChatMind、GroundedAnswerAssembler、InvalidAnswerFormatException、对应两份测试、新提示词补充和此记录。检索实现、Mapper、阈值、索引、数据库结构、冻结数据与ui/不改。沿用实际现网JAR为底的隔离补丁发布，不发布本地完整JAR。
+本次只改回答交付运行时JChatMind、GroundedAnswerAssembler、InvalidAnswerFormatException、SourceAnswerTool、对应两份测试、新提示词补充和此记录。检索实现、Mapper、阈值、索引、数据库结构、冻结数据与ui/不改。沿用实际现网JAR为底的隔离补丁发布，不发布本地完整JAR。
 
 ## 事故与修复
 
@@ -27,3 +27,11 @@
 - 旧事故没有具体拒绝原因，不能还原未保存的模型草稿；新诊断仅对新运行生效。
 - 不以来源合法证明内容语义正确，真实无关问题和旧会话将在上线后另行核验。
 - 本轮尚未部署，完成后补录实际产物、测试与线上回执。
+
+## 首轮上线后的真实边界发现（保留）
+
+45845bd于17:07部署为exobrain:20261208-repair-b6269322931b，启动健康、环境/挂载/SPI/数据核对通过。12个公开API新游客会话中，两次身份问题、总结、表格、三个荒诞/乱码问题、降雨量、缺业务数据、多来源回答均有交付。无关写诗请求先发生MISSING_DELIVERY，一次修正后正常不足；伪造引用请求先MISSING_DELIVERY，再RAW_CITATION，进入明确原文回退。原始12次记录完整保留，不能把其中的回退算成无问题通过。
+
+公开PublicEvent按设计没有errorCode字段，第一次回执脚本读取该字段得到null；数据库已存精确错误码。后续将受控代码同时写到可公开detail中，不扩大API字段或暴露原始草稿。为避免无关/无法理解/不支持操作请求强行进入知识答案协议，新增互斥的notice枚举，只显示服务端固定提示：clarify、out_of_scope、unsupported_action。notice无需检索、不能携带answer或来源，普通知识答案仍要求证据。
+
+第二版部署前验证：完整Unit669项，665通过、4既有环境跳过、0失败/错误；实际待发布二进制187项全部通过。第二版JAR `080847e9ece31e323dea993a4d0ed7eb74ff4c5cdf8e09aaa4376ec5122fe6ee`，63,030,958字节。相对第一版只变10个交付相关ZIP条目，711项原样保留；检索等280项受保护条目仍一致。第二版使用独立stage `/opt/exobrain/release-staging/answer-repair-r2-20261208/`，不覆盖第一版回执。

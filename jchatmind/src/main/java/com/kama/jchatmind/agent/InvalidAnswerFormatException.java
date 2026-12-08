@@ -6,9 +6,10 @@ public final class InvalidAnswerFormatException extends RuntimeException {
     enum Reason {
         INVALID_DELIVERY("请按sourceAnswer协议修正正式答复。"),
         INVALID_JSON("工具参数必须是合法JSON对象，不要拼接额外正文。"),
-        UNKNOWN_FIELD("只使用answer、sources、coverage或insufficient字段，删除其他字段。"),
+        UNKNOWN_FIELD("知识交付只使用answer、sources、coverage或insufficient；非知识交互只传notice。删除其他字段。"),
         INVALID_COVERAGE("coverage只能是full或partial；不需要时省略，不要传null。"),
         INVALID_INSUFFICIENT("insufficient只能是布尔值；不足时仅传true并省略其他字段。"),
+        INVALID_NOTICE("非知识交互只传notice:clarify、out_of_scope或unsupported_action，省略其他所有字段；知识问题仍按证据回答。"),
         MIXED_INSUFFICIENT("insufficient:true不能同时包含answer、sources或coverage。"),
         EMPTY_ANSWER("正常交付必须有1到12000字符的answer，并在陈述后绑定来源。"),
         INVALID_SOURCES("sources必须有一到三项，每项只有字符串citationId和evidenceQuote。"),
@@ -21,7 +22,7 @@ public final class InvalidAnswerFormatException extends RuntimeException {
         HIDDEN_CITATION("引用标记应放在可见正文或表格单元格内，不放在代码、链接或转义文本中。"),
         INVALID_TOOL_BATCH("先完成检索，再单独调用一次sourceAnswer；不要混用结束工具或其他工具。"),
         RETRIEVAL_REQUIRED("资料不足信号需要先实际完成本轮检索。"),
-        MISSING_DELIVERY("通过sourceAnswer交付正式答案，不要仅写content或调用其他答复工具。"),
+        MISSING_DELIVERY("通过sourceAnswer交付，不要仅写content。知识答案使用answer与sources；无关或含糊请求只传notice，固定提示不需检索。"),
         MISSING_SCOPE("跨资源保证缺少作用范围证据；补充关系检索，或只回答有依据的部分并标partial。");
 
         private final String repairHint;

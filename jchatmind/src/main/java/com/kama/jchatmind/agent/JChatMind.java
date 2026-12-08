@@ -358,7 +358,7 @@ public class JChatMind {
     }
 
     private record SourceAnswerRequest(String answer, List<GroundedAnswerAssembler.Statement> sources, boolean insufficient,
-                                       boolean partial) { }
+                                       boolean partial, String notice) { }
 
     private SourceAnswerRequest readSourceAnswer(List<AssistantMessage.ToolCall> calls) {
         for (AssistantMessage.ToolCall call : calls) {
@@ -366,6 +366,17 @@ public class JChatMind {
             try {
                 JsonNode node = JSON.readTree(call.arguments());
                 if (node == null || !node.isObject()) throw new InvalidAnswerFormatException(InvalidAnswerFormatException.Reason.INVALID_JSON);
+                JsonNode notice = node.get("notice");
+                if (notice != null) {
+                    if (node.size() != 1 || !notice.isTextual()) throw new InvalidAnswerFormatException(InvalidAnswerFormatException.Reason.INVALID_NOTICE);
+                    String fixed = switch (notice.asText()) {
+                        case "clarify" -> "我还没理解你的问题。请说明你想了解的主题，或补充具体场景。";
+                        case "out_of_scope" -> "这个请求超出了当前项目资料和 Java 后端知识库的范围。你可以问相关知识，或提供希望核对的资料。";
+                        case "unsupported_action" -> "我不能伪造引用，也没有执行数据库、文件或其他外部操作的能力。可以帮助你查询和解释知识库中的资料。";
+                        default -> throw new InvalidAnswerFormatException(InvalidAnswerFormatException.Reason.INVALID_NOTICE);
+                    };
+                    return new SourceAnswerRequest(null, null, false, false, fixed);
+                }
                 var fields = node.fieldNames();
                 while (fields.hasNext()) {
                     if (!Set.of("answer", "sources", "insufficient", "coverage").contains(fields.next())) throw new InvalidAnswerFormatException(InvalidAnswerFormatException.Reason.UNKNOWN_FIELD);
@@ -383,7 +394,7 @@ public class JChatMind {
                 JsonNode answer = node.get("answer");
                 if (noAnswer) {
                     if (sources != null && !sources.isNull() || coverage != null || answer != null) throw new InvalidAnswerFormatException(InvalidAnswerFormatException.Reason.MIXED_INSUFFICIENT);
-                    return new SourceAnswerRequest(null, null, true, false);
+                    return new SourceAnswerRequest(null, null, true, false, null);
                 }
                 if (answer == null || !answer.isTextual() || answer.asText().isBlank()
                         || answer.asText().length() > 12000) throw new InvalidAnswerFormatException(InvalidAnswerFormatException.Reason.EMPTY_ANSWER);
@@ -398,7 +409,7 @@ public class JChatMind {
                     parsed.add(new GroundedAnswerAssembler.Statement(null, source.get("citationId").asText(),
                             source.get("evidenceQuote").asText()));
                 }
-                return new SourceAnswerRequest(answer.asText(), parsed, false, partial);
+                return new SourceAnswerRequest(answer.asText(), parsed, false, partial, null);
             } catch (com.fasterxml.jackson.core.JsonProcessingException invalid) {
                 throw new InvalidAnswerFormatException(InvalidAnswerFormatException.Reason.INVALID_JSON);
             }
@@ -894,6 +905,7 @@ public class JChatMind {
                     + "sources 选择本轮 citationId 与连续原文锚点；answer 的相关陈述后写 {{cite:完整citationId}}，每项来源都要引用。"
                     + "服务端生成编号，不要自己写[n]，不要传text/reason。只支持部分子问题、版本或数据时传 coverage:partial。"
                     + "全部所问内容有依据时可省略 coverage 或传 full。真实检索后资料仍不足才可传 insufficient:true，并省略 answer、sources 和 coverage。"
+                    + "非知识交互可只传notice：含糊/荒诞用clarify，无关创作或超范围用out_of_scope，伪造引用或不支持的操作用unsupported_action；无需检索，不能夹带正文。"
                     + "日期问题可调用 getDate，系统会直接展示真实日期。";
             case GROUNDED_REQUIRED -> "需要回答时必须单独调用 groundedAnswer，陈述绑定本轮 citationId 和原文短引；不要自己编写编号。";
             case LEGACY -> "需要回答时必须单独调用 directAnswer，把完整答复放进 answer；显式选择的每个 citationId 都必须来自本轮检索。";
@@ -944,8 +956,9 @@ public class JChatMind {
                 runtimeGuard.run();
                 if (runRecorder != null) runRecorder.note(RunEventType.DELIVERY_REPAIR,
                         RunEventStatus.FAILED, invalid.reason().name(),
-                        deliveryRepairUsed ? "attempt=2;repair=exhausted;answerPersisted=false"
-                                : "attempt=1;repair=requested;answerPersisted=false");
+                        "code=" + invalid.reason().name() + ";" + (deliveryRepairUsed
+                                ? "attempt=2;repair=exhausted;answerPersisted=false"
+                                : "attempt=1;repair=requested;answerPersisted=false"));
                 if (deliveryRepairUsed) return sourceFallback("DELIVERY_INVALID");
                 deliveryRepairUsed = true;
                 this.chatMemory.add(this.chatSessionId, new UserMessage(
@@ -977,7 +990,7 @@ public class JChatMind {
                     JsonNode draft = JSON.readTree(call.arguments());
                     if (draft != null && draft.isObject()) {
                         var safeDraft = context.putObject("rejectedDeliveryDraft");
-                        for (String field : List.of("answer", "sources", "coverage", "insufficient")) {
+                        for (String field : List.of("answer", "sources", "coverage", "insufficient", "notice")) {
                             if (draft.has(field)) safeDraft.set(field, draft.get(field));
                         }
                     }
@@ -1018,12 +1031,14 @@ public class JChatMind {
             if (source == null) throw new InvalidAnswerFormatException(InvalidAnswerFormatException.Reason.MISSING_DELIVERY);
             if (source.insufficient() && !successfulRetrievalAttempt) throw new InvalidAnswerFormatException(InvalidAnswerFormatException.Reason.RETRIEVAL_REQUIRED);
             runtimeGuard.run();
-            GroundedAnswerAssembler.Assembled assembled = source.insufficient()
+            GroundedAnswerAssembler.Assembled assembled = source.notice() != null
+                    ? new GroundedAnswerAssembler.Assembled(source.notice(), List.of(), List.of(), false)
+                    : source.insufficient()
                     ? GroundedAnswerAssembler.assembleExtractive(null, "insufficient", citationRegistry,
                             this::isSourceAuthorized, false)
                     : GroundedAnswerAssembler.assembleGenerated(source.answer(), source.sources(),
                             citationRegistry, this::isSourceAuthorized, source.partial());
-            if (!source.insufficient() && !source.partial()) {
+            if (source.notice() == null && !source.insufficient() && !source.partial()) {
                 // Identity/quote/authorization validation must happen before inspecting the actual
                 // selected bodies. Adjacent retrieved chunks cannot lend scope to this delivery.
                 Set<String> renderedIds = assembled.citations().stream().map(AnswerCitation::citationId)

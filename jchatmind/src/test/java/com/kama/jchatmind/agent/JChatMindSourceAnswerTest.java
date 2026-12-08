@@ -103,10 +103,46 @@ class JChatMindSourceAnswerTest {
         var failures = events.stream().filter(e -> e.type() == RunEventType.DELIVERY_REPAIR).toList();
         assertEquals(List.of("RAW_CITATION", "QUOTE_MISMATCH"), failures.stream().map(RunEventRecord::errorCode).toList());
         assertTrue(failures.get(1).detail().contains("repair=exhausted"));
+        assertTrue(failures.get(1).detail().contains("code=QUOTE_MISMATCH"), "公开事件仅展示detail，因此受控代码也必须在detail中");
         assertTrue(events.stream().noneMatch(e -> String.valueOf(e.detail()).contains("SENSITIVE_DRAFT")));
         assertTrue(onlyAnswer(scenario).getContent().startsWith("已检索到资料，但本次答案整理未通过校验。"));
         assertFalse(onlyAnswer(scenario).getContent().contains("本次未能确认你的问题"));
         assertEquals(3, scenario.runtime.modelCalls.get());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"clarify", "out_of_scope", "unsupported_action"})
+    @DisplayName("无关或不支持的请求通过固定提示结束，不检索、不伪造引用、不执行副作用")
+    void boundedNoticesNeedNoEvidenceAndContainNoModelProse(String notice) throws Exception {
+        Scenario scenario = scenario(envelope(), response("不能展示的模型独白", List.of(
+                new AssistantMessage.ToolCall("notice", "function", "sourceAnswer", "{\"notice\":\"" + notice + "\"}"))));
+        scenario.runtime.run();
+        String expected = switch (notice) {
+            case "clarify" -> "我还没理解你的问题。请说明你想了解的主题，或补充具体场景。";
+            case "out_of_scope" -> "这个请求超出了当前项目资料和 Java 后端知识库的范围。你可以问相关知识，或提供希望核对的资料。";
+            default -> "我不能伪造引用，也没有执行数据库、文件或其他外部操作的能力。可以帮助你查询和解释知识库中的资料。";
+        };
+        assertEquals(expected, onlyAnswer(scenario).getContent());
+        assertTrue(onlyAnswer(scenario).getMetadata().getCitations() == null || onlyAnswer(scenario).getMetadata().getCitations().isEmpty());
+        assertEquals(0, scenario.knowledge.calls.get());
+        assertEquals(0, scenario.sideEffect.calls.get());
+        assertEquals(1, scenario.runtime.modelCalls.get());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"{\"notice\":\"arbitrary prose\"}", "{\"notice\":null}", "{\"notice\":true}",
+            "{\"notice\":\"clarify\",\"answer\":\"伪造知识正文\"}",
+            "{\"notice\":\"out_of_scope\",\"insufficient\":true}"})
+    @DisplayName("固定提示不能夹带自由答案或与资料不足混用，错误可针对性修正")
+    void noticesCannotBypassGrounding(String arguments) throws Exception {
+        Scenario scenario = scenario(envelope(), toolRound("bad", "sourceAnswer", arguments),
+                toolRound("fixed", "sourceAnswer", "{\"notice\":\"clarify\"}"));
+        scenario.runtime.run();
+        assertFalse(onlyAnswer(scenario).getContent().contains("伪造知识正文"));
+        assertTrue(onlyAnswer(scenario).getContent().startsWith("我还没理解你的问题"));
+        assertTrue(scenario.runtime.prompts.get(1).getInstructions().stream().anyMatch(m -> m.getText().contains("INVALID_NOTICE")));
+        assertEquals(2, scenario.runtime.modelCalls.get());
+        assertEquals(0, scenario.knowledge.calls.get());
     }
 
     @ParameterizedTest

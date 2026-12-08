@@ -13,6 +13,7 @@ import java.util.List;
 public final class SourceAnswerTool implements Tool {
 
     public enum Coverage { full, partial }
+    public enum Notice { clarify, out_of_scope, unsupported_action }
 
     public record SourceSelection(
             @ToolParam(description = "本轮KnowledgeTool返回的完整citationId，原样复制") String citationId,
@@ -28,13 +29,16 @@ public final class SourceAnswerTool implements Tool {
                     + "来源仅能支持部分子问题、版本或数据时传coverage:partial，服务器明确提示未覆盖部分；"
                     + "全部所问内容都有依据时可省略coverage或传full，coverage不是语义正确性的证明。"
                     + "资料不能确认问题时只传insufficient:true，并省略answer、sources和coverage；两种方式不能同时使用。"
+                    + "非知识交互可单独传notice：含糊或无法理解用clarify，无关创作/超范围请求用out_of_scope，"
+                    + "要求伪造引用或执行未提供操作用unsupported_action。notice只显示服务器固定提示，无需检索；省略所有其他参数。"
                     + "引用真实不等于结论已被语义验证，不能宣称绝对正确。不要填写text、reason等字段。"
     )
     public String sourceAnswer(
             @ToolParam(required = false, description = "面向用户的Markdown答案，1到12000字符；按用户要求总结、比较或列步骤，以{{cite:完整citationId}}绑定所选证据。资料不足时省略") String answer,
             @ToolParam(required = false, description = "一到三项本轮真实来源；资料不足时省略，不传空数组") List<SourceSelection> sources,
             @ToolParam(required = false, description = "仅资料不足时传布尔true；省略sources和coverage，服务器显示固定说明") Boolean insufficient,
-            @ToolParam(required = false, description = "sources覆盖范围：full或partial；省略等于full。仅覆盖部分子问题/版本/数据时选partial") Coverage coverage) {
+            @ToolParam(required = false, description = "sources覆盖范围：full或partial；省略等于full。仅覆盖部分子问题/版本/数据时选partial") Coverage coverage,
+            @ToolParam(required = false, description = "非知识交互固定提示：clarify、out_of_scope或unsupported_action；只传此字段，不提交自编正文，不需检索") Notice notice) {
         // 实际来源校验、编号装配与落库由运行时在执行本工具前完成。
         return "有来源依据的答案已交付";
     }
