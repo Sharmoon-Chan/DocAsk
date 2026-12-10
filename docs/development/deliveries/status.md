@@ -566,3 +566,164 @@ volume	exobrain_documents	/app/data/documents	true
 收尾实际执行 `git diff --check`，退出0；Git提示新增LF行以后可能转换为CRLF，未报告空白错误。本机新增记录的敏感值扫描通过，仅核对已加载环境值是否出现，不输出值；追加时原有status.md字节保持不变。
 
 本轮只在 `status.md` 新增本节，使用本地提交信息 `Record the RAG release`，不合并、不推送。手册和冻结资产未改；本步骤指定写status.md的收尾要求优先于AGENTS.md另建任务交付文件的一般约定。Git收尾检查结果、结束提交和原样diffstat见交付报告。
+
+## 21. 任务11：按12-10版手册完成RAG后端上线（2026-12-10）
+
+本次用户在当前对话明确批准按手册上线；第2节先执行并通过，第3节完成产物准备后停下等待用户继续。主负责人复审第3节通过后，用户回复继续；随后按手册从第4节执行备份、迁移、配置和镜像切换。三题由用户在自己的Chrome浏览器中完成，每题新建会话、使用同一浏览器身份、原题仅发送一次。登录方式为本机已配置的 SSH。手册和本节均未记录登录别名、主机地址、用户名、凭据、密钥或完整私有配置。
+
+### 21.1 版本、构建与产物
+
+- 分支 `feat/11-release`，固定源码提交 `0a6b6b9a15975766a62cc4668b474fc9002ccd6a`。执行 `git diff --exit-code 0a6b6b9 HEAD -- jchatmind deploy` 退出0、无差异。
+- 本机构建命令：`. .\scripts\load-env.ps1; Push-Location jchatmind; try { .\mvnw.cmd -Punit clean package; $task11BuildExit = $LASTEXITCODE } finally { Pop-Location }; if ($task11BuildExit -ne 0) { throw 'Backend package failed' }`。实际结果为669项测试、0失败、0错误、4跳过，`BUILD SUCCESS`，耗时1分15秒；665项通过。
+- app.jar：63,071,574字节，SHA-256 `36ea67dceca7e23ce5a00d8389e83d7a6c93fbfb71cd52061b2cc8cb4c7287a0`。
+- SPI提取程序对同一JAR运行两次，均6项条目、CRC和字节核对通过；SPI为23,417字节，SHA-256 `1262cc628f1e24d242f92c127a9f541b7c9c67cc0f5aaac4a7ebb5471bb0b222`，与12-10预期一致。
+- JDK21三种启动类路径检查均退出0。原样输出：
+
+```text
+带SPI：
+NOTE: Picked up JDK_JAVA_OPTIONS: [empty]
+Picked up JAVA_TOOL_OPTIONS: [empty]
+Picked up _JAVA_OPTIONS: [empty]
+JVM_STARTED
+12�� 10, 2026 3:58:09 ���� com.kama.jchatmind.models.net.FailoverAddressResolverProvider get
+INFO: address failover active: hosts=[localhost] port=443 probeTimeoutMs=800 cacheMs=30000
+loader=null
+active=true
+
+不带SPI：
+NOTE: Picked up JDK_JAVA_OPTIONS: [empty]
+Picked up JAVA_TOOL_OPTIONS: [empty]
+Picked up _JAVA_OPTIONS: [empty]
+JVM_STARTED
+CLASS_NOT_FOUND
+
+bootclasspath指向不存在文件：
+NOTE: Picked up JDK_JAVA_OPTIONS: [empty]
+Picked up JAVA_TOOL_OPTIONS: [empty]
+Picked up _JAVA_OPTIONS: [empty]
+JVM_STARTED
+CLASS_NOT_FOUND
+```
+
+- 新镜像为 `exobrain:20261210-36ea67dceca7`，ID `sha256:2498eb0bce30d4ece7e861a44c02622355e8a80e8e1d951a25f2adb4b27f9576`，架构`amd64`。以repair2为基础镜像构建；基础层前缀保持、恰好增加两层；运行配置和平台一致；镜像内app.jar、SPI均可读且哈希匹配。09、10迁移原始blob哈希分别为 `ccee5963d7b88304773c18a940d8e1d652a025bf4b7ecb951b874c648db8f8e6` 和 `5fc6f6cedbe03d32781e51a2d44c288aed6655a831128ca18c9bd04f31d12697`。
+
+### 21.2 YAML只读检查与预检
+
+第3节前、按主负责人提供的脚本只读空跑私有YAML。脚本SHA-256为 `97a7a2d4bc87b0b663e48e4b090618867338a7751369ce8d15f137cef6fd2bfe`；本机和服务器哈希一致，服务器仅运行一次，退出0，末行`VERDICT PASS`。它确认单一块式app根、一级缩进2空格、无现存retrieval项；awk空跑将只在app块末尾增加预期的7行。检查输出不含现存配置值，未写文件、未改配置、未操作容器。
+
+检查器完整输出：
+
+```text
+FILE lines=38 bytes=1202 bom=no crlf_lines=0 tab_indented_lines=0 doc_markers=0 anchor_or_alias_lines=0
+TOP_LEVEL_KEYS app,spring
+APP_ROOT_LINES count=1 other_lines_starting_with_app=0
+APP_BLOCK first_level_indent=2 indents=2,4 first_level_keys=demo,embedding,models,runs
+RETRIEVAL_MENTIONS count=0
+SPRING_BLOCK first_level_keys=ai,datasource
+DRYRUN awk_exit=0 diff_exit=1
+DRYRUN_HUNK @@ -28,0 +29,7 @@
+DRYRUN_LINE +  retrieval:
+DRYRUN_LINE +    max-distance:
+DRYRUN_LINE +    rerank:
+DRYRUN_LINE +      enabled: true
+DRYRUN_LINE +      min-score:
+DRYRUN_LINE +    hybrid:
+DRYRUN_LINE +      enabled: true
+DRYRUN_POSITION after_line=28 before_kind=key before_indent=4 after_kind=key after_indent=0
+VERDICT PASS: one block-style app root with 2-space children, no retrieval keys yet; set-retrieval.sh would only add the 7 expected lines at the end of app
+```
+
+第2节按12-10现网基线执行，`TASK11_PREFLIGHT`和紧随的`TASK11_PREFLIGHT_RESUME`均退出0。镜像标签、ID、app JAR哈希、current、SPI、bootclasspath和四个故障切换变量名与预期一致；容器healthy。`df -h`显示可用14G，大于5G门槛。可用内存、tag数、RestartCount、StartedAt及端口/超时/缓存参考值不作为停止条件。
+
+只读数据库预检退出0：pgvector 0.8.7；`datcollate=datctype=en_US.utf8`、provider `c`；chunk全表685行、正文527,511字节、表和索引15,081,472字节。迁移前索引为主键、embedding ivfflat、KB和revision索引；ivfflat恰有一个且为`idx_chunk_bge_m3_embedding`。两个公开库ID为`ade05a56-4b71-4b5a-baad-ed46e6f08864`与`c8e7230a-d4f0-4283-add1-a4b4f738c192`，活动revision均为`body-v1`，活动chunk分别110和40。基线记录13份公开文档、来源哈希及两个公开库的模型绑定；端点仅记录指纹和预期匹配状态，不记录地址或密钥。两库均绑定`BAAI/bge-m3`、OpenAI协议、1024维，enabled为true。
+
+### 21.3 备份、迁移与配置
+
+第4节在途计数为runs 0、chat jobs 0、ingestion jobs 0。备份目录为 `/opt/exobrain/backups/pre-rag-20261210-164400-sUeyWy/`。旧镜像归档先于停写完成；app停止后，数据库dump的`pg_restore --list`及全流解码通过，文档归档gzip测试和tar清单通过，compose及受限配置备份一致，模型加密密钥逐字节一致。四项SHA-256校验全部通过；未做另库恢复演练。备份成功后app保持停止。
+
+09迁移退出0，`DROP INDEX`成功；只读断言`ivfflat_absent=t`、`ivfflat_count=0`。`after-09`独立保全与baseline完全一致。10迁移退出0；stored生成列`search_tsv`存在，GIN索引valid/ready均为true；685行中`body_without_tsv=0`、`inconsistent_tsv=0`；分词输出为`{answer,no,produced,合检,检索,混合}`；应用角色读取685/685行，`usable_terms=6`，`probe_matches=79`。`after-10`保全与baseline完全一致。迁移块未启用`\timing`，未单独采集09/10 SQL执行耗时；不能将客户端整段耗时冒充SQL耗时。
+
+第6节只在既有私有YAML新增检索配置：`rerank.enabled=true`、`hybrid.enabled=true`、`min-score`和`max-distance`保持空/null，其余检索值沿用固定源码默认。YAML变更后app仍停止，第二次`TASK11_OVERRIDES`退出0，键名回执一致。12-05已设的模型请求间隔0保持不变；见[20261205-model-pacing.md](20261205-model-pacing.md)。12-08已部署的回答交付修复和公开助手提示词未修改；见[20261208-generated-answer-hotfix.md](20261208-generated-answer-hotfix.md)与[20261208-delivery-repair.md](20261208-delivery-repair.md)。
+
+### 21.4 切换、保全与安全检查
+
+停写开始取自备份回执：`2026-12-10T16:45:10+08:00`。结束取`TASK11_SWITCH_IMAGE`成功返回时新app已healthy：`2026-12-10T16:57:55.510282+08:00`。静默窗口总计`00:12:45.510282`。新app为上述新镜像，启动身份、JAR哈希、健康状态、挂载/current均核对通过；故障切换SPI/bootclasspath/启用日志检查通过。after-start保全与baseline完全一致。第二次覆盖检查通过。启动后和三题结束后的安全日志筛查均退出0，无匹配的重排失败或关键词fallback日志。**未执行回滚。**
+
+第7节浏览器冒烟由用户在自己的Chrome中完成；三题使用同一浏览器身份、每题新开会话且原题各发送一次。用户确认答案无需刷新即显示；所有实际存在的引用都能打开原文；首页正常；精选对话及其中一个引用能打开。用户报告唯一现象是点“查看原文”打开源码视图而非渲染预览。主负责人核实这是现网前端`e055ccc`的既有设计：DocumentPreviewDrawer对带sourceHash和起止行号的引用默认进入“源码”并高亮行号，抽屉顶部可切换到“预览”；本次未改`ui/`，该现象不是本次上线引起。浏览器工具本机两次初始化错误和用户浏览器自查结果见21.6。
+
+启动后共用故障切换检查通过。第8节`TASK11_DISABLE`与`TASK11_RESTORE_IMAGE`均未执行：没有检索fallback或其它回滚触发原因；旧repair2镜像保持可用，未删除。
+
+### 21.5 三题运行、ranking与内容核对
+
+| 题号 / 会话 / run | 状态与耗时 | 实际检索及ranking（每次） | 引用 / gold / 内容结论 |
+| --- | --- | --- | --- |
+| q2-005 / `75fb7c40-f416-4eeb-9104-2ad9b841f7ec` / `be9777e2-3742-44ff-9413-0ab9da7c6492` | SUCCEEDED，7,924 ms | 2次：`pipeline=hybrid, reranker=APPLIED, keywordStatus=APPLIED, candidates=20, keywordCandidates=20, latencyMs=445`；第二次同样APPLIED/hybrid，latencyMs=350 | [1] `04_spring_transactions.md`，documentId `44f6b585-d9fd-4855-8cd0-bcf2d96ca089`，hash `4674f776b906dcf82d512b062d67cce594299fb25fb3106e8fe39a58b195f815`，49–51行；[2] 同文37–39行。gold第49行覆盖。回答说明REQUIRES_NEW内层提交可脱离外层回滚，NESTED保存点仍受外层回滚；代理自调用例外和资源边界均有对应原文支持。 |
+| q2-039 / `1a1fcb37-4fc2-4d7d-8bc8-f555076d686f` / `b9f63078-18b6-4aa6-bebf-f32ff67f59bd` | SUCCEEDED，7,607 ms | 2次：`pipeline=hybrid, reranker=APPLIED, keywordStatus=APPLIED, candidates=20, keywordCandidates=20, latencyMs=335`；第二次同样APPLIED/hybrid，latencyMs=360 | [1] `07_redis_structures_persistence.md`，documentId `86221b83-844a-459b-9a79-9889d0c1ab10`，hash `f07d75443d981a1ff3c6cbfde270deec215a24b406f140a444f711f0cf2de709`，55–59行；[2] 同文47–51行。gold第55–57行覆盖。回答准确说明SAVE阻塞、BGSAVE/fork/COW快照、页面复制成本及后台工作的延迟边界，均可逐句对应原文。 |
+| q2-058 / `a54f2d36-e8fb-4ec6-9a99-121d9e921d33` / `ae48a370-6996-44a9-9971-5c07b5876ce4` | SUCCEEDED，7,223 ms | 3次：`pipeline=hybrid, reranker=APPLIED, keywordStatus=APPLIED, candidates=20, keywordCandidates=5, latencyMs=324`；第二次keywordCandidates=3、latencyMs=287；第三次keywordCandidates=11、latencyMs=343；其它字段均为hybrid/APPLIED、candidates=20 | 无引用（消息JSON的citations为null），因此无documentId/sourceHash/行范围，未覆盖HPA gold。答案仅说明本次资料不足以确认，未生成autoscaling/v2配置或捏造指标，符合无答案题要求。实际检索命中部署模板范围说明等内容，但未声称其支持HPA。 |
+
+三个run均无`DELIVERY_REPAIR`、`ANSWER_FALLBACK`事件，均未走clarify/out_of_scope/unsupported_action固定提示。q1两次、q2两次、q3三次检索的每个KnowledgeTool排名均已核对；没有ranking FALLBACK。
+
+### 21.6 HTTP检查、失败及未验证项
+
+本机curl使用无Cookie GET，响应正文仅在内存解析或丢弃。首轮默认Schannel吊销检查离线，11项请求均curl退出35、HTTP状态000；主页单独重试仍退出35。之后使用`--ssl-revoke-best-effort`（仅对缺少CRL分发点best effort，证书链和主机名校验仍开启）重做，11/11项通过：主页200；公开库目录200且ID精确为`ade05a56-4b71-4b5a-baad-ed46e6f08864`与`c8e7230a-d4f0-4283-add1-a4b4f738c192`；q1、q2被引用文档content各200；`/api/admin/users`返回401；三个无Cookie会话消息接口均404；三个无Cookie SSE路由均404。q2-058没有最终引用，故无文档content请求。响应正文未输出。
+
+过程失败照实记录：第2节只读回执比较辅助程序首次因本机行索引断言错误退出1，远端只读`cat`已成功；更正索引后复核退出0，SPI、bootclasspath及四个变量名均吻合，未改回执或生产配置。第7节两次本机块切分辅助脚本因Python非ASCII bytes字面量语法错误退出1，分别未上传/执行远端`TASK11_VERIFY_STARTED`及首次`TASK11_SAFE_LOGS`；改用UTF-8文本切分后，两个远端块各执行一次并退出0。curl吊销检查首次退出35，best-effort重做后11项全通过。上述本机辅助失败没有造成重复发题、重复运行远端块或改变生产数据。
+
+浏览器自动化工具无法初始化，原始错误为`failed to write kernel assets: 系统找不到指定的路径。 (os error 3)`，重置后重试仍为同一错误；本会话没有用自动化发送任何题目，三题均由用户在Chrome完成。主负责人另确认：启动日志中的ERROR均为SSE连接满30分钟后到期，`AsyncRequestTimeoutException`被`GlobalExceptionHandler`记为“服务器内部错误”；相关代码本次未改，该现象不是本次上线导致。
+
+未执行/未验证：PostgresIt、pytest、离线评测、整库恢复演练、回滚演练、并发压力测试；分别因本次按批准手册步骤执行且非本次要求、没有代码测试需求、线上冒烟不应回写评测资产、备份验证只读可读性而非另库恢复、无回滚触发条件及未获批准的压力测试范围而未执行。未核验用户访客Cookie隔离的第二浏览器上下文；此次无Cookie私有消息和SSE拒绝检查如上。没有修改前端或助手提示词，没有推送/合并。
+
+保留且不删除，等待用户另行决定：本次备份目录`/opt/exobrain/backups/pre-rag-20261210-164400-sUeyWy/`；旧镜像（包括repair2 `exobrain:20261208-repair2-080847e9ece3`）；stage `/opt/exobrain/release-staging/rag-0a6b6b9/`；本次服务器临时块目录`/tmp/jchatmind-release11-s2-pcZa6DJB/`；本机临时目录`%TEMP%\jchatmind-release11-s2-20261210-2qm6ej05\`、`%TEMP%\jchatmind-release11-artifacts-f3e2140976ed48cda07c49cad67fea82\`、`%TEMP%\jchatmind-release11-sixth-20261210\`；主负责人提供的脚本`%TEMP%\task11-r6\yaml-layout-check.sh`；`D:\Downloads\`中的`q1-runs.json`、`q1.json`、`q2-runs.json`、`q2.json`、`q3-runs.json`、`q3.json`。
+
+12-05模型间隔设置沿用[20261205-model-pacing.md](20261205-model-pacing.md)中的已上线决定，本次未改。12-08回答交付修复和公开助手提示词沿用[20261208-generated-answer-hotfix.md](20261208-generated-answer-hotfix.md)及[20261208-delivery-repair.md](20261208-delivery-repair.md)，本次未改。
+
+### 21.7 三题回答原文
+
+以下为用户Chrome会话中保存的助手最终回答，逐字摘自对应消息JSON：
+
+<details>
+<summary>q2-005、q2-039、q2-058最终回答</summary>
+
+**q2-005**
+
+```text
+**结论：REQUIRES_NEW 的内层改动能保住，NESTED 的内层改动保不住。**
+
+| 传播行为 | 内层返回成功后，外层再回滚时内层改动 |
+| --- | --- |
+| REQUIRES_NEW | 一般能保住：它挂起外层事务并另开独立事务，内层一旦提交，外层后续回滚不会撤销它[1] |
+| NESTED | 保不住：它通常用同一物理事务中的保存点，内层只能回滚到保存点；外层最终回滚时仍会撤销内层修改，内层成功不等于独立提交[1] |
+
+关键前提与例外：
+
+1. **调用必须真正经过事务代理**。默认代理模式下，`this` 自调用不会再次进入事务拦截器；外层 REQUIRED 方法内部调用标记 REQUIRES_NEW 的方法时，可能并没有创建预期的独立事务，而是仍在原事务中执行——这种情况下「内层改动能保住」并不成立。需要独立事务时，常见做法是拆到另一个 Spring Bean 经代理调用，或用 `TransactionTemplate` 明确划分边界[2]。
+2. **连接与资源代价**：REQUIRES_NEW 在内层执行期间通常要额外占用连接，需考虑连接池容量与相互等待[1]。
+3. **NESTED 的适用边界**：它依赖事务管理器和底层资源对保存点的支持，不能直接套用到所有 JPA/JTA 场景[1]。
+
+因此本题答案成立的前提是“内层确实以独立事务提交”。若内层与外层被合并为同一事务，二者都会随外层回滚一起丢失；而即便内层在 NESTED 下先成功返回，也仍不构成对外提交。
+```
+
+**q2-039**
+
+```text
+**1）怎样保住"那一刻"的样子**
+
+- RDB 保存的是某个时间点的数据快照。若在主线程里用 `SAVE` 生成文件，会阻塞请求处理；改用 `BGSAVE`，则由 `fork` 出来的子进程去写快照，父进程通常还能继续服务[1]。
+- 保住"原样"的关键是写时复制：fork 之后父子进程初始共享物理页，前台一旦修改共享页，才触发复制，父进程改为操作新页，子进程仍读到 fork 那一刻的旧内容，所以快照不会被前台的改动污染[1]。
+- 复制单位是内存页，不是"每改一个键就把整个库复制一遍"，因此改动范围决定额外成本[1]。
+
+**2）放到后台就完全不耽误前台了吗——不是**
+
+- 说"不耽误"只成立于"由子进程写文件、父进程通常可继续服务"这个意义；后台生成不等于完全没有阻塞[1]。
+- 代价有三块：fork 复制页表本身要耗时间；写时复制会带来额外的内存占用与处理成本；磁盘竞争也可能影响业务[1]。
+- 也不要把它理解成"单线程所以后台无事发生"：后台任务会做刷盘、关闭文件、异步内存释放，生成快照与重写日志还会另起子进程，大键、磁盘压力等仍会传导为延迟[2]。
+- 另外，快照只保证"最近一次成功快照"这个恢复点，故障时可能丢失其后的修改；连续快照失败还会扩大数据缺口。所以运维上要盯的是最近成功时间、子进程状态和额外内存，而不是只看有没有配定时保存[1]。
+```
+
+**q2-058**
+
+```text
+本次可用资料不足以确认。
+```
+
+</details>
