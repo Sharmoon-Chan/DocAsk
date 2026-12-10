@@ -151,9 +151,11 @@ git diff c8d3d17 0a6b6b9 -- jchatmind/src/main/java/com/kama/jchatmind/demo/Demo
 
 执行人：11-S2 执行人查询，主负责人核对；预计 5～10 分钟。此节读完、填完并通过后才进入停写。这里只给查询，不代表11-S1已经读取服务器。
 
-本轮新stage须首次执行 TASK11_PREFLIGHT 一次（它独占创建目录），随后立即执行 TASK11_PREFLIGHT_RESUME补记SPI、bootclasspath和故障切换变量名。历史stage `/opt/exobrain/release-staging/rag-c8d3d17` 是12-02回执目录；本手册的命令、脚本和说明均不再读写或删除它。所有镜像/环境JSON仅在脚本内存解析，不打印全量inspect、compose或私有配置。两块完成后，将首块输出和新写的回执逐项与下列12-10预期值比较；任何预期身份、状态、配置或资源值不同都停止并报告，不进入数据库变更、备份或停写。
+本轮新stage须首次执行 TASK11_PREFLIGHT 一次（它独占创建目录），随后立即执行 TASK11_PREFLIGHT_RESUME补记SPI、bootclasspath和故障切换变量名。历史stage `/opt/exobrain/release-staging/rag-c8d3d17` 是12-02回执目录；本手册的命令、脚本和说明均不再读写或删除它。所有镜像/环境JSON仅在脚本内存解析，不打印全量inspect、compose或私有配置。两块完成后，只比较这两个预检块实际输出或写入回执的值：镜像标签、镜像ID、app JAR哈希、current、SPI哈希、唯一bootclasspath项和四个故障切换变量名；续做块自行断言health为healthy。任何这些必比对项不同都停止并报告，不进入数据库变更、备份或停写。
 
-12-10只读回执预期值：镜像 `exobrain:20261208-repair2-080847e9ece3`、ID `sha256:7aeb1fbd6795e7b075d4fe4a36e743d891de9c8f2cac52ac5a50251a27addbfb`、app JAR `080847e9ece31e323dea993a4d0ed7eb74ff4c5cdf8e09aaa4376ec5122fe6ee`、SPI `8da544ffa38ca47c3d4b2269b4b4abee5f9b3dbc2e1235cbc0c737ce692a9432`、healthy、restartCount=0、StartedAt=`2026-12-08T09:24:37Z`、current=`/opt/exobrain/releases/20261117-ui-e055ccc25eb1`。JAVA_TOOL_OPTIONS中唯一bootclasspath项为 `-Xbootclasspath/a:/app/failover-spi.jar`；故障切换变量名恰为 `APP_MODELS_FAILOVER_HOSTS`、`APP_MODELS_FAILOVER_PORT`、`APP_MODELS_FAILOVER_PROBE_TIMEOUT_MS`、`APP_MODELS_FAILOVER_CACHE_MS`，预期端口443、探测超时800ms、缓存30000ms；hosts值不输出、不写回执。容量快照为磁盘可用14G、可用内存878 MB、exobrain tag共24个。任一现值不同即停下报告，不自行接受偏差。
+12-10只读回执中的必比对参考值：镜像 `exobrain:20261208-repair2-080847e9ece3`、ID `sha256:7aeb1fbd6795e7b075d4fe4a36e743d891de9c8f2cac52ac5a50251a27addbfb`、app JAR `080847e9ece31e323dea993a4d0ed7eb74ff4c5cdf8e09aaa4376ec5122fe6ee`、SPI `8da544ffa38ca47c3d4b2269b4b4abee5f9b3dbc2e1235cbc0c737ce692a9432`、current=`/opt/exobrain/releases/20261117-ui-e055ccc25eb1`。JAVA_TOOL_OPTIONS中唯一bootclasspath项为 `-Xbootclasspath/a:/app/failover-spi.jar`；四个故障切换变量名为 `APP_MODELS_FAILOVER_HOSTS`、`APP_MODELS_FAILOVER_PORT`、`APP_MODELS_FAILOVER_PROBE_TIMEOUT_MS`、`APP_MODELS_FAILOVER_CACHE_MS`，hosts值不输出、不写回执。`TASK11_PREFLIGHT`中的`df -h .`输出可用空间不足5G时停止，不进入第4节备份；磁盘估计必须能容纳数据库、文档和旧镜像备份。
+
+12-10参考值但不参与比较、也不因此停止：可用内存878 MB、exobrain tag数24、RestartCount=0、StartedAt=`2026-12-08T09:24:37Z`、端口443/探测超时800ms/缓存30000ms。故障切换日志由第7节`failover.sh`检查；第2节不检查日志。除上文明确列出的可观察字段、health断言和磁盘阈值外，不为快照中其它值添加预检停点。
 
 ```bash
 bash <<'TASK11_PREFLIGHT'
@@ -181,7 +183,7 @@ TASK11_PREFLIGHT
 
 ### 续做第一块：复核原回执并补记 SPI
 
-本块紧随首次TASK11_PREFLIGHT执行，可重跑；本轮刚写入的五份回执必须存在且与现网逐字节一致，任何不一致都停止报告。不要清理 `/tmp` 的app-failover*.jar或failover-build*/，也不删旧镜像。预期旧SPI为 `8da544ffa38ca47c3d4b2269b4b4abee5f9b3dbc2e1235cbc0c737ce692a9432`；两个故障切换启用日志应存在。hosts值不记录。
+本块紧随首次TASK11_PREFLIGHT执行，可重跑；本轮刚写入的五份回执必须存在且与现网逐字节一致，任何不一致都停止报告。不要清理 `/tmp` 的app-failover*.jar或failover-build*/，也不删旧镜像。预期旧SPI为 `8da544ffa38ca47c3d4b2269b4b4abee5f9b3dbc2e1235cbc0c737ce692a9432`；hosts值不记录。故障切换日志由第7节`failover.sh`检查。
 
 ```bash
 bash <<'TASK11_PREFLIGHT_RESUME'
@@ -499,7 +501,7 @@ TASK11_OVERRIDES
 | 11-S2 待填项 | 本步状态 / 预期 |
 | --- | --- |
 | 查询时间、执行人、安装目录 | `________`，未查询 |
-| 新发布stage与12-10现网身份比对 | stage=`/opt/exobrain/release-staging/rag-0a6b6b9`；预期repair2标签/ID/app JAR/SPI、health/restart/StartedAt、current、bootclasspath和4个故障切换变量名/数值见第2节；主负责人12-10只读回执与更新后的预期身份一致，本轮未连现网，11-S2仍须重新核对，任一不符停止 |
+| 新发布stage与12-10现网身份比对 | stage=`/opt/exobrain/release-staging/rag-0a6b6b9`；必比对repair2标签/ID/app JAR/SPI、current、bootclasspath和4个变量名见第2节；health由续做块断言healthy；`df -h .`可用空间不足5G即停；内存/tag数/RestartCount/StartedAt及端口、超时、缓存数值只是12-10参考，不比较、不作为停点。主负责人12-10只读回执提供参考，本轮未连现网，11-S2仍须重新核对 |
 | 当前镜像标签 / ID / JAR哈希 | `________`；按第1节12-10回执复核 |
 | current 解析后的前端目录 | `________`；切换前后应一致 |
 | pgvector版本、datcollate/datctype/provider | `________`；查pg_database，不用 `SHOW lc_ctype` |
@@ -1412,6 +1414,8 @@ run事件可能出现 `DELIVERY_REPAIR`（模型交付修正一次）和 `ANSWER
 
 任何ranking中的重排或关键词 `FALLBACK` 即不放行，先按第8节关两开关并重建app，再查安全reason/SQLState，不靠重复提问碰一次成功掩盖。`DELIVERY_REPAIR` 或 `ANSWER_FALLBACK` 单独出现不走此检索回滚分支，照实记录并交主负责人判断。NO_TERMS是合法无词状态，但术语题q2-005不应如此；遇到它记录实际模型query在受限回执中并停止验收，不能现场改分词规则。不能把模型调用本身的超时与重排TIMEOUT混为一类。
 
+放行条件：q2-005发生真实检索，且其`ranking.reranker=APPLIED`、`ranking.keywordStatus=APPLIED`、`ranking.pipeline=hybrid`；其它实际发生的检索`ranking.reranker`均为`APPLIED`；三题实际返回的引用都能打开原文；q2-058没有编造。逐句对照gold的结果和未发生检索、ranking记为“未验证”的题都照实记录并交主负责人判断，不能作为放行依据。
+
 min-score和max-distance都空：有候选时检索层不按分数/距离拒答（空索引/无候选原状态仍保留）。无答案题不要求检索返回NO_MATCH，只核对真实检索后有没有说明资料不足、有没有编造。低分不是概率；不展示所谓置信度百分比。
 
 ### 到哪里看ranking和耗时
@@ -1840,7 +1844,7 @@ CLASS_NOT_FOUND
 
 11-S2交付必须填写：新旧 SPI 完整 SHA-256、本机三种启动类路径检查原始输出、构建块的层前缀/+2层和镜像内两 JAR 哈希核对结果、第7节启动/第8节关开关/恢复旧镜像每次故障切换检查结果（未执行明确注明）、SPRING_APPLICATION_JSON 键名清单（不含值），以及实际版本/构建/配置、备份可读与保全、全表N/locale/pgvector/索引、09和10每步SQL及耗时、两开关/空阈值生效证据、三题首次运行/引用/时延/内容结论、保留前端与精选核对、是否回滚、没做或没验证的及原因。报告不能出现口令、密钥、私有网络地址、登录方式或完整secrets/compose。
 
-**当前停止点：等主负责人复审第五轮；续做 11-S2 时，用户要在新会话里再说一次「批准按手册上线」。** 推送 exobrain 仍为用户另定事项，不包含在本步或默认上线动作中。
+第五轮当时的停止点是等待主负责人复审第五轮；该停止点已由第六轮更新取代。续做 11-S2 前仍须主负责人复审，并由用户在新会话明确回复「批准按手册上线」。推送 exobrain 仍为用户另定事项，不包含在本步或默认上线动作中。
 
 ### 第六轮返工（2026-12-10）
 
@@ -1861,9 +1865,9 @@ git log -1 --oneline
 本轮变更：
 
 - 第1节固定源码为 `0a6b6b9a15975766a62cc4668b474fc9002ccd6a`，记录repair2现网镜像/JAR链、failover4到repair2的ZIP逐条比较、三项回答交付提交及前端接口核对。12-05模型间隔和12-08提示词保持不变。
-- 第2节新stage首次独占创建后立即补充复核；记录12-10预期身份、状态、容量、bootclasspath、SPI和故障切换变量名/数值，任何不符停止。历史stage只作12-02记录。
+- 第2节新stage首次独占创建后立即补充复核；必比对项限定为块实际输出/回执中的镜像标签、ID、app JAR哈希、current、SPI哈希、bootclasspath和变量名，health由续做块断言healthy；磁盘可用小于5G停止。可用内存、tag数、RestartCount、StartedAt和端口/超时/缓存数值仅列为12-10参考值，不比较、不作为停止条件；故障切换日志改由第7节检查。历史stage只作12-02记录。
 - 第3节固定构建前检查、revision label和迁移导出提交到0a6b6b9；说明基础镜像取previous-image.txt且为repair2，确认没有在镜像构建块写死failover4。09/10迁移原始blob哈希保持不变；models/net源码差异为空；本轮实际构建JAR依赖清单与repair2的BOOT-INF/lib逐名逐字节相同。
-- 第7节分开描述ranking FALLBACK与DELIVERY_REPAIR/ANSWER_FALLBACK，明确固定提示不检索、逐句对照gold、无检索的题不算通过，以及q2-005无检索时停止、不重发、不回滚。
+- 第7节分开描述ranking FALLBACK与DELIVERY_REPAIR/ANSWER_FALLBACK，明确固定提示不检索、逐句对照gold、无检索的题不算通过，以及q2-005无检索时停止、不重发、不回滚；补回完整放行条件，并声明逐句gold判断和未验证题不作为放行依据。
 - 第8节将唯一旧镜像固定为repair2，提示不得运行12-08三个stage的deploy_hotfix.py rollback，并说明mapper、检索和模型类未变化，所以51c2abe/42acdef的增量数据库兼容判断适用于repair2。
 - 第9节补新stage和12-10现网身份比对要求；最新停止点更新为等主负责人复审第六轮。
 
@@ -1924,6 +1928,12 @@ CLASS_NOT_FOUND
 
 未执行真实生产预检、镜像构建/传输、数据库连接、备份、迁移、配置切换、线上启动/冒烟/回滚，也未执行PostgresIt、pytest或评测；不把模拟输出说成生产结果。两次补丁编辑命令因上下文不匹配未应用，之后拆分为有效的小块完成；失败未更改仓库文件、没有造成验证数据缺失。终端曾提示Git将来检出可能转换CRLF，本文件逐字节检查维持UTF-8无BOM和LF。等待主负责人复审第六轮；不进入11-S2。
 
-收尾交接：11-S2仍需重新核对第2节12-10预期值及 `/opt/exobrain/release-staging/rag-0a6b6b9`；容器、镜像、JAR、SPI、容量、bootclasspath、四个故障切换变量名/数值任一不符即停止。必须填写本机新产物哈希/SPI/启动类路径、镜像基础层前缀并恰加两层和镜像内JAR哈希、真实数据库备份/迁移及逐步耗时、检索配置生效、每题检索/ranking/引用/gold逐句内容、DELIVERY_REPAIR与ANSWER_FALLBACK事件、前端/精选、回滚和未验证项。不得把交付事件回退当ranking FALLBACK。不得出现secrets、私有连接信息或完整compose/YAML。
+收尾交接：11-S2仍需重新核对第2节可观察值及 `/opt/exobrain/release-staging/rag-0a6b6b9`；镜像标签/ID、app JAR哈希、current、SPI、bootclasspath或4个故障切换变量名与预期不同即停止，续做块health断言失败即停止，`df -h .`可用空间小于5G即停止。可用内存、tag数、RestartCount、StartedAt及三个故障切换数值是12-10参考值，不比较、不因此停止；日志由第7节检查。必须填写本机新产物哈希/SPI/启动类路径、镜像基础层前缀并恰加两层和镜像内JAR哈希、真实数据库备份/迁移及逐步耗时、检索配置生效、每题检索/ranking/引用/gold逐句内容、DELIVERY_REPAIR与ANSWER_FALLBACK事件、前端/精选、回滚和未验证项。不得把交付事件回退当ranking FALLBACK。不得出现secrets、私有连接信息或完整compose/YAML。
+
+### 第六轮复审后修改（2026-12-10）
+
+- 第2节把硬性核对限定为两个预检块实际输出或写入的镜像标签/ID、app JAR哈希、current、SPI哈希、bootclasspath及变量名；health由续做块断言healthy，磁盘不足5G时停止。可用内存、tag数、RestartCount、StartedAt和端口/超时/缓存数值明确降为12-10参考值，不比较、不作为停点；日志只在第7节检查。两个预检块未改，也未增加命令。
+- 第7节补回放行条件：q2-005真实检索且reranker/keywordStatus为APPLIED、pipeline为hybrid；其它实际检索的reranker为APPLIED；三题实际给出的引用可打开原文；q2-058未编造。逐句gold判断和未检索题的“未验证”结果需如实记录并交主负责人判断，不作为放行依据。
+- 第五轮文末停止点改为历史描述，说明已由第六轮取代，消除多个“当前停止点”的歧义。
 
 **当前停止点：等主负责人复审第六轮。用户明确批准按手册上线前不进入11-S2。**
