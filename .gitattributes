@@ -14,6 +14,7 @@
 /docs/public-demo/v8-2026-11-11/** text eol=lf
 /docs/public-demo/v9-2026-11-11/** text eol=lf
 /docs/public-demo/v10-2026-11-11/** text eol=lf
+/docs/public-demo/v11-2026-12-10/** text eol=lf
 /docs/interview-kb/** text eol=lf
 /docs/public-demo/README.md text eol=lf
 # This fixture tests literal BOM + CRLF bytes; Git must not normalize them on Linux.
