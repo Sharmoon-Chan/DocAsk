@@ -114,14 +114,14 @@ BUILD SUCCESS
 . .\scripts\load-env.ps1; & 'D:\Soft\Python\Anaconda5.3.0\python.exe' 'D:\codex\2026-12-08\zhe\work\rag-answer-repair-r2\verify_evidence.py'
 ```
 
-线上命令使用已有SSH别名，认证信息不进入文件或命令参数：
+线上命令使用已有SSH别名（公开仓库里以占位符代替别名），认证信息不进入文件或命令参数：
 
 ```powershell
-. .\scripts\load-env.ps1; & "$env:WINDIR/System32/OpenSSH/ssh.exe" -o BatchMode=yes ali 'python3 /opt/exobrain/release-staging/answer-repair-r2-20261208/deploy_hotfix.py build'
-. .\scripts\load-env.ps1; & "$env:WINDIR/System32/OpenSSH/ssh.exe" -o BatchMode=yes ali 'python3 /opt/exobrain/release-staging/answer-repair-r2-20261208/deploy_hotfix.py switch'
-. .\scripts\load-env.ps1; & "$env:WINDIR/System32/OpenSSH/ssh.exe" -o BatchMode=yes ali 'python3 /opt/exobrain/release-staging/answer-repair-r2-20261208/deploy_hotfix.py verify'
-. .\scripts\load-env.ps1; & "$env:WINDIR/System32/OpenSSH/ssh.exe" -o BatchMode=yes ali 'python3 /opt/exobrain/release-staging/answer-repair-r2-20261208/deploy_hotfix.py final'
-. .\scripts\load-env.ps1; & "$env:WINDIR/System32/OpenSSH/ssh.exe" -o BatchMode=yes ali 'python3 /opt/exobrain/release-staging/answer-repair-r2-20261208/read_browser_evidence.py'
+. .\scripts\load-env.ps1; & "$env:WINDIR/System32/OpenSSH/ssh.exe" -o BatchMode=yes <本机已配置的SSH目标> 'python3 /opt/exobrain/release-staging/answer-repair-r2-20261208/deploy_hotfix.py build'
+. .\scripts\load-env.ps1; & "$env:WINDIR/System32/OpenSSH/ssh.exe" -o BatchMode=yes <本机已配置的SSH目标> 'python3 /opt/exobrain/release-staging/answer-repair-r2-20261208/deploy_hotfix.py switch'
+. .\scripts\load-env.ps1; & "$env:WINDIR/System32/OpenSSH/ssh.exe" -o BatchMode=yes <本机已配置的SSH目标> 'python3 /opt/exobrain/release-staging/answer-repair-r2-20261208/deploy_hotfix.py verify'
+. .\scripts\load-env.ps1; & "$env:WINDIR/System32/OpenSSH/ssh.exe" -o BatchMode=yes <本机已配置的SSH目标> 'python3 /opt/exobrain/release-staging/answer-repair-r2-20261208/deploy_hotfix.py final'
+. .\scripts\load-env.ps1; & "$env:WINDIR/System32/OpenSSH/ssh.exe" -o BatchMode=yes <本机已配置的SSH目标> 'python3 /opt/exobrain/release-staging/answer-repair-r2-20261208/read_browser_evidence.py'
 ```
 
 关键回执：`runtimeConfigEqual=true`、`onlyOneCopyLayer=true`；最终`healthy=true, restartCount=0, healthHttp=200, failoverActive=true, environmentPreserved=true, mountsPreserved=true, dataPreserved=true, errorLogLineCount=0`。独立证据核对脚本退出0：R2新会话12/12、0修正/0回退；网页3/3、1次修正/0回退；源码哈希一致、最终包仅授权类变化。
