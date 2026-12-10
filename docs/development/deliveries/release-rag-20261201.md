@@ -1,4 +1,4 @@
-# RAG 后端上线手册（2026-12-01，11-S1 待审）
+# RAG 后端上线手册（2026-12-10，第六轮返工待审）
 
 ## 0. 执行边界与分工
 
@@ -6,7 +6,7 @@
 
 本文件是操作计划，不是发布记录。11-S1 没有登录服务器、连接生产库、读取服务器 compose/secrets、构建镜像或执行生产命令。主负责人审完手册后，仍须用户明确回复 **「批准按手册上线」**，才能进入 11-S2。没有此授权就停在文档交付；不合并、不推送。
 
-沿用 [status 第17节](status.md) 的 `hot-upgrade-20261111-233414-6c3292da4de2`：在现有安装目录中备份、替换后端镜像、重建 app、检查真实游客运行。只增加本次必需的 09→10 增量迁移和私有检索配置。保留现有 PostgreSQL/文档卷、模型加密主密钥、账号、知识库绑定、活动 revision、助手提示词、公开白名单、精选、Nginx 和前端 current 指向；不重导语料、不重建向量。
+沿用 [status 第17节](status.md) 的 `hot-upgrade-20261111-233414-6c3292da4de2`：在现有安装目录中备份、替换后端镜像、重建 app、检查真实游客运行。只增加本次必需的 09→10 增量迁移和私有检索配置。按 2026-12-08 repair2 现网镜像重定基线；保留 PostgreSQL/文档卷、模型加密主密钥、账号、知识库绑定、活动 revision、12-08 已更新的公开助手提示词、公开白名单、精选、Nginx 和前端 current 指向；不重导语料、不重建向量。本轮不修改 12-05 的模型调用间隔或 12-08 的助手提示词。
 
 操作依据：
 
@@ -22,13 +22,13 @@
 
 ### 代码与镜像身份
 
-- 后端源码固定为 **`c8d3d17`**。本手册提交只增加文档，不改变该版后端。11-S2 若 HEAD 又有代码变化，停止并重新审查，不换一个提交继续构建。
-- 12-02 的两次现场执行（由用户提供，本轮未连接生产）确认正在运行 **`exobrain:20261114-failover4`**，镜像 ID `sha256:ac308050eabe470d5c7f08b0c73ab35578cf41fbdb8bdb797dcd07bf4fc7c270`。容器创建于 11-14 19:19:59（+08:00），restarts=0，healthy。
-- `/app/app.jar` 为 63035303 字节，SHA-256 `a1f9aa40dc9e161b28f310860678b6ce6e97e621c2528b1fb72318189e83dcac`；`/app/failover-spi.jar` 为 11783 字节，SHA-256 `8da544ffa38ca47c3d4b2269b4b4abee5f9b3dbc2e1235cbc0c737ce692a9432`。两个文件属主 `0:0`、权限 `0644`。
-- 镜像于 11-14 在服务器构建：`exobrain:20261114-failover` 从 `exobrain:20261111-6c3292da4de2` COPY app.jar；failover4 再从 failover COPY app.jar 和 failover-spi.jar，均未使用 `--chown`。11-11 候选镜像也曾从 `exobrain:20261103-6b04814` COPY app.jar。自定义后缀 `.jar-sha256`、`.candidate` 及 OCI revision/version label 是从 10-20、11-11 层继承来的，**不能作为当前 JAR 的身份证据**。
-- failover4 的 150 个依赖 JAR 清单与本机 c8d3d17 构建完全一致；application.yaml（2825 字节、CRC32 `ed247f96`）及 mapper/ChunkBgeM3Mapper.xml（6950 字节、CRC32 `3befd73c`）等于 42acdef 的 CRLF 检出。models/net class 编译于 11-14 18:52，AddressFailoverSelector.class 为 7477 字节，是 71e8617 之前版本。依据这些证据，它来自 11-14 工作区，源码随后提交为 f653235 到 42acdef；**没有逐字节对应到某个提交**，42acdef 仍只是源码比较锚点。
-- 新标签沿用 11-11 的 `exobrain:<构建日YYYYMMDD>-<JAR_SHA256前12位>` 规则；构建日和短哈希由实际产物产生，**不预填 JAR 哈希**。源码提交另记 `c8d3d17`。待填：新标签 `________`；完整 JAR SHA-256 `________`；镜像 ID/架构 `________`。
-- 续做 11-S2 先按第2节补充预检核对上述现网身份及 12-02 的五份回执；不同就停下报告。新 SPI 完整 SHA-256 另记 `________`。
+- 后端源码固定为 **`0a6b6b9a15975766a62cc4668b474fc9002ccd6a`**。本手册提交只增加文档，不改变该版后端；第3节构建前检查、镜像 revision label 和迁移导出均固定到此提交。11-S2若HEAD在该提交后又有 `jchatmind` 或 `deploy` 代码变化，停止并重新审查，不换一个提交继续构建。
+- 12-10 09:59 的只读现网回执由主负责人提供，本轮未连接生产：当前镜像 **`exobrain:20261208-repair2-080847e9ece3`**，ID `sha256:7aeb1fbd6795e7b075d4fe4a36e743d891de9c8f2cac52ac5a50251a27addbfb`；容器 `healthy`、`RestartCount=0`、`StartedAt=2026-12-08T09:24:37Z`。`/app/app.jar` SHA-256 为 `080847e9ece31e323dea993a4d0ed7eb74ff4c5cdf8e09aaa4376ec5122fe6ee`；`/app/failover-spi.jar` SHA-256 为 `8da544ffa38ca47c3d4b2269b4b4abee5f9b3dbc2e1235cbc0c737ce692a9432`。12-10 现网 `current` 指向 `/opt/exobrain/releases/20261117-ui-e055ccc25eb1`；报告的可用磁盘为14G、可用内存为878 MB、exobrain镜像tag数为24。
+- 现网镜像/JAR沿革为 `exobrain:20261114-failover4`（JAR `a1f9aa40dc9e161b28f310860678b6ce6e97e621c2528b1fb72318189e83dcac`）→ `exobrain:20261208-answer-d68b98e758c2`（JAR `d68b98e758c2af9087f095f5a643c78191de5012b460ce300719b95c8a8c1c40`）→ `exobrain:20261208-repair-b6269322931b`（JAR `b6269322931b66b065c2b0d785e53c7b24c9553a50d8ebf65d51e64fe4f9d4c9`）→ 当前 `exobrain:20261208-repair2-080847e9ece3`（JAR `080847e9ece31e323dea993a4d0ed7eb74ff4c5cdf8e09aaa4376ec5122fe6ee`）。三次12-08回答交付补丁均以当时现网JAR为底逐轮发布；因此完整JAR构建必须从repair2继续，不能回到failover4。
+- 本轮再次逐条比较 failover4 的 `previous-app.jar` 与 repair2 的 `app.jar`：前者719个ZIP条目，后者721个；17项修改、2项新增、0项删除，另有702项逐字节相同。全部修改/新增均限于 `BOOT-INF/classes/com/kama/jchatmind/agent/`、`agent/tools/` 和 `demo/DemoCatalogService` 下的回答交付类；新增项为 `InvalidAnswerFormatException$Reason.class` 与 `SourceAnswerTool$Notice.class`。检索、模型、mapper、resources、迁移及依赖没有变化。两JAR SHA-256分别为 `a1f9aa40dc9e161b28f310860678b6ce6e97e621c2528b1fb72318189e83dcac` 和 `080847e9ece31e323dea993a4d0ed7eb74ff4c5cdf8e09aaa4376ec5122fe6ee`。本轮实际构建的HEAD JAR与repair2的 `BOOT-INF/lib/` 清单逐名、逐字节比较：各有149个依赖JAR文件，新增、缺少、内容不同均为0。
+- 当前12-08提示词仍与repair2配套，本轮不改助手提示词；12-05的模型间隔设置也保留。前端仍保留 `e055ccc`，不构建、不发布前端，也不切换 `current`。
+- 新标签沿用 `exobrain:<构建日YYYYMMDD>-<JAR_SHA256前12位>` 规则；构建日和短哈希由实际产物产生，不预填未来新JAR哈希。新镜像revision label固定为源码完整哈希 `0a6b6b9a15975766a62cc4668b474fc9002ccd6a`。待填：新标签 `________`；完整JAR SHA-256 `________`；镜像ID/架构 `________`。
+- 续做11-S2先按第2节核对12-10现网身份与配置预期，任何不符就停止报告。新SPI SHA-256预期为 `1262cc628f1e24d242f92c127a9f541b7c9c67cc0f5aaac4a7ebb5471bb0b222`，同时记录现场旧SPI `8da544ffa38ca47c3d4b2269b4b4abee5f9b3dbc2e1235cbc0c737ce692a9432`。
 
 ### main 的提交清单与范围
 
@@ -71,6 +71,33 @@ c8d3d17 2026-12-01 Record the hybrid decision and withdraw the score threshold r
 
 其余上述提交为文档、评测、校准、测试或前端，不另行导入冻结语料/运行资产到生产。
 
+### 12-08 已上线的回答交付补丁
+
+以下三个改代码提交已通过12-08逐轮补丁发布到现网，本次随固定提交的完整JAR一并交付，避免回到旧完整JAR而丢失回答交付修复：
+
+| 提交 | 本次完整JAR包含的现网修复 |
+| --- | --- |
+| `042e09b` | 公开回答由模型按本轮证据生成；服务端核对 `{{cite:完整citationId}}`、来源权限/身份、原文锚点和实际使用来源，再生成引用编号；不合法时最多修正一次，之后回退到明确的原文参考 |
+| `45845bd` | 将格式拒绝原因细分并提供受限的修正指导；只整理已验证来源，防止无效来源或坏引用在重试中被掩盖 |
+| `0a6b6b9` | clarify、out_of_scope、unsupported_action三种互斥固定提示不检索；公开事件写入受控错误码 |
+
+12-08的 `1adac3d`、`48cb784` 只增加交付记录，不改变代码。实际执行 `git log --format='%h %s' c8d3d17..0a6b6b9 -- jchatmind/src/main` 与 `git diff --stat c8d3d17 0a6b6b9 -- jchatmind/src/main`，原样输出如下：
+
+```text
+0a6b6b9 Handle unrelated requests with bounded notices and visible repair codes
+45845bd Make answer delivery repairs specific and preserve valid answers
+042e09b Restore generated public answers with verified source bindings
+```
+
+```text
+ .../jchatmind/agent/GroundedAnswerAssembler.java   |  70 ++++++++++++
+ .../agent/InvalidAnswerFormatException.java        |  52 +++++++++
+ .../java/com/kama/jchatmind/agent/JChatMind.java   | 118 +++++++++++++++------
+ .../jchatmind/agent/tools/SourceAnswerTool.java    |  27 +++--
+ .../kama/jchatmind/demo/DemoCatalogService.java    |   2 +-
+ 5 files changed, 225 insertions(+), 44 deletions(-)
+```
+
 ### 保留现网前端 e055ccc 的接口核对
 
 11-S1返工重新核对整个main源码变更，不以不存在的路径退出0作为接口未变证据。实际执行 `git diff --stat 42acdef c8d3d17 -- jchatmind/src/main`，14个文件清单原样如下（没有读取 `ui/` 文件）：
@@ -104,13 +131,29 @@ git diff 42acdef c8d3d17 -- jchatmind/src/main/java/com/kama/jchatmind/retrieval
 
 12-02 实测 current 指向 `/opt/exobrain/releases/20261117-ui-e055ccc25eb1`。11-17 已发布过 `8730b02`、`e5602aa`、`e055ccc` 三次前端；用户提供的 `git diff e055ccc c8d3d17 -- ui` 为空。本次**保留现网前端 e055ccc，不构建、不发布前端，也不切 current**；本轮不读取 ui/。
 
+对 `c8d3d17..0a6b6b9` 再做同范围接口核对：controller、auth、execution、runs、ingestion、citation、请求/响应 DTO、VO及实际SSE文件均 `git diff --exit-code` 退出0、无差异。唯一触及的 `DemoCatalogService` 变化只改了 `sourceAnswer` 展示说明：
+
+```powershell
+git diff --exit-code c8d3d17 0a6b6b9 -- jchatmind/src/main/java/com/kama/jchatmind/controller jchatmind/src/main/java/com/kama/jchatmind/auth jchatmind/src/main/java/com/kama/jchatmind/execution jchatmind/src/main/java/com/kama/jchatmind/runs jchatmind/src/main/java/com/kama/jchatmind/ingestion jchatmind/src/main/java/com/kama/jchatmind/citation jchatmind/src/main/java/com/kama/jchatmind/model/request jchatmind/src/main/java/com/kama/jchatmind/model/response jchatmind/src/main/java/com/kama/jchatmind/model/dto jchatmind/src/main/java/com/kama/jchatmind/model/vo jchatmind/src/main/java/com/kama/jchatmind/service/SseService.java jchatmind/src/main/java/com/kama/jchatmind/service/impl/SseServiceImpl.java jchatmind/src/main/java/com/kama/jchatmind/message/SseMessage.java
+git diff c8d3d17 0a6b6b9 -- jchatmind/src/main/java/com/kama/jchatmind/demo/DemoCatalogService.java
+```
+
+```diff
+-new PublicTool("sourceAnswer", "展示本轮检索到的完整资料原文与来源编号。", ToolType.FIXED),
++new PublicTool("sourceAnswer", "根据本轮资料生成答案，附可核对的原文来源与引用编号。", ToolType.FIXED),
+```
+
+没有HTTP/SSE/引用接口变化。12-08已在现网浏览器验证新生成回答可在 `e055ccc` 前端正常显示；本轮继续保留该前端，不读取 `ui/`。
+
 现有 Build/热升级说明不要求先推送 Git 远端；status 第3节曾把推送 `exobrain` 和触发 CI 作为单独获准的动作。**用户决定项：是否另行授权上线前推送 exobrain/main（可能触发CI）**。本手册不包含推送命令，11-S1不推；若另有外部流程要求推送才能取源码，停下等用户决定，不自行推送。
 
 ## 2. 11-S2 只读预检与待填现值
 
 执行人：11-S2 执行人查询，主负责人核对；预计 5～10 分钟。此节读完、填完并通过后才进入停写。这里只给查询，不代表11-S1已经读取服务器。
 
-以下 TASK11_PREFLIGHT 原文保留作历史依据：**12-02 已执行并退出0，stage 及五份回执已存在，续做不要重跑。** 当时第2节其余三块未跑。续做时第一个执行紧随其后的 TASK11_PREFLIGHT_RESUME。所有镜像/环境 JSON 仅在脚本内存解析，不打印全量 inspect、compose 或私有配置。
+本轮新stage须首次执行 TASK11_PREFLIGHT 一次（它独占创建目录），随后立即执行 TASK11_PREFLIGHT_RESUME补记SPI、bootclasspath和故障切换变量名。历史stage `/opt/exobrain/release-staging/rag-c8d3d17` 是12-02回执目录；本手册的命令、脚本和说明均不再读写或删除它。所有镜像/环境JSON仅在脚本内存解析，不打印全量inspect、compose或私有配置。两块完成后，将首块输出和新写的回执逐项与下列12-10预期值比较；任何预期身份、状态、配置或资源值不同都停止并报告，不进入数据库变更、备份或停写。
+
+12-10只读回执预期值：镜像 `exobrain:20261208-repair2-080847e9ece3`、ID `sha256:7aeb1fbd6795e7b075d4fe4a36e743d891de9c8f2cac52ac5a50251a27addbfb`、app JAR `080847e9ece31e323dea993a4d0ed7eb74ff4c5cdf8e09aaa4376ec5122fe6ee`、SPI `8da544ffa38ca47c3d4b2269b4b4abee5f9b3dbc2e1235cbc0c737ce692a9432`、healthy、restartCount=0、StartedAt=`2026-12-08T09:24:37Z`、current=`/opt/exobrain/releases/20261117-ui-e055ccc25eb1`。JAVA_TOOL_OPTIONS中唯一bootclasspath项为 `-Xbootclasspath/a:/app/failover-spi.jar`；故障切换变量名恰为 `APP_MODELS_FAILOVER_HOSTS`、`APP_MODELS_FAILOVER_PORT`、`APP_MODELS_FAILOVER_PROBE_TIMEOUT_MS`、`APP_MODELS_FAILOVER_CACHE_MS`，预期端口443、探测超时800ms、缓存30000ms；hosts值不输出、不写回执。容量快照为磁盘可用14G、可用内存878 MB、exobrain tag共24个。任一现值不同即停下报告，不自行接受偏差。
 
 ```bash
 bash <<'TASK11_PREFLIGHT'
@@ -118,7 +161,7 @@ set -euo pipefail
 cd /opt/exobrain
 umask 077
 mkdir -p release-staging
-TASK11_STAGE=/opt/exobrain/release-staging/rag-c8d3d17
+TASK11_STAGE=/opt/exobrain/release-staging/rag-0a6b6b9
 mkdir "$TASK11_STAGE"
 TASK11_APP_CID=$(docker compose ps -a -q app)
 test -n "$TASK11_APP_CID"
@@ -138,7 +181,7 @@ TASK11_PREFLIGHT
 
 ### 续做第一块：复核原回执并补记 SPI
 
-本块可重跑；原五份回执必须已经存在，任何不一致都停止报告。12-02 可用空间约15G，镜像有21个tag；重新确认备份空间，但不清理 `/tmp` 的 app-failover*.jar 或 failover-build*/，也不删旧镜像。现场 JAVA_TOOL_OPTIONS 首项为指定 bootclasspath，另有四个 APP_MODELS_FAILOVER_ 变量，port=443、probe timeout=800ms、cache=30000ms；hosts 的值不记录。现场两条启用日志已出现，启动自检8个边缘地址有3个不通。
+本块紧随首次TASK11_PREFLIGHT执行，可重跑；本轮刚写入的五份回执必须存在且与现网逐字节一致，任何不一致都停止报告。不要清理 `/tmp` 的app-failover*.jar或failover-build*/，也不删旧镜像。预期旧SPI为 `8da544ffa38ca47c3d4b2269b4b4abee5f9b3dbc2e1235cbc0c737ce692a9432`；两个故障切换启用日志应存在。hosts值不记录。
 
 ```bash
 bash <<'TASK11_PREFLIGHT_RESUME'
@@ -146,7 +189,7 @@ set -euo pipefail
 set -C
 cd /opt/exobrain
 umask 077
-TASK11_STAGE=/opt/exobrain/release-staging/rag-c8d3d17
+TASK11_STAGE=/opt/exobrain/release-staging/rag-0a6b6b9
 test -d "$TASK11_STAGE"
 TASK11_RECEIPT_TMP=$(mktemp)
 trap 'rm -f -- "$TASK11_RECEIPT_TMP"' EXIT
@@ -197,8 +240,7 @@ printf 'PASS: SPI, bootclasspath and failover environment name receipts\n'
 TASK11_PREFLIGHT_RESUME
 ```
 
-
-本次固定发布记录目录为 `/opt/exobrain/release-staging/rag-c8d3d17`（仓库外）；首次预检已独占创建；续做仅用补充块复核，既有回执从不覆盖。后续块自己重设TASK11_STAGE，不依赖上一个bash子进程的变量。记录目录和数据备份目录不同，文件不进Git。首次预检要求旧app正在运行且健康，才能docker exec核对旧JAR；之后的配置检查可在停止状态运行。容器查询统一用 `docker compose ps -a -q app`，不会把已停止容器当不存在。
+本次固定发布记录目录为 `/opt/exobrain/release-staging/rag-0a6b6b9`（仓库外）；首次预检以mkdir独占创建，紧接着执行可重跑补充块，任何回执都不覆盖。历史目录 `/opt/exobrain/release-staging/rag-c8d3d17` 仅保留12-02记录，手册不从中读写或删除。两个预检块内的命令除stage路径外保持原样；预期值由上面的12-10回执对照说明约束。执行人需核对 `previous-image.txt`、`previous-image-id.txt`、`previous-jar.sha256`、`frontend-current.txt`、`previous-spi.sha256`、`previous-bootclasspath.txt`、`previous-failover-env-names.txt` 及首块输出；SPI/bootclasspath/变量名、容器状态、资源和current任何不符均停止，不覆盖或修补回执。hosts值不记录。后续块自己重设TASK11_STAGE，不依赖上一个bash子进程的变量。记录目录和数据备份目录不同，文件不进Git。首次预检要求repair2 app正在运行且健康，才能docker exec核对旧JAR；之后的配置检查可在停止状态运行。容器查询统一用 `docker compose ps -a -q app`，不会把已停止容器当不存在。
 
 挂载摘要只输出类型、卷名、容器目标路径、RW布尔值（true=读写、false=只读），不含绑定源目录或环境；LC_ALL=C排序后与第7节新容器摘要逐字节比较，不能再次把Mounts数组排列变化判成数据变化（11-12教训）。勿把全量环境、密钥或私有compose内容写入公共报告。
 
@@ -253,7 +295,7 @@ set -euo pipefail
 set -C
 cd /opt/exobrain
 umask 077
-TASK11_STAGE=/opt/exobrain/release-staging/rag-c8d3d17
+TASK11_STAGE=/opt/exobrain/release-staging/rag-0a6b6b9
 test -d "$TASK11_STAGE"
 TASK11_PUBLIC_JSON=$(curl --fail --silent --show-error 'https://docask.sharmoon.cc.cd/api/demo/knowledge-bases')
 docker compose exec -T postgres psql -X -U exobrain -d exobrain -v ON_ERROR_STOP=1 -qAt \
@@ -305,7 +347,7 @@ set -euo pipefail
 set -C
 cd /opt/exobrain
 umask 077
-TASK11_STAGE=/opt/exobrain/release-staging/rag-c8d3d17
+TASK11_STAGE=/opt/exobrain/release-staging/rag-0a6b6b9
 TASK11_PHASE=${1:?expected baseline, after-09, after-10 or after-start}
 case "$TASK11_PHASE" in baseline|after-09|after-10|after-start) ;; *) exit 1 ;; esac
 test -s "$TASK11_STAGE/public-kb-ids.csv"
@@ -385,7 +427,7 @@ docker inspect --format '{{println .Path}}{{range .Args}}{{println .}}{{end}}' "
     n=split($0, items, /[[:space:]]+/);
     for (i=1; i<=n; i++) if (index(items[i], "app.retrieval")) print "Path/Args item: " items[i]
   }'
-TASK11_STAGE=/opt/exobrain/release-staging/rag-c8d3d17
+TASK11_STAGE=/opt/exobrain/release-staging/rag-0a6b6b9
 test -d "$TASK11_STAGE"
 umask 077
 set -C
@@ -457,7 +499,8 @@ TASK11_OVERRIDES
 | 11-S2 待填项 | 本步状态 / 预期 |
 | --- | --- |
 | 查询时间、执行人、安装目录 | `________`，未查询 |
-| 当前镜像标签 / ID / JAR哈希 | `________`；12-02 实测见第1节，续做复核五份回执 |
+| 新发布stage与12-10现网身份比对 | stage=`/opt/exobrain/release-staging/rag-0a6b6b9`；预期repair2标签/ID/app JAR/SPI、health/restart/StartedAt、current、bootclasspath和4个故障切换变量名/数值见第2节；主负责人12-10只读回执与更新后的预期身份一致，本轮未连现网，11-S2仍须重新核对，任一不符停止 |
+| 当前镜像标签 / ID / JAR哈希 | `________`；按第1节12-10回执复核 |
 | current 解析后的前端目录 | `________`；切换前后应一致 |
 | pgvector版本、datcollate/datctype/provider | `________`；查pg_database，不用 `SHOW lc_ctype` |
 | chunk全表行数N / 正文字节 / 表及索引大小 | `________`；包含历史revision，不能用150活动块替代全表N |
@@ -474,13 +517,13 @@ TASK11_OVERRIDES
 采用 deploy/README 的 JDK21/Maven wrapper + 干净镜像上下文，只打后端。以下 Windows 命令从 `D:\Code\Java\JChatMind` 执行，每条涉及Java先load-env；`-Punit`采用当前确定性单元配置，是原Build选择器的现有替代入口，不执行模型示例或真实数据库检查：
 
 ```powershell
-git diff --exit-code c8d3d17 HEAD -- jchatmind deploy
+git diff --exit-code 0a6b6b9 HEAD -- jchatmind deploy
 . .\scripts\load-env.ps1; Push-Location jchatmind; try { .\mvnw.cmd -Punit clean package; $task11BuildExit = $LASTEXITCODE } finally { Pop-Location }; if ($task11BuildExit -ne 0) { throw 'Backend package failed' }
 ```
 
-第一条必须无差异；源码固定c8d3d17，若本手册之后又改过后端，不继续。真实执行时保留脱敏构建摘要和退出码。当前主负责人验收是 Unit637总数/633通过/4跳过、pytest233；它不是11-S1或未来构建的实跑结果，未来构建仍需通过。
+第一条必须无差异；源码固定0a6b6b9，若本手册之后又改过后端，不继续。本轮已按此命令真实构建：669项测试，665通过、0失败、0错误、4跳过，BUILD SUCCESS；这是当前离线构建结果，不替代11-S2未来产物的实测记录。
 
-本机只打 JAR，镜像在服务器上从已运行的 failover4 构建。不要用 deploy/Dockerfile 构建本次镜像：它只放 app.jar，缺失 bootclasspath 所需 SPI；JVM 对不存在的 `-Xbootclasspath/a` 文件不报错，会造成故障切换静默失效。以下块从仓库根执行，创建仓库外干净目录并复制为 app.jar，所有哈希均小写。后续本机块沿用同一 PowerShell 会话的 `$task11Artifacts`；断开后从交付记录恢复这个路径，不重新选另一个 JAR。
+本机只打JAR，服务器镜像的 `FROM` 取 `previous-image.txt`，本轮预期为 repair2。不要用deploy/Dockerfile构建本次镜像：它只放app.jar，缺失bootclasspath所需SPI；JVM对不存在的 `-Xbootclasspath/a` 文件不报错，会造成故障切换静默失效。以下块从仓库根执行，创建仓库外干净目录并复制为app.jar，所有哈希均小写。后续本机块沿用同一PowerShell会话的 `$task11Artifacts`；断开后从交付记录恢复这个路径，不重新选另一个JAR。
 
 ```powershell
 . .\scripts\load-env.ps1; $task11Artifacts = Join-Path $env:TEMP ('jchatmind-release11-artifacts-' + [guid]::NewGuid().ToString('N')); New-Item -ItemType Directory -Path $task11Artifacts -ErrorAction Stop | Out-Null; Copy-Item -LiteralPath 'jchatmind/target/jchatmind-0.0.1-SNAPSHOT.jar' -Destination (Join-Path $task11Artifacts 'app.jar') -ErrorAction Stop
@@ -495,6 +538,8 @@ $task11JarSha
 ### 从 app.jar 原样提取可重复构建的 SPI
 
 下面 Python 3.7 标准库程序只含 ASCII。输出必须恰好是服务声明加5个class，不包含目录条目、manifest 或 FailoverDiagnostics.class；后者依赖 Spring/SLF4J，不能进入启动类路径。每条字节原样复制、禁止框架引用、固定排序/时间戳/权限并使用 ZIP_STORED，逐条核对 CRC 和字节；同一 app.jar 可重复得到同一 SPI 字节。
+
+`git diff --exit-code c8d3d17 0a6b6b9 -- jchatmind/src/main/java/com/kama/jchatmind/models/net` 已退出0、无差异。本轮按下方提取程序对实际构建的JAR运行两次，SPI字节一致，SHA-256均为 `1262cc628f1e24d242f92c127a9f541b7c9c67cc0f5aaac4a7ebb5471bb0b222`；11-S2仍须对届时产物重复验证。
 
 ```powershell
 . .\scripts\load-env.ps1; @'
@@ -593,14 +638,14 @@ expected = {
     '20261130-10-keyword-search.sql': '5fc6f6cedbe03d32781e51a2d44c288aed6655a831128ca18c9bd04f31d12697',
 }
 for name, digest in sorted(expected.items()):
-    raw = subprocess.check_output(['git', 'show', 'c8d3d17:deploy/migrations/' + name])
+    raw = subprocess.check_output(['git', 'show', '0a6b6b9:deploy/migrations/' + name])
     assert hashlib.sha256(raw).hexdigest() == digest, 'migration blob hash mismatch'
     dest = out / name
     if dest.exists():
         assert dest.read_bytes() == raw, 'existing migration differs'
     else:
         dest.write_bytes(raw)
-print('PASS: exported raw migration blobs from c8d3d17')
+print('PASS: exported raw migration blobs from 0a6b6b9')
 '@ | & 'D:\Soft\Python\Anaconda5.3.0\python.exe' - $task11Artifacts
 if ($LASTEXITCODE -ne 0) { throw 'Migration export failed' }
 ```
@@ -612,13 +657,13 @@ if ([string]::IsNullOrWhiteSpace($task11Target)) { throw 'Set the approved targe
 $task11Scp = Join-Path $env:WINDIR 'System32/OpenSSH/scp.exe'
 $task11Ssh = Join-Path $env:WINDIR 'System32/OpenSSH/ssh.exe'
 $task11Upload = @('app.jar', 'failover-spi.jar', '20261129-09-drop-ivfflat.sql', '20261130-10-keyword-search.sql') | ForEach-Object { Join-Path $task11Artifacts $_ }
-& $task11Scp -q -o BatchMode=yes @task11Upload ($task11Target + ':/opt/exobrain/release-staging/rag-c8d3d17/') 2>$null
+& $task11Scp -q -o BatchMode=yes @task11Upload ($task11Target + ':/opt/exobrain/release-staging/rag-0a6b6b9/') 2>$null
 if ($LASTEXITCODE -ne 0) { throw 'Artifact upload failed; stop and report' }
 ```
 
 ### 停写前在服务器构建并核对镜像
 
-下面块替换旧 TASK11_STAGE_ARTIFACTS。三个位置参数依次是新 tag、JAR SHA-256、SPI SHA-256，只接受小写；tag 后12位必须等于 JAR 哈希前12位。基础镜像取 previous-image.txt，构建前必须匹配 previous-image-id.txt；只使用已在服务器的镜像，`--pull=false`、`--network=none`。上下文为 stage 下专用新目录，只放两个0644 JAR和自动生成的 Dockerfile；COPY 不加 --chown。所有 label 键名先校验，动态覆盖后缀键，不硬编码自定义 label 名。
+下面块替换旧 TASK11_STAGE_ARTIFACTS。三个位置参数依次是新tag、JAR SHA-256、SPI SHA-256，只接受小写；tag后12位必须等于JAR哈希前12位。基础镜像从previous-image.txt读取（本轮预期repair2），构建前必须匹配previous-image-id.txt；块内不写死failover4，只使用已在服务器的镜像，`--pull=false`、`--network=none`。上下文为stage下专用新目录，只放两个0644 JAR和自动生成的Dockerfile；COPY不加--chown。所有label键名先校验，动态覆盖后缀键，不硬编码自定义label名。
 
 重跑已有 new-image-id.txt 时不构建，只复核 tag/镜像/回执；tag 存在但无 ID 回执就停止，不能覆盖。若构建成功后核对或落盘中断，可能落入此停止分支，由主负责人核查，不能删除 tag 或伪造回执来续跑。构建及验证全在停写前完成，不修改 compose。Docker 输出和镜像 Env 只供程序内存检查，日志/错误不直接打印。
 
@@ -628,7 +673,7 @@ set -euo pipefail
 set -C
 cd /opt/exobrain
 umask 077
-TASK11_STAGE=/opt/exobrain/release-staging/rag-c8d3d17
+TASK11_STAGE=/opt/exobrain/release-staging/rag-0a6b6b9
 test -d "$TASK11_STAGE"
 TASK11_NEW_IMAGE=${1:?expected new image tag}
 TASK11_NEW_JAR_SHA=${2:?expected new JAR SHA-256}
@@ -681,7 +726,7 @@ try:
     require(base['Id'] == base_id, 'BASE_ID_MISMATCH')
     labels = base['Config'].get('Labels') or {}
     require(all(re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._-]*', key) for key in labels), 'LABEL_KEY')
-    updates = {'org.opencontainers.image.revision': 'c8d3d176671a0e0994737d4b86b9dc20aa1e7283',
+    updates = {'org.opencontainers.image.revision': '0a6b6b9a15975766a62cc4668b474fc9002ccd6a',
                'org.opencontainers.image.version': tag.split(':', 1)[1]}
     for key in labels:
         if key.endswith('.jar-sha256'):
@@ -764,9 +809,9 @@ pathlib.Path(root, 'task11-stage-artifacts.sh').write_bytes(block.encode('utf-8'
 print('PASS: extracted reviewed Bash block to file')
 '@ | & 'D:\Soft\Python\Anaconda5.3.0\python.exe' - $task11Artifacts $task11NewImage $task11JarSha $task11SpiSha
 if ($LASTEXITCODE -ne 0) { throw 'Bash extraction failed' }
-& $task11Scp -q -o BatchMode=yes (Join-Path $task11Artifacts 'task11-stage-artifacts.sh') ($task11Target + ':/opt/exobrain/release-staging/rag-c8d3d17/task11-stage-artifacts.sh') 2>$null
+& $task11Scp -q -o BatchMode=yes (Join-Path $task11Artifacts 'task11-stage-artifacts.sh') ($task11Target + ':/opt/exobrain/release-staging/rag-0a6b6b9/task11-stage-artifacts.sh') 2>$null
 if ($LASTEXITCODE -ne 0) { throw 'Bash upload failed' }
-& $task11Ssh -o BatchMode=yes $task11Target 'bash /opt/exobrain/release-staging/rag-c8d3d17/task11-stage-artifacts.sh 2>&1' 2>$null
+& $task11Ssh -o BatchMode=yes $task11Target 'bash /opt/exobrain/release-staging/rag-0a6b6b9/task11-stage-artifacts.sh 2>&1' 2>$null
 if ($LASTEXITCODE -ne 0) { throw 'Remote artifact checks failed; stop and report' }
 ```
 
@@ -784,7 +829,7 @@ set -euo pipefail
 set -C
 cd /opt/exobrain
 umask 077
-TASK11_STAGE=/opt/exobrain/release-staging/rag-c8d3d17
+TASK11_STAGE=/opt/exobrain/release-staging/rag-0a6b6b9
 test -d "$TASK11_STAGE"
 TASK11_RECEIPT_TMP=$(mktemp)
 trap 'rm -f -- "$TASK11_RECEIPT_TMP"' EXIT
@@ -815,7 +860,7 @@ def fail():
     print('FAILOVER_INACTIVE')
     sys.exit(22)
 try:
-    stage = pathlib.Path('/opt/exobrain/release-staging/rag-c8d3d17')
+    stage = pathlib.Path('/opt/exobrain/release-staging/rag-0a6b6b9')
     receipt = sys.argv[1]
     assert receipt in ('new-spi-sha256.txt', 'previous-spi.sha256')
     parts = (stage / receipt).read_text().split()
@@ -894,7 +939,7 @@ umask 077
 TASK11_STAMP=$(date '+%Y%m%d-%H%M%S')
 TASK11_BACKUP=$(mktemp -d "backups/pre-rag-${TASK11_STAMP}-XXXXXX")
 printf 'Backup directory: %s\n' "$TASK11_BACKUP"
-TASK11_STAGE=/opt/exobrain/release-staging/rag-c8d3d17
+TASK11_STAGE=/opt/exobrain/release-staging/rag-0a6b6b9
 test -s "$TASK11_STAGE/preserve-baseline.tsv"
 test -s "$TASK11_STAGE/new-image-id.txt"
 test -f "$TASK11_STAGE/20261129-09-drop-ivfflat.sql"
@@ -1013,13 +1058,13 @@ TASK11_RECOVER_OLD
 
 ### 执行与核对SQL
 
-只执行这两个迁移，不在现有库装 `db/jchatmind.sql`，不重跑01～08、不删卷。第3节已从c8d3d17导出两份原始blob并在服务器sha256sum核对。每段重新设置目录、验证两个SQL存在和完整哈希，app此时停止，postgres仍运行；两次psql各自ON_ERROR_STOP，锁等待5秒、单条语句120秒，出现错误即停止：
+只执行这两个迁移，不在现有库装 `db/jchatmind.sql`，不重跑01～08、不删卷。第3节已从0a6b6b9导出两份原始blob并在服务器sha256sum核对。两文件在c8d3d17与0a6b6b9的原始Git blob SHA-256分别仍为 `ccee5963d7b88304773c18a940d8e1d652a025bf4b7ecb951b874c648db8f8e6` 和 `5fc6f6cedbe03d32781e51a2d44c288aed6655a831128ca18c9bd04f31d12697`，本轮已逐blob核对相同。每段重新设置目录、验证两个SQL存在和完整哈希，app此时停止，postgres仍运行；两次psql各自ON_ERROR_STOP，锁等待5秒、单条语句120秒，出现错误即停止：
 
 ```bash
 bash <<'TASK11_MIGRATE09'
 set -euo pipefail
 cd /opt/exobrain
-TASK11_STAGE=/opt/exobrain/release-staging/rag-c8d3d17
+TASK11_STAGE=/opt/exobrain/release-staging/rag-0a6b6b9
 test -n "$TASK11_STAGE"
 test -f "$TASK11_STAGE/20261129-09-drop-ivfflat.sql"
 test -f "$TASK11_STAGE/20261130-10-keyword-search.sql"
@@ -1048,7 +1093,7 @@ TASK11_MIGRATE09
 必须返回 `ivfflat_absent=t` 且 `ivfflat_count=0`；既查预期名字，也查表上所有USING ivfflat定义。任一不符DO抛错、bash子进程退出，停止报告，不临场删除其它索引。随后只运行独立保全复查，成功才执行10（**不运行首次预检的ivfflat存在断言**）：
 
 ```bash
-bash /opt/exobrain/release-staging/rag-c8d3d17/preserve.sh after-09
+bash /opt/exobrain/release-staging/rag-0a6b6b9/preserve.sh after-09
 ```
 
 再执行10：
@@ -1057,7 +1102,7 @@ bash /opt/exobrain/release-staging/rag-c8d3d17/preserve.sh after-09
 bash <<'TASK11_MIGRATE10'
 set -euo pipefail
 cd /opt/exobrain
-TASK11_STAGE=/opt/exobrain/release-staging/rag-c8d3d17
+TASK11_STAGE=/opt/exobrain/release-staging/rag-0a6b6b9
 test -n "$TASK11_STAGE"
 test -f "$TASK11_STAGE/20261129-09-drop-ivfflat.sql"
 test -f "$TASK11_STAGE/20261130-10-keyword-search.sql"
@@ -1130,7 +1175,7 @@ TASK11_MIGRATE10
 10核对SQL成功后，再运行独立保全复查；app仍停止，不需要app的HTTP或运行状态：
 
 ```bash
-bash /opt/exobrain/release-staging/rag-c8d3d17/preserve.sh after-10
+bash /opt/exobrain/release-staging/rag-0a6b6b9/preserve.sh after-10
 ```
 
 预期：ivfflat_absent=t且ivfflat_count=0；生成列attgenerated=`s`；GIN存在、实际访问方法为gin且valid/ready均t；chunk_rows=N、body_without_tsv=0、inconsistent_tsv=0；分词输出与[10-S2](10.md#2-数据库层)原样一致：**`{answer,no,produced,合检,检索,混合}`**；应用角色可读search_tsv、usable_terms=6。除行数N由保全cmp外，以上条件都用DO自动断言，任一不符抛错停止，不再仅靠打印/人眼核对。probe_matches照实记录，不设必须大于0的假断言。SET LOCAL ROLE核对的是实际受限角色的表/函数权限，不仅是管理员能查询。此角色名若不符预检，先报告。
@@ -1149,7 +1194,7 @@ bash /opt/exobrain/release-staging/rag-c8d3d17/preserve.sh after-10
 | app.retrieval.hybrid.enabled | true | 同上；D/B Hit@3为48/50≥47/50，identifier Hit@1均15/15，通过“不低于”门槛 |
 | app.retrieval.rerank.min-score | **留空/null** | 同上；撤回09-S5的0.341上线决定，不能填0、空字符串或0.341代替空值 |
 | app.retrieval.max-distance | **留空/null** | 同上；不增加关闭重排/降级时的距离拒答 |
-| app.retrieval.top-k | 3 | c8d3d17的application.yaml默认值，S4固定参数 |
+| app.retrieval.top-k | 3 | 0a6b6b9的application.yaml默认值，S4固定参数 |
 | app.retrieval.rerank.model | BAAI/bge-reranker-v2-m3 | 同上，S4实测模型 |
 | app.retrieval.rerank.candidate-k | 20 | 同上；向量候选预算 |
 | app.retrieval.hybrid.keyword-k | 20 | 同上；关键词候选预算 |
@@ -1176,7 +1221,7 @@ bash <<'TASK11_CONFIG_SETUP'
 set -euo pipefail
 set -C
 cd /opt/exobrain
-TASK11_STAGE=/opt/exobrain/release-staging/rag-c8d3d17
+TASK11_STAGE=/opt/exobrain/release-staging/rag-0a6b6b9
 cat > "$TASK11_STAGE/set-retrieval.sh" <<'TASK11_CONFIG_SCRIPT'
 #!/usr/bin/env bash
 set -euo pipefail
@@ -1258,7 +1303,7 @@ TASK11_CONFIG_SETUP
 bash <<'TASK11_SWITCH_IMAGE'
 set -euo pipefail
 cd /opt/exobrain
-TASK11_STAGE=/opt/exobrain/release-staging/rag-c8d3d17
+TASK11_STAGE=/opt/exobrain/release-staging/rag-0a6b6b9
 test -s "$TASK11_STAGE/new-image.txt"
 TASK11_NEW_IMAGE=$(cat "$TASK11_STAGE/new-image.txt")
 TASK11_TMP=$(mktemp)
@@ -1285,7 +1330,7 @@ app已由上块启动；下块只读容器/JAR/目录现值并写本次受限回
 bash <<'TASK11_VERIFY_STARTED'
 set -euo pipefail
 cd /opt/exobrain
-TASK11_STAGE=/opt/exobrain/release-staging/rag-c8d3d17
+TASK11_STAGE=/opt/exobrain/release-staging/rag-0a6b6b9
 TASK11_APP_CID=$(docker compose ps -a -q app)
 test -n "$TASK11_APP_CID"
 test "$(docker inspect --format '{{.State.Health.Status}}' "$TASK11_APP_CID")" = healthy
@@ -1329,7 +1374,7 @@ TASK11_VERIFY_STARTED
 bash <<'TASK11_SAFE_LOGS'
 set -euo pipefail
 cd /opt/exobrain
-TASK11_STAGE=/opt/exobrain/release-staging/rag-c8d3d17
+TASK11_STAGE=/opt/exobrain/release-staging/rag-0a6b6b9
 test -s "$TASK11_STAGE/start-requested-at.txt"
 TASK11_SINCE=$(cat "$TASK11_STAGE/start-requested-at.txt")
 docker compose logs --no-color --since "$TASK11_SINCE" app 2>&1 |
@@ -1357,11 +1402,15 @@ v2与生产两个公开库是同一批原文。下表以题集relevantEvidence.s
 | q2-039 required | redis-structures-persistence → `07_redis_structures_persistence.md` | `f07d75443d981a1ff3c6cbfde270deec215a24b406f140a444f711f0cf2de709` | 第55～57行 |
 | q2-058 insufficiency | contribution-map → `03_contribution_map.md` | `0625af7bcc55100be8d92b1c9b035c6ba19dc81f74b2a0c19d6050f3764ec44b` | 第10行；只是已有部署模板的范围依据，不是HPA答案 |
 
-冒烟逐题记录实际引用的documentId/文件名/sourceHash/startLine/endLine、哈希是否等于上表、行范围是否覆盖gold；无引用则记“无引用，未覆盖”，不足说明证据不算HPA答案。**未覆盖gold不单独触发回滚**，如实保留首轮运行并交主负责人判断。放行条件仍是：重排和关键词路APPLIED（术语题pipeline=hybrid）、引用能打开原文、无答案题不编造；FALLBACK仍按下文回滚。这只是三题上线冒烟，不重跑离线评测，不把结果写回题集、冻结记录或已有运行目录，也不把命中/覆盖情况作为评测数字报告。
+回答由模型根据本轮证据生成，服务端校验 `{{cite:完整citationId}}`。逐题记录实际引用的documentId/文件名/sourceHash/startLine/endLine、哈希是否等于上表、行范围是否覆盖gold；无引用则记“无引用，未覆盖”，不足说明证据不算HPA答案。生成答案须逐句对照gold原文核对支持关系，不能只确认引用链接能打开。**未覆盖gold不单独触发回滚**，如实保留首轮运行并交主负责人判断。
 
-这是**Java重排与混合检索第一次真实服务商调用**，离线单元和Python评测不替代此验证。每个实际KnowledgeTool结果须见 `ranking.reranker=APPLIED`；术语题的已发布正文库检索须见 `ranking.keywordStatus=APPLIED`、`ranking.pipeline=hybrid`（正常另两题也检查）。有候选时查看candidates/keywordCandidates及各阶段耗时，记录真实数，不预填20。若没发生真正检索、ranking缺失或为OFF，这项未验证，不能用回答成功冒充通过。
+run事件可能出现 `DELIVERY_REPAIR`（模型交付修正一次）和 `ANSWER_FALLBACK`（退回原文参考），都要照实记录。三种固定提示 `clarify`、`out_of_scope`、`unsupported_action` 不检索；若出现也照实记录，不伪造ranking或检索通过。凡题目没有实际发生检索，该题ranking记“未验证”，不算通过；术语题q2-005若没有真正检索，立即停下报告，不重发、不回滚。无答案题q2-058仍按原验收核对有没有编造；若走固定提示，明确记为固定提示且未检索。
 
-任何重排或关键词 **FALLBACK即不放行，先按第8节关两开关并重建app，再查安全reason/SQLState**，不靠重复提问碰一次成功掩盖。NO_TERMS是合法无词状态，但本术语题不应如此；遇到它记录实际模型query在受限回执中并停止验收，不能现场改分词规则。不能把模型调用本身的超时与重排TIMEOUT混为一类。
+本节所说的 `FALLBACK` **只指ranking中的重排或关键词检索状态**。只有 `ranking.reranker=FALLBACK` 或 `ranking.keywordStatus=FALLBACK` 才按下文关开关/回滚流程处理。交付事件 `DELIVERY_REPAIR`、`ANSWER_FALLBACK` 不是检索ranking的FALLBACK，单独出现不触发回滚；旧repair2镜像的回答交付代码相同，回滚无法修复它们，保留首轮证据并交主负责人判断。三题上线冒烟不重跑离线评测，不把结果写回题集、冻结记录或已有运行目录，也不把命中/覆盖情况作为评测数字报告。
+
+这是**Java重排与混合检索第一次真实服务商调用**，离线单元和Python评测不替代此验证。每个实际KnowledgeTool结果须见 `ranking.reranker=APPLIED`；术语题的已发布正文库检索须见 `ranking.keywordStatus=APPLIED`、`ranking.pipeline=hybrid`（正常另两题也检查）。有候选时查看candidates/keywordCandidates及各阶段耗时，记录真实数，不预填20。没有真实检索时ranking记“未验证”且不算通过；q2-005未检索则立即停止，不重发、不回滚。
+
+任何ranking中的重排或关键词 `FALLBACK` 即不放行，先按第8节关两开关并重建app，再查安全reason/SQLState，不靠重复提问碰一次成功掩盖。`DELIVERY_REPAIR` 或 `ANSWER_FALLBACK` 单独出现不走此检索回滚分支，照实记录并交主负责人判断。NO_TERMS是合法无词状态，但术语题q2-005不应如此；遇到它记录实际模型query在受限回执中并停止验收，不能现场改分词规则。不能把模型调用本身的超时与重排TIMEOUT混为一类。
 
 min-score和max-distance都空：有候选时检索层不按分数/距离拒答（空索引/无候选原状态仍保留）。无答案题不要求检索返回NO_MATCH，只核对真实检索后有没有说明资料不足、有没有编造。低分不是概率；不展示所谓置信度百分比。
 
@@ -1421,13 +1470,13 @@ ranking.latencyMs是Java重排耗时；RETRIEVAL/TOOL_CALL事件含整个检索/
 
 执行人：11-S2 执行人立即止损，主负责人核查；第一步预计 1～3 分钟，换镜像再预留 1～3 分钟。不删卷、不还原整库去覆盖上线后新增聊天。
 
-**退出22直接换旧镜像：** 跳过下方 TASK11_DISABLE，直接执行 TASK11_RESTORE_IMAGE。新镜像从 failover4 构建，上线结束前不删任何旧镜像。其它检索问题的最快路径：复用第6节的受限配置脚本关两开关，min-score/max-distance仍空，再重建新镜像app。这里不执行第7节“新pipeline必须APPLIED”的断言，因为关开关后ranking可为空；只核对健康和真实向量检索/引用恢复。首轮失败证据保留，不重跑三题冒充首次成功：
+**退出22直接换旧镜像：** 跳过下方TASK11_DISABLE，直接执行TASK11_RESTORE_IMAGE。唯一预期旧镜像取本次backup-dir中的previous-image，应为 `exobrain:20261208-repair2-080847e9ece3` / `sha256:7aeb1fbd6795e7b075d4fe4a36e743d891de9c8f2cac52ac5a50251a27addbfb`，旧app JAR为 `080847e9ece31e323dea993a4d0ed7eb74ff4c5cdf8e09aaa4376ec5122fe6ee`。12-08公开助手提示词保留不动，与repair2配套；回滚时不得恢复更早提示词。**不要调用12-08三个stage（`answer-hotfix-20261208`、`answer-repair-20261208`、`answer-repair-r2-20261208`）里的 `deploy_hotfix.py rollback`**，这些脚本会切回更早镜像并恢复旧提示词。上线结束前不删任何旧镜像。其它检索问题的最快路径：复用第6节受限配置脚本关两开关，min-score/max-distance仍空，再重建新镜像app。这里不执行第7节“新pipeline必须APPLIED”的断言，因为关开关后ranking可为空；只核对健康和真实向量检索/引用恢复。首轮失败证据保留，不重跑三题冒充首次成功：
 
 ```bash
 bash <<'TASK11_DISABLE'
 set -euo pipefail
 cd /opt/exobrain
-TASK11_STAGE=/opt/exobrain/release-staging/rag-c8d3d17
+TASK11_STAGE=/opt/exobrain/release-staging/rag-0a6b6b9
 test -f "$TASK11_STAGE/set-retrieval.sh"
 bash "$TASK11_STAGE/set-retrieval.sh" false
 docker compose up -d --force-recreate --wait app
@@ -1450,7 +1499,7 @@ TASK11_DISABLE
 bash <<'TASK11_RESTORE_IMAGE'
 set -euo pipefail
 cd /opt/exobrain
-TASK11_STAGE=/opt/exobrain/release-staging/rag-c8d3d17
+TASK11_STAGE=/opt/exobrain/release-staging/rag-0a6b6b9
 test -s "$TASK11_STAGE/backup-dir.txt"
 TASK11_BACKUP=$(cat "$TASK11_STAGE/backup-dir.txt")
 case "$TASK11_BACKUP" in /opt/exobrain/backups/pre-rag-*) ;; *) exit 1 ;; esac
@@ -1494,7 +1543,7 @@ git diff --exit-code 42acdef c8d3d17 -- jchatmind/src/main/java/com/kama/jchatmi
 
 两条diff退出0。旧实体没有search_tsv；XML的insert/insertIndexed、updateById、selectById、similaritySearch、searchScoped均显式列出读写列，未把生成列纳入写入，也不按列位置映射。因此新增search_tsv不影响旧列读写，旧INSERT/UPDATE由数据库自动生成新列（应用角色的函数权限须通过第5节核对）。向量排序是 `ORDER BY embedding <-> ... LIMIT ...`，没有强制索引名/计划提示；删ivfflat后仍能用精确L2查询，代价可能增加。旧代码不会调用新关键词函数；增量迁移不改旧列/类型/KB或revision过滤。
 
-failover4 的 mapper XML 与 42acdef 的 CRLF 检出一致（CRC32 `3befd73c`），所以按 51c2abe/42acdef 源码做出的上述判断适用于它；这仍不是整个 JAR 与提交逐字节对应，也不是回滚演练。11-S2若真的换回旧镜像，必须验证实际旧二进制的查询、正常写消息及既有引用；不以本段代替现场验收。sourceAnswer/账号权限/前端保留，不能为恢复接口而放宽网关鉴权。
+repair2相对failover4的ZIP逐条比较确认，mapper、检索、模型相关条目未变化；变化限定于回答交付类及 `DemoCatalogService` 展示说明。因此按 `51c2abe` / `42acdef` 源码做出的旧实体、显式列读写和无索引提示兼容判断对repair2仍成立。这不证明整个JAR与某个源码提交逐字节对应，也不是回滚演练。11-S2若真的换回repair2，必须验证实际旧二进制的查询、正常写消息及既有引用；不以本段代替现场验收。sourceAnswer/账号权限/前端保留，不能为恢复接口而放宽网关鉴权。
 
 待填：回滚触发/时间 `________`；关闭开关或旧镜像结果 `________`；数据库实际迁移状态 `________`；保全核对 `________`。未触发时写“未执行回滚”，不得填“回滚通过”。
 
@@ -1792,3 +1841,89 @@ CLASS_NOT_FOUND
 11-S2交付必须填写：新旧 SPI 完整 SHA-256、本机三种启动类路径检查原始输出、构建块的层前缀/+2层和镜像内两 JAR 哈希核对结果、第7节启动/第8节关开关/恢复旧镜像每次故障切换检查结果（未执行明确注明）、SPRING_APPLICATION_JSON 键名清单（不含值），以及实际版本/构建/配置、备份可读与保全、全表N/locale/pgvector/索引、09和10每步SQL及耗时、两开关/空阈值生效证据、三题首次运行/引用/时延/内容结论、保留前端与精选核对、是否回滚、没做或没验证的及原因。报告不能出现口令、密钥、私有网络地址、登录方式或完整secrets/compose。
 
 **当前停止点：等主负责人复审第五轮；续做 11-S2 时，用户要在新会话里再说一次「批准按手册上线」。** 推送 exobrain 仍为用户另定事项，不包含在本步或默认上线动作中。
+
+### 第六轮返工（2026-12-10）
+
+开工三条Git命令及输出：
+
+```text
+git status
+On branch feat/11-release
+nothing to commit, working tree clean
+git branch --show-current
+feat/11-release
+git log -1 --oneline
+48cb784 Record the delivery repair rollout and live regression evidence
+```
+
+本轮只修改本文件，按任务要求不改代码、deploy、ui、status、12-05/12-08记录或评测资产；没有连接生产/数据库，没有访问ui，没有开子agent/并行任务。补充第2节预期值来自主负责人12-10只读现网回执，并未在本轮重查现网。两个预检块与HEAD 48cb784版本逐字比较，仅将stage路径从rag-c8d3d17改为rag-0a6b6b9；历史stage仅文字说明保留，不被任何现行操作块读写。
+
+本轮变更：
+
+- 第1节固定源码为 `0a6b6b9a15975766a62cc4668b474fc9002ccd6a`，记录repair2现网镜像/JAR链、failover4到repair2的ZIP逐条比较、三项回答交付提交及前端接口核对。12-05模型间隔和12-08提示词保持不变。
+- 第2节新stage首次独占创建后立即补充复核；记录12-10预期身份、状态、容量、bootclasspath、SPI和故障切换变量名/数值，任何不符停止。历史stage只作12-02记录。
+- 第3节固定构建前检查、revision label和迁移导出提交到0a6b6b9；说明基础镜像取previous-image.txt且为repair2，确认没有在镜像构建块写死failover4。09/10迁移原始blob哈希保持不变；models/net源码差异为空；本轮实际构建JAR依赖清单与repair2的BOOT-INF/lib逐名逐字节相同。
+- 第7节分开描述ranking FALLBACK与DELIVERY_REPAIR/ANSWER_FALLBACK，明确固定提示不检索、逐句对照gold、无检索的题不算通过，以及q2-005无检索时停止、不重发、不回滚。
+- 第8节将唯一旧镜像固定为repair2，提示不得运行12-08三个stage的deploy_hotfix.py rollback，并说明mapper、检索和模型类未变化，所以51c2abe/42acdef的增量数据库兼容判断适用于repair2。
+- 第9节补新stage和12-10现网身份比对要求；最新停止点更新为等主负责人复审第六轮。
+
+实际后端构建命令（仓库根目录）：
+
+```powershell
+. .\scripts\load-env.ps1; Push-Location jchatmind; try { .\mvnw.cmd -Punit clean package; $task11BuildExit = $LASTEXITCODE } finally { Pop-Location }; if ($task11BuildExit -ne 0) { throw 'Backend package failed' }
+```
+
+结果：
+
+```text
+Tests run: 669, Failures: 0, Errors: 0, Skipped: 4
+BUILD SUCCESS
+Total time: 01:31 min
+```
+
+即665通过、0失败、0错误、4跳过。本机app.jar为63,071,574字节，SHA-256 `b83c54197379455140523e33618e05ea1886264b479fc6ed9c416fbd2ff23dac`。HEAD与repair2各有149个BOOT-INF/lib依赖JAR文件，逐名逐字节比较新增、缺少、内容改变均为0。按手册SPI提取程序对同一构建JAR实际运行两次，均输出 `PASS: SPI entries=6; CRC and bytes match app.jar`、SPI SHA-256 `1262cc628f1e24d242f92c127a9f541b7c9c67cc0f5aaac4a7ebb5471bb0b222`；SPI为23,417字节。
+
+从固定提交核对的迁移及源码命令结果：
+
+```text
+git diff --exit-code c8d3d17 0a6b6b9 -- jchatmind/src/main/java/com/kama/jchatmind/models/net
+exit 0; no differences
+
+20261129-09-drop-ivfflat.sql ccee5963d7b88304773c18a940d8e1d652a025bf4b7ecb951b874c648db8f8e6 identical at c8d3d17 and 0a6b6b9
+20261130-10-keyword-search.sql 5fc6f6cedbe03d32781e51a2d44c288aed6655a831128ca18c9bd04f31d12697 identical at c8d3d17 and 0a6b6b9
+```
+
+`git log --format='%h %s' c8d3d17..0a6b6b9 -- jchatmind/src/main`和`git diff --stat c8d3d17 0a6b6b9 -- jchatmind/src/main`的原样输出已列在第1节。controller/auth/execution/runs/ingestion/citation/DTO/VO/SSE路径差异检查退出0；独立的DemoCatalogService差异仅为sourceAnswer展示说明，diff已列在第1节。
+
+实际执行JDK21三种启动类路径程序，三次退出0，stdout如下：
+
+```text
+present
+JVM_STARTED
+loader=null
+active=true
+
+absent
+JVM_STARTED
+CLASS_NOT_FOUND
+
+missing-file
+JVM_STARTED
+CLASS_NOT_FOUND
+```
+
+正向初始化日志为 `address failover active: hosts=[localhost] port=443 probeTimeoutMs=800 cacheMs=30000`；localhost仅为本机输入。缺SPI及SPI路径不存在时JVM都能启动但找不到provider，不能仅用JVM启动作为故障切换验收。
+
+本轮离线审计实际命令（标准库Python；TEMP辅助脚本直接提取手册代码；合成目录、合成Docker/日志/环境、没有真实PostgreSQL或网络调用）：
+
+```powershell
+. .\scripts\load-env.ps1; & 'D:\Soft\Python\Anaconda5.3.0\python.exe' 'C:\Users\Sharmoon\AppData\Local\Temp\jchatmind-release11-sixth-20261210\audit.py'
+```
+
+退出0。57组离线shell模拟场景全部通过：首次stage mkdir/紧接续做和重复mkdir拒绝1组；原五份回执、SPI、bootclasspath、环境名续做与不匹配停止9组；SPRING_APPLICATION_JSON键审计17组；镜像构建/参数/哈希/基础ID/层/label/配置/重跑回执19组；故障切换状态、SPI、bootclasspath与日志11组。模拟repair2使用5个基础层（比failover4合成基线多3层），候选镜像保留所有5层并恰加2层；revision label为0a6b6b9完整哈希。另有22个Bash围栏块、4个内嵌Bash脚本、8段Python通过语法检查；SPI提取/迁移blob检查2项通过，JDK检查3项通过。假Docker输出不代表真实镜像构建或生产验证。
+
+未执行真实生产预检、镜像构建/传输、数据库连接、备份、迁移、配置切换、线上启动/冒烟/回滚，也未执行PostgresIt、pytest或评测；不把模拟输出说成生产结果。两次补丁编辑命令因上下文不匹配未应用，之后拆分为有效的小块完成；失败未更改仓库文件、没有造成验证数据缺失。终端曾提示Git将来检出可能转换CRLF，本文件逐字节检查维持UTF-8无BOM和LF。等待主负责人复审第六轮；不进入11-S2。
+
+收尾交接：11-S2仍需重新核对第2节12-10预期值及 `/opt/exobrain/release-staging/rag-0a6b6b9`；容器、镜像、JAR、SPI、容量、bootclasspath、四个故障切换变量名/数值任一不符即停止。必须填写本机新产物哈希/SPI/启动类路径、镜像基础层前缀并恰加两层和镜像内JAR哈希、真实数据库备份/迁移及逐步耗时、检索配置生效、每题检索/ranking/引用/gold逐句内容、DELIVERY_REPAIR与ANSWER_FALLBACK事件、前端/精选、回滚和未验证项。不得把交付事件回退当ranking FALLBACK。不得出现secrets、私有连接信息或完整compose/YAML。
+
+**当前停止点：等主负责人复审第六轮。用户明确批准按手册上线前不进入11-S2。**
