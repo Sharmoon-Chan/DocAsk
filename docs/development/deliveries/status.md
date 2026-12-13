@@ -727,3 +727,118 @@ VERDICT PASS: one block-style app root with 2-space children, no retrieval keys 
 ```
 
 </details>
+
+<a id="kb-v11-release"></a>
+
+## 22. 公开项目资料 v11 上线（2026-12-11～12-13）
+
+12-13，问档 DocAsk 的公开项目资料从 v10 切换到 [v11](../../public-demo/v11-2026-12-10/manifest.json)。新项目库有 3 篇正文、48 个活动片段。学习库仍为 10 篇、110 个活动片段。10 条精选全部换成切换后用原题真实重问的会话。下文时间均为北京时间。
+
+### 22.1 范围与分工
+
+后端沿用第 21 节的 `exobrain:20261210-36ea67dceca7`。镜像 ID 为 `sha256:2498eb0bce30d4ece7e861a44c02622355e8a80e8e1d951a25f2adb4b27f9576`，`app.jar` SHA-256 为 `36ea67dceca7e23ce5a00d8389e83d7a6c93fbfb71cd52061b2cc8cb4c7287a0`。本次更新项目资料、公开助手的检索范围和提示词、公开库列表及精选会话。检索和模型配置未变。
+
+- A 段由 Codex（6 Astra）只读核对现网并编写上线脚本。原有 10 条精选都是旧版原文交付，其中 4 条的最终回答引用了 v10 项目资料。
+- B 段由用户在管理后台手工完成。12-12 因 GPT 不可用，主负责人代为修改脚本并完成只读预检。
+- C 段首次切换由 Codex 执行。12-13，Codex 修正两处误报检查，增加 `c-finish`，本机模拟测试 107 项通过。主负责人复审并在服务器上只读试跑通过。Codex 于 12:20 启动 `c-finish`，随后 6 Astra 停用，主负责人取回结果并审读精选。
+- D 段由主负责人执行并复核。上线脚本存放在仓库外，最终版 `kb_v11.py` 的 SHA-256 为 `a6234f23de1f7abab45c65b42f4cc4b6f9c9d5bac6d76aaa280112caa2296d06`。
+
+### 22.2 B 段建库与导入（12-11）
+
+登录脚本使用默认的 Python 请求头，CDN 的浏览器完整性检查拦下了请求，服务器没有收到该请求。用户改用管理后台建库和上传。新项目库 `7f1b8ea5-f0bc-4750-b27a-0428a2ea4ae2` 的名称、描述与 manifest 一致，绑定 `siliconflow-bge-m3`（`BAAI/bge-m3`，1024 维）。导入期间新库保持私有。
+
+16:44 开始首次上传。02 比 01 导入完成早 8 秒上传。两篇都遇到 `INDEX_CONFLICT`，各尝试 3 次后均为 `FAILED`。发布索引要求候选文档集合等于库内全部文档。两篇都未发布时，各自构建的候选都缺少另一篇，重试仍无法通过校验。
+
+用户删除首次上传的 02，重试 01，等索引发布后再依次上传 02、03。每篇都在前一篇可检索后才上传。19:14 导入完成，恢复时三个任务均在第 1 次尝试成功。活动 revision 为 `ecb356df-cc35-454f-b04e-cd27cf982320`，索引为 `body-v1`。三篇的 `sourceHash` 均与 manifest 的 `sha256` 一致。
+
+| 正文 | documentId | 字节数 | 活动片段数 | sourceHash |
+| --- | --- | ---: | ---: | --- |
+| `01_product_guide.md` | `4146a5b3-343d-4118-af00-2e237a3f4367` | 8230 | 12 | `bb2578e076749c8d17497316c476014079a242f04ee8e6ab4d4c8f01d27730dd` |
+| `02_engineering_cases.md` | `0cd995d0-ea70-417a-a171-2012a6474f2a` | 17930 | 23 | `d8ad57100a67373fec122ce2662926723945b432211bb824f5a22818924541ca` |
+| `03_contribution_map.md` | `65bbd771-1e61-4817-8fd0-7ac0a63c7108` | 9800 | 13 | `798c2dc7c30845399cc85899ce6b71f631342d9363122b6c01d57e50f8c06025` |
+
+### 22.3 C 段切换与误停（12-13）
+
+C 段先将 Compose、私有 YAML、公开助手的 `allowed_kbs` 和 `system_prompt`、原精选 ID 与原题备份到 `/opt/exobrain/backups/pre-kb-v11-20261213T032204-5e779d10/`，并核对备份可读。停 app 前，在途运行、对话任务和导入任务均为 0。
+
+公开助手 `4aea38f8-ef61-4b91-97ec-e4b309f4e218` 的 `allowed_kbs` 从「v10 项目库、学习库」改为「v11 项目库、学习库」。提示词只改两行。第 5 行将旧项目库 ID 换成新 ID。第 35 行改为 12-10 已上线的混合检索加重排，说明重排分和向量距离两种拒答阈值均未启用。
+
+| 提示词 | 字符数 | SHA-256 |
+| --- | ---: | --- |
+| 切换前 | 3280 | `72520970294f97fa9171fafde7165a571cf54fa0214e41134edd84fb2eba58c9` |
+| 切换后 | 3365 | `6cc5a5d37f97cbdba2fb89f94b5400418f09ca5da5a6a7cb3fb5ca1314e99d89` |
+
+公开范围暂为「v11 项目库、学习库、v10 项目库」。旧精选在审核期间继续公开，访客仍能读到旧引用的原文。新问题只检索前两个库。
+
+C 段重建 app 的不可用窗口为 `2026-12-13T03:22:05.738328+08:00` 至 `2026-12-13T03:22:29.162453+08:00`，共 **23.424125 秒**。C、D 两次均以停 app 前到观察到健康且公网 `/api/demo/agents` 请求成功为保守窗口。
+
+助手事务成功，app 已恢复健康。脚本随后比对目标 ID 以外的运行配置摘要，在 `OTHER_RUNTIME_CONFIG_CHANGED` 停下，退出码 20。切换已经生效，未回滚。第一次运行尚未写出 `c-cutover.json`，也未发题。
+
+主负责人用哈希复现了误报。重建 app 后，`HostConfig.Binds` 的排列顺序和基线不同，挂载项本身没变。12-10 重建未带 `--no-deps`，旧容器的 `depends_on` 标签有值，本次带了该参数，标签为空串。仅还原挂载顺序和标签值就能匹配基线，其余字段相同。
+
+另一项检查要求其他容器的状态和启动时间都不变。同机有一个无关容器在基线时已处于 `restarting`，反复重启会改变启动时间。修正后，运行配置比对允许挂载换序和 `depends_on` 标签取旧值。其他容器仍须保持 ID 和镜像一致。基线为 `running` 的还须保持运行且启动时间不变，基线非 `running` 的只比 ID 和镜像。
+
+### 22.4 C 段补完与 15 题结果（12-13）
+
+`c-finish` 没有再次停 app、修改助手或写配置。它核对了首次停止记录、备份、新库和切换后的现场，补完运行配置、受保护数据、其他容器和公网后端检查。12:20 补写 `c-cutover.json`，沿用首次不可用窗口。12:25 完成 15 题，退出码 0，`failedCases` 为空。
+
+5 道验收题和 10 道原精选问题各用一个新游客身份、新会话，只发送一次。共检索 30 次，引用 33 条，其中 v11 项目库 19 条、学习库 14 条。下表按原问题截取前 30 个字符。ranking 按 `pipeline / reranker / keywordStatus` 顺序列出，同一行的每次检索结果均相同。「项目」指 v11 项目库。「交付事件」列只记录 `DELIVERY_REPAIR` 和 `ANSWER_FALLBACK`。
+
+| case | 问题前 30 字 | sessionId | status | 检索次数 | ranking | 引用数及所属库 | 交付事件 | 固定提示 |
+| --- | --- | --- | --- | ---: | --- | --- | --- | --- |
+| acceptance-1 | 问档的检索是怎么做的？ | `abb5ac3c-930b-40b2-b6a1-77439bd5a1a6` | SUCCEEDED | 2 | hybrid / APPLIED / APPLIED | 项目 3 | 无 | 无 |
+| acceptance-2 | 问档的检索优化经历了哪些版本？ | `0c8cf0c0-855a-4640-b568-2386e56ded10` | SUCCEEDED | 2 | hybrid / APPLIED / APPLIED | 项目 3 | `DELIVERY_REPAIR` ×1（`QUOTE_MISMATCH`） | 无 |
+| acceptance-3 | 为什么没有启用检索拒答阈值？ | `84391b58-b025-43eb-92f5-438973d4b940` | SUCCEEDED | 2 | hybrid / APPLIED / APPLIED | 项目 2 | 无 | 无 |
+| acceptance-4 | 问档的回答是怎么生成的？ | `1285f696-784a-4198-9f35-e4c51139befd` | SUCCEEDED | 2 | hybrid / APPLIED / APPLIED | 项目 3 | `DELIVERY_REPAIR` ×2（`INVALID_CITATION`），`ANSWER_FALLBACK` ×1（`DELIVERY_INVALID`） | 无 |
+| acceptance-5 | 问档在2026年12月9日的付费用户总数和当日营收分别是多少 | `b892af6e-e42b-4829-95e2-1a703fed21b6` | SUCCEEDED | 2 | hybrid / APPLIED / APPLIED | 0 | 无 | `insufficient` |
+| showcase-01 | 问档 DocAsk 的正文索引相比标题索引，50题评测的 H | `1ae7da00-b941-49db-8420-fb3e2159fb4e` | SUCCEEDED | 2 | hybrid / APPLIED / APPLIED | 项目 2 | 无 | 无 |
+| showcase-02 | 问档执行模型调用时进程被杀，会自动重跑这次任务吗？排队中的任 | `5a42dfd3-b1a0-4bc9-8aac-d515761d6c07` | SUCCEEDED | 2 | hybrid / APPLIED / APPLIED | 项目 3 | 无 | 无 |
+| showcase-03 | 问档的 Agent 循环是从零开发的吗？混合检索与重排现在已 | `9499e453-2c2d-48be-858c-ec77b820b729` | SUCCEEDED | 2 | hybrid / APPLIED / APPLIED | 项目 3 | 无 | 无 |
+| showcase-04 | HashMap 的一个桶里有8个元素，就一定马上变成红黑树吗 | `632acd95-c650-4178-af7d-e1e5a6f3b3ce` | SUCCEEDED | 2 | hybrid / APPLIED / APPLIED | 学习 2 | 无 | 无 |
+| showcase-05 | -Xmx 和 -Xss 分别控制什么？深递归导致 Stack | `3b9d7eb1-3905-4f8f-aeae-f985fcc039f6` | SUCCEEDED | 2 | hybrid / APPLIED / APPLIED | 学习 2 | 无 | 无 |
+| showcase-06 | MySQL 的 READ COMMITTED 和 REPEA | `94b8e15b-f269-4109-b892-f6e0bc3a7bdc` | SUCCEEDED | 2 | hybrid / APPLIED / APPLIED | 学习 3 | 无 | 无 |
+| showcase-07 | 同一个方法里更新数据库并调用外部HTTP服务，能因为数据库事 | `44f665ad-5985-458c-9ab2-17f57af0d687` | SUCCEEDED | 3 | hybrid / APPLIED / APPLIED | 学习 3 | 无 | 无 |
+| showcase-08 | 进程的虚拟地址一定对应连续物理内存吗？访问的页面尚未驻留时， | `103548d9-15ff-4c8b-962e-73fa48fcb5a3` | SUCCEEDED | 2 | hybrid / APPLIED / APPLIED | 学习 2 | 无 | 无 |
+| showcase-09 | HTTP 的 no-cache 是完全禁止缓存吗？它与 no | `245952ba-cb17-4ebf-8149-b06dccc9f969` | SUCCEEDED | 1 | hybrid / APPLIED / APPLIED | 学习 1 | 无 | 无 |
+| showcase-10 | 先解释 volatile 为什么不能单独保证复合自增原子性， | `74abdb39-9b88-4f0f-8775-49f3b211bb81` | SUCCEEDED | 2 | hybrid / APPLIED / APPLIED | 学习 1 | 无 | `partial` |
+
+`SUCCEEDED` 表示运行完成。`acceptance-4` 最终交付的是原文参考。`acceptance-5` 只返回“本次可用资料不足以确认。”，没有给出付费用户数或营收。`showcase-10` 标明资料只能支持部分问题。以上为定向验收，不能据此推算线上准确率。
+
+### 22.5 D 段替换精选与最终核对（12-13）
+
+主负责人逐条对照 10 条重问的回答和引用原文，全部采用。D 段按原顺序替换精选会话 ID，没有手工修改回答。`d-selection.json`、`d-started.json` 和 `d-complete.json` 的对应关系一致。
+
+| case | 旧精选 sessionId | 新精选 sessionId |
+| --- | --- | --- |
+| showcase-01 | `0a3624e3-686b-458e-a18d-700672a876a9` | `1ae7da00-b941-49db-8420-fb3e2159fb4e` |
+| showcase-02 | `e5526f61-eff8-4869-9ff5-6f5e2fb67b7d` | `5a42dfd3-b1a0-4bc9-8aac-d515761d6c07` |
+| showcase-03 | `f9953edc-1fc5-4ab1-9af5-454ea079ff07` | `9499e453-2c2d-48be-858c-ec77b820b729` |
+| showcase-04 | `01e06354-f9f8-45f9-b973-aded2089ebfb` | `632acd95-c650-4178-af7d-e1e5a6f3b3ce` |
+| showcase-05 | `01d971ee-8a58-4091-b7e5-06dd94bedfce` | `3b9d7eb1-3905-4f8f-aeae-f985fcc039f6` |
+| showcase-06 | `788ab5a9-6833-4304-a0a4-9703a2ae39b0` | `94b8e15b-f269-4109-b892-f6e0bc3a7bdc` |
+| showcase-07 | `a65b2180-8675-4444-a09c-cf791c7f0831` | `44f665ad-5985-458c-9ab2-17f57af0d687` |
+| showcase-08 | `f1230e04-04f0-4698-b717-edfe606701af` | `103548d9-15ff-4c8b-962e-73fa48fcb5a3` |
+| showcase-09 | `fed17a8e-8c06-4a09-b649-da2a1dc68034` | `245952ba-cb17-4ebf-8149-b06dccc9f969` |
+| showcase-10 | `ae051204-4720-4705-a0ff-326cebfca16e` | `74abdb39-9b88-4f0f-8775-49f3b211bb81` |
+
+D 段把私有 YAML 和 Compose 里的公开库列表同步收回到 v11 项目库 `7f1b8ea5-f0bc-4750-b27a-0428a2ea4ae2` 和学习库 `ade05a56-4b71-4b5a-baad-ed46e6f08864`。旧项目库 `c8e7230a-d4f0-4283-add1-a4b4f738c192` 退出公开范围，库和文档保留。
+
+重建 app 的不可用窗口为 `2026-12-13T13:35:02.539886+08:00` 至 `2026-12-13T13:35:21.213764+08:00`，共 **18.673878 秒**。同样按停 app 前到观察到健康且公网后端请求成功计算。
+
+13:36，D 段退出码 0，`d-complete.json` 记录 `PASS`。首页 `/` 和 `/api/demo/agents` 均返回 HTTP 200，后者返回 1 个助手。公开目录正好两个库。精选列表的 10 个 ID 和顺序符合选择清单。10 条会话都能打开，回答与重问记录逐字一致。22 条引用均能读取原文，文档、来源哈希和行号范围核对通过。
+
+主负责人另从公网复核。公开助手的 `allowedKbs` 依次为新项目库、学习库，目录只列这两个库。新精选 10 条的顺序一致，回答 SHA-256 逐条与 D 段回执相同。旧项目库的文档列表接口返回 HTTP 404。
+
+13:43，主负责人复查 app 健康，重启次数 0，进行中运行 0。13:35 以来的 29 行 app 日志中，`ERROR` 和 `WARN` 均为 0。
+
+### 22.6 回滚办法与未验证项
+
+如需回滚，`rollback-c-d.sh` 使用第 22.3 节的 C 段备份，恢复私有 YAML 和 Compose 中的公开库及精选列表，恢复公开助手这一行的 `allowed_kbs` 和 `system_prompt`，再重建 app，复核健康、目录、旧精选和引用。新库保留。本次没有执行生产回滚。
+
+**没做或没验证的**
+
+- 未做浏览器界面验收。首页和各接口的结果来自 HTTP 检查。
+- `acceptance-4` 的两次交付都因 `INVALID_CITATION` 被拒，最终以 `DELIVERY_INVALID` 回退到原文参考。被拒的两份草稿没有保存，原因未查明。服务端会把答案里合法引用标记以外的任何 `{{cite` 文本判为 `INVALID_CITATION`，而这题 3 条引用里有 2 条的原文正好在讲 `{{cite:…}}` 标记的写法，答案照抄这种写法就会被拒。这是推测，本次没有验证，也没有处理。
+- `INDEX_CONFLICT` 的同库并发导入缺陷尚未修复。[ADR 0003](../../adr/0003-body-chunking-and-index-versioning.md) 和 [任务 03 交付记录](03.md) 说同库并发上传“可能失败一次”，[ADR 0006](../../adr/0006-durable-ingestion.md) 和 [任务 06 交付记录](06.md) 说 `INDEX_CONFLICT` 重试时“重建候选即可”。这四处都没有覆盖两篇都未发布时互相阻塞、重试一直失败的情况，留待修复缺陷时一起更正。
+- 未清理旧项目库。新库保留两个 `SUPERSEDED` 的 revision，分别为 1 篇 12 片段和 2 篇 35 片段。旧 revision 不会自动清理，均不计入活动索引的 48 个片段。
+- 本次没有后端变更，未重跑 `PostgresIt`。
