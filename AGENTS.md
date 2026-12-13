@@ -30,6 +30,7 @@
 - 冻结资产一个字节都不改：`evaluation/datasets/questions-v1.jsonl`、`freeze.json`、`criteria-v2.json`，`evaluation/corpus/v1-2026-10-14/` 整个目录，`evaluation/runs/legacy-title-v1/` 和 `evaluation/runs/body-v1/` 整个目录。以后新冻结的语料、题集和校准记录同样不改。
 - 评测纪律：阈值只用 dev 题定；阈值写进冻结记录之前，不计算、不查看 test 题的拒答结果。
 - 任务书（`docs/development/tasks/`）是需求来源。任务书和代码现状不一致时，以代码现状为准，在报告里指出，不要自己发挥。
+- 检查失败、出现警告，或结果和步骤提示词写的预期不一致时，停下报告；不自己绕过，不换别的办法继续，不做步骤以外的事。
 
 ## 真实性
 
