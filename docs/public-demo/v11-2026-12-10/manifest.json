@@ -6,8 +6,8 @@
   "knowledgeBaseName": "问档 DocAsk 项目资料（检索与回答版本对照，2026-12-10）",
   "knowledgeBaseDescription": "产品导览、工程案例与能力归属；更新2026-12-08起的证据生成回答、2026-12-10的混合检索与重排，并区分v1/v2离线评测与三题线上冒烟。",
   "verificationScope": "新项目库已发布3篇正文、48个活动片段，15题游客复验含1题原文回退，10条新精选及22条引用核对通过，详见 docs/development/deliveries/status.md 第22节。",
-  "supersedes": "v11已替代v10，旧项目库退出公开范围并保留原件，详见 docs/development/deliveries/status.md 第22节。",
-  "purpose": "用当前实现和交付记录更新公开项目资料，保留版本对照与证据边界；仅documents列出的三篇正文拟上传。",
+  "supersedes": "v11已替代v10；旧项目库12-13先退出公开范围，同日备份后已删除，本地v10原件保留。详见 docs/development/deliveries/status.md 第22、23节。",
+  "purpose": "用当前实现和交付记录更新公开项目资料，保留版本对照与证据边界；仅documents列出的三篇正文已上传。",
   "changes": [
     "更新公开答案生成、来源/权限/锚点/引用标记校验、一次修正与原文参考回退说明。",
     "更新当前向量、PostgreSQL全文检索、RRF与重排链路，并说明关键词和重排降级路径及未启用的拒答阈值。",
