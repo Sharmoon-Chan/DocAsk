@@ -10,6 +10,7 @@
 .document-preview-toolbar {
   display: flex;
   flex-shrink: 0;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
@@ -113,11 +114,21 @@
   font-size: 13px;
 }
 
-.document-preview-markdown pre code,
-.document-preview-source code {
+.document-preview-markdown pre code {
   white-space: pre;
   overflow-wrap: normal;
   word-break: normal;
+}
+
+.document-preview-source.is-wrapped {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.document-preview-source code {
+  white-space: inherit;
+  overflow-wrap: inherit;
+  word-break: inherit;
 }
 
 .document-preview-markdown code {
@@ -190,6 +201,10 @@
 }
 
 @media (max-width: 575px) {
+  .document-preview-toolbar {
+    gap: 8px;
+  }
+
   .document-preview-drawer .ant-drawer-header {
     padding: 12px 16px;
   }

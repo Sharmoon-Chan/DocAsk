@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Alert, Button } from "antd";
 import {
   ArrowRightOutlined,
@@ -8,7 +8,7 @@ import {
 } from "@ant-design/icons";
 import NativeComposer from "./NativeComposer.tsx";
 import { useLocation, useNavigate } from "react-router-dom";
-import { type AgentVO, createChatSession } from "../../../api/api.ts";
+import { type AgentVO, createChatSession, getDocumentsByKbId, getKnowledgeBases } from "../../../api/api.ts";
 import { useChatSessions } from "../../../hooks/useChatSessions.ts";
 import { DEMO_PROMPTS, IS_PUBLIC_DEMO } from "../../../config.ts";
 import { showRequestError } from "../../../api/http.ts";
@@ -50,6 +50,34 @@ const PIPELINE_STAGES: readonly PipelineStage[] = [
     detail: "模型提交检索到的 citationId 与行号锚点，服务端摘录连续原文并计算 SHA-256 供前端核对。",
   },
 ];
+
+const RETRIEVAL_RESULTS = [
+  { strategy: "A 仅向量（基线）", hit1: "0.680", hit3: "0.840", mrr3: "0.756667" },
+  { strategy: "B 向量 + 重排", hit1: "0.900", hit3: "0.940", mrr3: "0.916667" },
+  { strategy: "C 混合检索", hit1: "0.820", hit3: "0.940", mrr3: "0.866667" },
+  { strategy: "D 混合检索 + 重排（当前公开链路）", hit1: "0.920", hit3: "0.960", mrr3: "0.936667", current: true },
+];
+
+function PublicKnowledgeSummary() {
+  const [summary, setSummary] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    void getKnowledgeBases().then(async ({ knowledgeBases }) => {
+      if (!active || !knowledgeBases.length || knowledgeBases.some(({ id, name }) => !id || !name.trim())) return;
+      const lists = await Promise.all(knowledgeBases.map(({ id }) => getDocumentsByKbId(id)));
+      if (!active || lists.some(({ documents }) => !Array.isArray(documents) || !documents.length)) return;
+      const names = knowledgeBases.map(({ name }) => name).join("、");
+      const total = lists.reduce((sum, { documents }) => sum + documents.length, 0);
+      setSummary(`已挂载：${names}（共 ${total} 篇）`);
+    }).catch(() => {
+      if (active) setSummary(null);
+    });
+    return () => { active = false; };
+  }, []);
+
+  return <p className="mt-1 text-xs text-ink-muted" aria-live="polite">{summary ?? "正在连接公开资料…"}</p>;
+}
 
 export default function EmptyAgentChatView({
   agents,
@@ -256,14 +284,13 @@ export default function EmptyAgentChatView({
             </p>
           </div>
 
-          {/* 50 题检索对比表 */}
           <div className="arch-card mt-3.5 p-4">
             <div className="flex items-baseline justify-between gap-2">
               <span className="text-xs font-semibold text-ink">
                 检索评测对照
               </span>
               <span className="text-xs text-ink-muted">
-                50 题冻结集（40 题含答案）
+                60 题冻结集（50 题含答案）
               </span>
             </div>
 
@@ -271,31 +298,27 @@ export default function EmptyAgentChatView({
               <table className="w-full border-collapse text-left text-xs">
                 <thead>
                   <tr className="border-b border-sketch text-xs font-medium text-ink-muted">
-                    <th className="py-1.5 pr-2 font-medium">索引策略</th>
+                    <th className="py-1.5 pr-2 font-medium">检索策略</th>
                     <th className="py-1.5 px-2 text-right font-medium">Hit@1</th>
                     <th className="py-1.5 px-2 text-right font-medium">Hit@3</th>
                     <th className="py-1.5 pl-2 text-right font-medium">MRR@3</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-sketch">
-                  <tr className="text-ink-soft">
-                    <td className="py-2 pr-2">仅标题向量（基线）</td>
-                    <td className="py-2 px-2 text-right font-mono tabular-nums">0.650</td>
-                    <td className="py-2 px-2 text-right font-mono tabular-nums">0.850</td>
-                    <td className="py-2 pl-2 text-right font-mono tabular-nums">0.738</td>
-                  </tr>
-                  <tr className="font-semibold text-ink">
-                    <td className="py-2 pr-2 text-accent">正文窗口分块（当前）</td>
-                    <td className="py-2 px-2 text-right font-mono tabular-nums text-verified">0.875</td>
-                    <td className="py-2 px-2 text-right font-mono tabular-nums">1.000</td>
-                    <td className="py-2 pl-2 text-right font-mono tabular-nums">0.933</td>
-                  </tr>
+                  {RETRIEVAL_RESULTS.map(({ strategy, hit1, hit3, mrr3, current }) => (
+                    <tr key={strategy} className={current ? "font-semibold text-ink" : "text-ink-soft"}>
+                      <td className={`py-2 pr-2 ${current ? "text-accent" : ""}`}>{strategy}</td>
+                      <td className="py-2 px-2 text-right font-mono tabular-nums">{hit1}</td>
+                      <td className="py-2 px-2 text-right font-mono tabular-nums">{hit3}</td>
+                      <td className="py-2 pl-2 text-right font-mono tabular-nums">{mrr3}</td>
+                    </tr>
+                  ))}
                 </tbody>
               </table>
             </div>
 
             <p className="mt-2 text-xs leading-5 text-ink-muted">
-              基于 4 份公开冻结文档与 BGE-M3（1024 维）按 body-window-v2 口径重算
+              2026-12-01 任务 10 离线评测：v2 题集基于 13 篇文档、150 个片段冻结，采用 body-window-v2 口径。当前公开链路为 D 组。
             </p>
           </div>
         </div>
@@ -323,9 +346,7 @@ export default function EmptyAgentChatView({
                     助手：{loadingAgents ? "连接中…" : selectedAgent?.name ?? "公开资料助手"}
                   </span>
                 </div>
-                <p className="mt-1 text-xs text-ink-muted">
-                  已挂载：v10 项目资料（3 篇 / 40 片段）、高频技术整理（10 篇 / 100 题）
-                </p>
+                <PublicKnowledgeSummary />
               </div>
 
               {chatSessions.length > 0 && (

@@ -1,5 +1,5 @@
 import type { ChatMessageVO } from "../../../types/index.ts";
-import type { ChatMessageMetadataWithRun, RunSummaryView } from "../../../types/execution.ts";
+import type { ChatMessageMetadataWithRun, RunEventView, RunSummaryView } from "../../../types/execution.ts";
 
 export interface ChatTurn {
   key: string;
@@ -13,6 +13,20 @@ export interface ChatTurn {
 
 export function isReadableAnswer(message: ChatMessageVO): boolean {
   return message.role === "assistant" && !!message.content?.trim();
+}
+
+export function toolCallSummary(
+  events: RunEventView[] | null | undefined,
+  messageCount: number,
+  showcase: boolean,
+  traceIncomplete = false,
+) {
+  if (events === undefined && !showcase) return null;
+  const count = events?.filter((event) => event.type === "TOOL_CALL").length ?? messageCount;
+  if (!count && showcase) return null;
+  const title = events === null ? "执行事件读取失败，消息中的工具调用次数可能不完整。"
+    : traceIncomplete ? "执行详情不完整，工具调用次数可能不完整。" : undefined;
+  return { text: `${count} 次工具调用${title ? "（可能不完整）" : ""}`, title };
 }
 
 /** Link current runs by server IDs, regardless of snapshot/SSE arrival order.

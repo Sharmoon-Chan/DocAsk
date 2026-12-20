@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { buildTurns, isReadableAnswer } from '../src/components/views/agentChatView/chatTurns.ts';
+import { buildTurns, isReadableAnswer, toolCallSummary } from '../src/components/views/agentChatView/chatTurns.ts';
 
 const message = (id, role, content = '', runId) => ({id, sessionId:'session', role, content, metadata: runId ? {runId} : null});
 const run = (id, question, answer, status = 'SUCCEEDED') => ({runId:id, triggeringMessageId:question, answerMessageId:answer, status});
@@ -51,4 +51,25 @@ test('public legacy tool records have one separate disclosure without guessed ru
   assert.equal(turns.filter(t=>t.traceMessages.length||t.tools.length).length,1);
   assert.equal(turns.at(-1).key,'unassociated-tools');
   assert.ok(turns.every(t=>!t.run));
+});
+
+test('a partial message snapshot cannot undercount tool calls before the timeline arrives', () => {
+  const events = [
+    { type: 'TOOL_CALL', toolName: 'KnowledgeTool' },
+    { type: 'RETRIEVAL' },
+    { type: 'TOOL_CALL', toolName: 'KnowledgeTool' },
+    { type: 'MODEL_CALL' },
+    { type: 'TOOL_CALL', toolName: 'sourceAnswer' },
+  ];
+  assert.equal(toolCallSummary(undefined, 1, false), null);
+  assert.equal(toolCallSummary(events, 1, false).text, '3 次工具调用');
+  assert.equal(toolCallSummary([], 1, false).text, '0 次工具调用');
+});
+
+test('unavailable or incomplete events qualify the count, while showcases retain message counts', () => {
+  const fallback = toolCallSummary(null, 1, false);
+  assert.match(fallback.text, /1 次工具调用.*可能不完整/);
+  assert.match(fallback.title, /可能不完整/);
+  assert.match(toolCallSummary([{ type: 'TOOL_CALL' }], 2, false, true).text, /可能不完整/);
+  assert.equal(toolCallSummary(undefined, 3, true).text, '3 次工具调用');
 });

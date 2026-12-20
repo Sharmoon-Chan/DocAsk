@@ -17,7 +17,8 @@ import type {
   ToolResponse,
 } from "../../../types";
 import DocumentPreviewDrawer from "../../modals/DocumentPreviewDrawer.tsx";
-import { buildTurns, isReadableAnswer } from "./chatTurns.ts";
+import { buildTurns, isReadableAnswer, toolCallSummary } from "./chatTurns.ts";
+import { MARKDOWN_CONFIG } from "./markdownExtensions.ts";
 import { getRun, listSessionRuns } from "../../../api/execution.ts";
 import type {
   RunEventType,
@@ -370,7 +371,7 @@ const AnswerBody: React.FC<{ messageId: string; content: string }> = ({ messageI
           : "min-w-0"}
       >
         <div className="answer-markdown min-w-0 max-w-full">
-          <XMarkdown streaming={{ enableAnimation: false, hasNextChunk: false }}>{content}</XMarkdown>
+          <XMarkdown config={MARKDOWN_CONFIG} streaming={{ enableAnimation: false, hasNextChunk: false }}>{content}</XMarkdown>
         </div>
       </div>
       {collapsible && (
@@ -389,38 +390,7 @@ const AnswerBody: React.FC<{ messageId: string; content: string }> = ({ messageI
   );
 };
 
-const RunTimeline: React.FC<{ runId: string }> = ({ runId }) => {
-  const [attempt, setAttempt] = useState(0);
-  const [events, setEvents] = useState<RunEventView[] | null>(null);
-  const [failed, setFailed] = useState(false);
-
-  useEffect(() => {
-    let active = true;
-    void getRun(runId).then((detail) => {
-      if (!active) return;
-      if (!detail || !Array.isArray(detail.events)) {
-        setFailed(true);
-        return;
-      }
-      setEvents(detail.events);
-      setFailed(false);
-    }).catch(() => {
-      if (active) setFailed(true);
-    });
-    return () => { active = false; };
-  }, [runId, attempt]);
-
-  if (failed && events == null) {
-    return (
-      <p className="flex flex-wrap items-center gap-2 text-slate-500">
-        执行过程暂时无法读取。
-        <Button size="small" type="link" icon={<ReloadOutlined />} onClick={() => setAttempt((value) => value + 1)}>
-          重试
-        </Button>
-      </p>
-    );
-  }
-  if (events == null) return <p className="text-slate-400">正在读取执行过程…</p>;
+const RunTimeline: React.FC<{ events: RunEventView[] }> = ({ events }) => {
   if (events.length === 0) return <p className="text-slate-400">这次执行没有记录到步骤。</p>;
   return (
     <ol className="flex flex-col gap-1.5 font-mono text-[11.5px]">
@@ -446,8 +416,22 @@ const ProcessDisclosure: React.FC<{
 }> = ({ run, sessionId, toolCalls, toolResponses }) => {
   const [opened, setOpened] = useState(false);
   const status: RunStatus | undefined = run ? (run.interrupted ? "INTERRUPTED" : run.status) : undefined;
-  const toolCount = toolCalls.length + toolResponses.length;
-  const canLoadTimeline = !!run && !!sessionId;
+  const runId = status === "QUEUED" || status === "RUNNING" ? undefined : run?.runId;
+  const [timeline, setTimeline] = useState<{ runId: string; events: RunEventView[] | null }>();
+
+  useEffect(() => {
+    if (!runId) return;
+    let active = true;
+    void getRun(runId).then(({ events }) => {
+      if (active) setTimeline({ runId, events });
+    }).catch(() => {
+      if (active) setTimeline({ runId, events: null });
+    });
+    return () => { active = false; };
+  }, [runId]);
+
+  const events = timeline && timeline.runId === runId ? timeline.events : undefined;
+  const summary = toolCallSummary(events, toolCalls.length, !sessionId && !run, run?.traceIncomplete);
 
   return (
     <details
@@ -464,14 +448,17 @@ const ProcessDisclosure: React.FC<{
         {run?.queueDurationMs != null && run.queueDurationMs >= 1000 && (
           <span className="text-ink-muted">排队 <span className="font-mono">{formatDuration(run.queueDurationMs)}</span></span>
         )}
-        {toolCount > 0 && <span className="text-ink-muted">{toolCalls.length} 次工具调用</span>}
+        {summary && <span className="text-ink-muted" title={summary.title}>{summary.text}</span>}
         {run?.modelName && <span className="rounded border border-sketch bg-white px-1.5 py-0.5 text-[11px] text-ink-muted">{run.modelName}</span>}
         {run?.traceIncomplete && <span className="text-amber-600">执行详情不完整</span>}
         <span className="ml-auto shrink-0 font-medium text-accent">查看过程</span>
       </summary>
       <div className="flex flex-col gap-2.5 border-t border-slate-200 px-3.5 py-3">
-        {opened && run && canLoadTimeline && <RunTimeline runId={run.runId} />}
-        {opened && run && !canLoadTimeline && <p className="text-slate-400">当前页面没有读取执行过程所需的信息。</p>}
+        {opened && run && (events ? <RunTimeline events={events} /> : (
+          <p className="text-slate-500">
+            {events === null ? "执行过程暂时无法读取。" : runId ? "正在读取执行过程…" : "运行结束后显示执行过程。"}
+          </p>
+        ))}
         {opened && run && formatUsage(run) && <p className="font-mono text-[11px] text-slate-500">{formatUsage(run)}</p>}
         {opened && run?.errorCode && (
           <p className="break-all font-mono text-[11px] text-slate-500">

@@ -4,6 +4,7 @@ import { CodeOutlined, FileTextOutlined, ReloadOutlined } from "@ant-design/icon
 import XMarkdown, { type ComponentProps, type XMarkdownProps } from "@ant-design/x-markdown";
 import { describeDocumentContentFailure, getDocumentContent, type DocumentContentFailure } from "../../api/api.ts";
 import type { CitationSource } from "../../types";
+import { MARKDOWN_CONFIG } from "../views/agentChatView/markdownExtensions.ts";
 import "./DocumentPreviewDrawer.css";
 
 export interface DocumentPreviewTarget {
@@ -41,16 +42,6 @@ type PreviewResult = {
   | { status: "ready"; filename: string; content: string; location: CitationLocation }
   | { status: "error"; kind: DocumentContentFailure; detail: string; retryable: boolean }
 );
-
-function escapeHtml(text: string): string {
-  return text.replace(/[&<>"']/g, (character) => ({
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    '"': "&quot;",
-    "'": "&#39;",
-  })[character]!);
-}
 
 function safeUrl(value: unknown, allowEmail = false): string | undefined {
   if (typeof value !== "string" || !value.trim()) return undefined;
@@ -106,13 +97,6 @@ function MarkdownTable({ children }: ComponentProps) {
 function MarkdownCodeBlock({ children }: ComponentProps) {
   return <pre tabIndex={0}>{children}</pre>;
 }
-
-const MARKDOWN_CONFIG: XMarkdownProps["config"] = {
-  gfm: true,
-  renderer: {
-    html: ({ text }) => escapeHtml(text),
-  },
-};
 
 const MARKDOWN_COMPONENTS: XMarkdownProps["components"] = {
   a: MarkdownLink,
@@ -241,8 +225,11 @@ function CitationNotice({
 export default function DocumentPreviewDrawer({ document, citation = null, onClose }: DocumentPreviewDrawerProps) {
   const [mode, setMode] = useState<"preview" | "source">(() =>
     citation?.sourceHash && citation.startLine != null && citation.endLine != null ? "source" : "preview");
+  const [autoWrap, setAutoWrap] = useState(true);
   const [attempt, setAttempt] = useState(0);
   const [result, setResult] = useState<PreviewResult | null>(null);
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+  const sourceRef = useRef<HTMLPreElement | null>(null);
   const highlightRef = useRef<HTMLElement | null>(null);
   const requestKey = requestKeyOf(document.id, citation);
   const current = result?.documentId === document.id && result.attempt === attempt &&
@@ -289,11 +276,19 @@ export default function DocumentPreviewDrawer({ document, citation = null, onClo
   // 打开源码视图后把高亮范围滚到可视区域；渲染视图不做 DOM 猜测定位。
   useEffect(() => {
     if (mode !== "source") return;
+    const scroll = scrollRef.current;
+    const source = sourceRef.current;
     const target = highlightRef.current;
-    if (!target) return;
-    const timer = setTimeout(() => target.scrollIntoView({ block: "center" }), 0);
+    if (!scroll || !source || !target) return;
+    const timer = setTimeout(() => {
+      source.scrollLeft = 0;
+      scroll.scrollLeft = 0;
+      const bounds = target.getBoundingClientRect();
+      const offset = bounds.top - scroll.getBoundingClientRect().top;
+      scroll.scrollTop += offset - Math.max(0, (scroll.clientHeight - bounds.height) / 2);
+    }, 0);
     return () => clearTimeout(timer);
-  }, [mode, current]);
+  }, [mode, current, autoWrap]);
 
   return (
     <Drawer
@@ -328,9 +323,19 @@ export default function DocumentPreviewDrawer({ document, citation = null, onClo
             { value: "source", label: <><CodeOutlined /> 源码</> },
           ]}
         />
+        {mode === "source" && (
+          <Button
+            type={autoWrap ? "primary" : "default"}
+            aria-pressed={autoWrap}
+            onClick={() => setAutoWrap((enabled) => !enabled)}
+          >
+            自动换行
+          </Button>
+        )}
         <Typography.Text type="secondary">只读</Typography.Text>
       </div>
       <div
+        ref={scrollRef}
         key={`${document.id}:${attempt}:${mode}`}
         className="document-preview-scroll"
         aria-busy={!current}
@@ -355,7 +360,12 @@ export default function DocumentPreviewDrawer({ document, citation = null, onClo
             {current.content.length === 0 ? (
               <div className="document-preview-status"><Empty description="这份文档暂无内容" /></div>
             ) : mode === "source" ? (
-              <pre className="document-preview-source" tabIndex={0} aria-label="Markdown 源码">
+              <pre
+                ref={sourceRef}
+                className={autoWrap ? "document-preview-source is-wrapped" : "document-preview-source"}
+                tabIndex={0}
+                aria-label="Markdown 源码"
+              >
                 {renderSource(current.content, current.location, highlightRef)}
               </pre>
             ) : (
