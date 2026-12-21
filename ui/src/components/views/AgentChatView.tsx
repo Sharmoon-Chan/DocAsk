@@ -43,7 +43,9 @@ import type { ChatMessageVO, SseMessage, SseMessageType } from "../../types";
 import { showRequestError, SSE_BASE_URL } from "../../api/http.ts";
 import { FOLLOW_UP_PROMPTS, IS_PUBLIC_DEMO } from "../../config.ts";
 import SessionAgentLabel, { type SessionAgentCatalog } from "../SessionAgentLabel.tsx";
-import { cancelRun, getRun, listSessionRuns } from "../../api/execution.ts";
+import { cancelRun, listSessionRuns } from "../../api/execution.ts";
+import type { RunSummaryView } from "../../types/execution.ts";
+import { createSessionRunReader, isTerminalRunStatus, sessionRun } from "./agentChatView/runState.ts";
 
 interface InitialMessage {
   agentId: string;
@@ -78,14 +80,6 @@ function sameIntent(intent: SendIntent | null, sessionId: string, agentId: strin
   return !!intent && intent.sessionId === sessionId && intent.agentId === agentId && intent.content === content;
 }
 
-// R2-02：提交响应里的运行状态必须被消费。终态重放不会再发 AI_DONE，只靠 SSE 收尾会让界面永久停在
-// “生成中”并锁住输入框。
-const TERMINAL_RUN_STATUSES = new Set(["SUCCEEDED", "FAILED", "CANCELLED", "INTERRUPTED"]);
-
-function isTerminalRunStatus(runStatus: string | undefined): boolean {
-  return !!runStatus && TERMINAL_RUN_STATUSES.has(runStatus);
-}
-
 // A history refresh can race an SSE event; keep new events without duplicating persisted messages.
 function mergeSnapshot(current: ChatMessageVO[], snapshot: ChatMessageVO[]): ChatMessageVO[] {
   const ids = new Set(snapshot.map((message) => message.id));
@@ -116,16 +110,20 @@ function SessionChatView({ sessionId, agentCatalog }: { sessionId: string; agent
     writeDraft(sessionId, draft);
   }, [sessionId, draft]);
 
-  const [runRevision, setRunRevision] = useState(0);
+  const [runs, setRuns] = useState<RunSummaryView[]>();
+  const [runError, setRunError] = useState("");
+  const [runReader] = useState(() => createSessionRunReader(() => listSessionRuns(sessionId)));
   const waitingRef = useRef(false);
   const activeRunRef = useRef<string | null>(null);
-  const generationRef = useRef(0);
   const terminalRunsRef = useRef(new Set<string>());
   const mountedRef = useRef(true);
   useEffect(() => {
     mountedRef.current = true;
-    return () => { mountedRef.current = false; };
-  }, []);
+    return () => {
+      mountedRef.current = false;
+      runReader.invalidate();
+    };
+  }, [runReader]);
   const setWaiting = useCallback((value: boolean) => {
     waitingRef.current = value;
     renderWaiting(value);
@@ -153,50 +151,36 @@ function SessionChatView({ sessionId, agentCatalog }: { sessionId: string; agent
     setCancelRequested(false);
     setWaitStartedAt(null);
     setStatus(null);
-    setRunRevision((value) => value + 1);
     // 终态提示不重复问题卡片里的说明：这里只说「这次有没有回答」，具体下一步交给卡片上的按钮。
     setCompletionNotice(notice ?? (runStatus === "CANCELLED" ? "本次已取消。"
       : runStatus === "SUCCEEDED" ? "" : "这次没有拿到回答，可以按提示重新提问。"));
     void refreshMessages().catch((error) => showRequestError(error, "聊天记录刷新失败"));
   }, [refreshMessages, setActiveRunId, setWaiting]);
 
-  const confirmActiveRun = useCallback(async () => {
-    const runId = activeRunRef.current;
-    const generation = generationRef.current;
-    if (!runId) return;
-    const detail = await getRun(runId);
-    if (!mountedRef.current || generation !== generationRef.current || activeRunRef.current !== runId) return;
-    if (isTerminalRunStatus(detail.summary.status)) {
-      finishRun(runId, detail.summary.status);
-    } else {
-      // An early SSE phase can precede the submission response. Refresh a summary
-      // placeholder from the actual run, without replacing a later model/tool event.
-      setStatus((previous) => previous && !previous.fromSummary ? previous : {
-        type: "AI_EXECUTING", fromSummary: true,
-        text: detail.summary.status === "QUEUED" ? "任务已受理，正在等待处理" : "正在执行；刷新页面不会中断它",
-      });
-    }
-  }, [finishRun]);
-
-  const reconcileRuns = useCallback(async () => {
-    const generation = generationRef.current;
-    const response = await listSessionRuns(sessionId);
-    if (!mountedRef.current || generation !== generationRef.current) return;
-    // An unacknowledged submission still needs its same-key retry; do not consume its draft.
-    if (pendingIntent.current && !activeRunRef.current) return;
-    const known = response.runs.find((run) => run.runId === activeRunRef.current);
-    if (known && isTerminalRunStatus(known.status)) {
-      finishRun(known.runId, known.status);
-      return;
-    }
-    const running = response.runs.find((run) => run.status === "QUEUED" || run.status === "RUNNING");
-    if (!running || terminalRunsRef.current.has(running.runId)) return;
-    setActiveRunId(running.runId);
-    setWaiting(true);
-    setWaitStartedAt((previous) => previous ?? (Date.parse(running.submittedAt) || Date.now()));
-    setStatus((previous) => previous && !previous.fromSummary ? previous : { type: "AI_EXECUTING", fromSummary: true, text: running.status === "QUEUED"
-      ? "任务已受理，正在等待处理" : "正在执行；刷新页面不会中断它" });
-  }, [finishRun, sessionId, setActiveRunId, setWaiting]);
+  const reconcileRuns = useCallback((fresh = false) => {
+    void runReader.read(fresh).then((snapshot) => {
+      if (!mountedRef.current || !snapshot) return;
+      if (!snapshot.runs) {
+        setRunError(snapshot.error);
+        return;
+      }
+      setRuns(snapshot.runs);
+      setRunError("");
+      // An unacknowledged submission still needs its same-key retry; do not consume its draft.
+      if (pendingIntent.current && !activeRunRef.current) return;
+      const run = sessionRun(snapshot.runs, activeRunRef.current);
+      if (!run || terminalRunsRef.current.has(run.runId)) return;
+      if (run.interrupted || isTerminalRunStatus(run.status)) {
+        finishRun(run.runId, run.interrupted ? "INTERRUPTED" : run.status);
+        return;
+      }
+      setActiveRunId(run.runId);
+      setWaiting(true);
+      setWaitStartedAt((previous) => previous ?? (Date.parse(run.submittedAt) || Date.now()));
+      setStatus((previous) => previous && !previous.fromSummary ? previous : { type: "AI_EXECUTING", fromSummary: true, text: run.status === "QUEUED"
+        ? "任务已受理，正在等待处理" : "正在执行；刷新页面不会中断它" });
+    });
+  }, [finishRun, runReader, setActiveRunId, setWaiting]);
 
   // R2-02：把提交响应里的运行状态落实成界面状态。终态重放不会再发 AI_DONE，
   // 因此必须在这里恢复输入框并给出完成提示；仍在排队/执行则保持等待，由 SSE 与运行轮询收尾。
@@ -226,7 +210,7 @@ function SessionChatView({ sessionId, agentCatalog }: { sessionId: string; agent
     if (inFlightIntent.current && sameIntent(inFlightIntent.current.intent, sessionId, agentId, trimmed)) {
       return inFlightIntent.current.promise;
     }
-    generationRef.current += 1;
+    runReader.invalidate();
     pendingIntent.current = intent;
     const promise = createChatMessage({
       agentId,
@@ -245,20 +229,20 @@ function SessionChatView({ sessionId, agentCatalog }: { sessionId: string; agent
       }
       setActiveRunId(response.runId ?? null);
       setCancelRequested(false);
-      setRunRevision((value) => value + 1);
       if (!isTerminalRunStatus(response.runStatus)) {
         setWaiting(true);
         setStatus((previous) => previous ?? { type: "AI_EXECUTING", fromSummary: true, text: response.runStatus === "QUEUED"
           ? "任务已受理，正在等待处理" : "正在执行" });
       }
       settleSubmission(response);
+      reconcileRuns(true);
       return response;
     }).finally(() => {
       if (inFlightIntent.current?.intent === intent) inFlightIntent.current = null;
     });
     inFlightIntent.current = { intent, promise };
     return promise;
-  }, [sessionId, settleSubmission, setActiveRunId, setWaiting]);
+  }, [sessionId, settleSubmission, setActiveRunId, setWaiting, reconcileRuns, runReader]);
 
   useEffect(() => {
     let active = true;
@@ -278,7 +262,7 @@ function SessionChatView({ sessionId, agentCatalog }: { sessionId: string; agent
   // 刷新/重连后的状态恢复：已经受理的运行从服务器恢复，不自动重发。
   // 只读取运行摘要，用它把「活动状态 + 可取消的 runId」还原出来。
   useEffect(() => {
-    void reconcileRuns().catch(() => { /* The history panel exposes read failures and retry. */ });
+    reconcileRuns();
   }, [reconcileRuns]);
 
   useEffect(() => {
@@ -323,8 +307,8 @@ function SessionChatView({ sessionId, agentCatalog }: { sessionId: string; agent
         if (!eventRunId || eventRunId !== activeRunRef.current || terminalRunsRef.current.has(eventRunId)) return;
         setStatus({ type: update.type, text: update.payload.statusText });
       } else if (update.type === "AI_DONE") {
-        if (eventRunId && eventRunId !== activeRunRef.current) return;
-        void confirmActiveRun().catch(() => { /* Periodic reconciliation continues. */ });
+        if (!activeRunRef.current || (eventRunId && eventRunId !== activeRunRef.current)) return;
+        reconcileRuns(true);
       }
     });
 
@@ -335,7 +319,7 @@ function SessionChatView({ sessionId, agentCatalog }: { sessionId: string; agent
       setConnectionFailed(false);
       // Reconcile history after reconnection, including any messages received while offline.
       void refreshMessages().catch((error) => showRequestError(error, "聊天记录刷新失败"));
-      void reconcileRuns().catch(() => { /* Preserve the last confirmed state. */ });
+      reconcileRuns();
       const first = initialMessage.current;
       if (!first || initialSent.current) return;
       initialSent.current = true;
@@ -365,7 +349,7 @@ function SessionChatView({ sessionId, agentCatalog }: { sessionId: string; agent
       window.clearTimeout(retryTimer);
       es?.close();
     };
-  }, [sessionId, navigate, refreshMessages, sendIntent, confirmActiveRun, reconcileRuns, setWaiting]);
+  }, [sessionId, navigate, refreshMessages, sendIntent, reconcileRuns, setWaiting]);
 
   /**
    * 停止按钮：只有拿到 runId 才能调用真实取消接口。
@@ -384,6 +368,7 @@ function SessionChatView({ sessionId, agentCatalog }: { sessionId: string; agent
       if (isTerminalRunStatus(result.status)) {
         // 运行已经在终态：以服务端状态收尾，不显示「正在取消」。
         finishRun(result.runId, result.status, result.message || "运行已经结束。");
+        reconcileRuns(true);
         return;
       }
       setCancelRequested(result.cancelRequested);
@@ -393,14 +378,14 @@ function SessionChatView({ sessionId, agentCatalog }: { sessionId: string; agent
       setCancelRequested(false);
       showRequestError(error, "取消请求失败，运行仍在继续");
     }
-  }, [activeRunId, cancelRequested, finishRun]);
+  }, [activeRunId, cancelRequested, finishRun, reconcileRuns]);
 
   // All active runs reconcile even if SSE misses completion, the tab was hidden or
   // the backend restarted. Only a server-confirmed terminal state enables a new send.
   useEffect(() => {
     if (!activeRunId) return;
     const refresh = () => {
-      if (document.visibilityState === "visible") void confirmActiveRun().catch(() => { /* Retry next tick. */ });
+      if (document.visibilityState === "visible") reconcileRuns();
     };
     const timer = window.setInterval(refresh, 3000);
     document.addEventListener("visibilitychange", refresh);
@@ -408,7 +393,7 @@ function SessionChatView({ sessionId, agentCatalog }: { sessionId: string; agent
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", refresh);
     };
-  }, [activeRunId, confirmActiveRun]);
+  }, [activeRunId, reconcileRuns]);
 
   /** 手动发送与相关追问共用同一条路径；草稿只在确认受理后清空。 */
   const handleSendMessage = async (content: string): Promise<boolean> => {
@@ -490,8 +475,7 @@ function SessionChatView({ sessionId, agentCatalog }: { sessionId: string; agent
         <Suspense fallback={<RouteFallback label="正在准备阅读区…" />}>
           <AgentChatHistory
             messages={messages}
-            sessionId={sessionId}
-            refreshVersion={runRevision}
+            runHistory={{ runs, error: runError, retry: () => reconcileRuns() }}
             waitStartedAt={waitStartedAt}
             displayAgentStatus={waiting}
             agentStatusText={status?.text || "正在生成回答…"}

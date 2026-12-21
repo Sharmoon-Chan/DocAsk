@@ -19,7 +19,8 @@ import type {
 import DocumentPreviewDrawer from "../../modals/DocumentPreviewDrawer.tsx";
 import { buildTurns, isReadableAnswer, toolCallSummary } from "./chatTurns.ts";
 import { MARKDOWN_CONFIG } from "./markdownExtensions.ts";
-import { getRun, listSessionRuns } from "../../../api/execution.ts";
+import { getRun } from "../../../api/execution.ts";
+import { isTerminalRunStatus } from "./runState.ts";
 import type {
   RunEventType,
   RunEventView,
@@ -30,9 +31,7 @@ import type {
 
 interface AgentChatHistoryProps {
   messages: ChatMessageVO[];
-  /** 会话标识：用于按需读取服务端运行记录；缺省（例如公开精选）时不显示执行详情。 */
-  sessionId?: string;
-  refreshVersion?: number;
+  runHistory?: { runs?: RunSummaryView[]; error: string; retry: () => void };
   waitStartedAt?: number | null;
   autoScroll?: boolean;
   displayAgentStatus?: boolean;
@@ -410,28 +409,40 @@ const RunTimeline: React.FC<{ events: RunEventView[] }> = ({ events }) => {
 
 const ProcessDisclosure: React.FC<{
   run?: RunSummaryView;
-  sessionId?: string;
+  showcase: boolean;
   toolCalls: ToolCall[];
   toolResponses: ToolResponse[];
-}> = ({ run, sessionId, toolCalls, toolResponses }) => {
+}> = ({ run, showcase, toolCalls, toolResponses }) => {
   const [opened, setOpened] = useState(false);
   const status: RunStatus | undefined = run ? (run.interrupted ? "INTERRUPTED" : run.status) : undefined;
-  const runId = status === "QUEUED" || status === "RUNNING" ? undefined : run?.runId;
-  const [timeline, setTimeline] = useState<{ runId: string; events: RunEventView[] | null }>();
+  const runId = isTerminalRunStatus(status) ? run?.runId : undefined;
+  const [retry, setRetry] = useState(0);
+  const [timeline, setTimeline] = useState<{ runId: string; events: RunEventView[] | null; incomplete?: boolean }>();
 
   useEffect(() => {
     if (!runId) return;
     let active = true;
-    void getRun(runId).then(({ events }) => {
-      if (active) setTimeline({ runId, events });
+    void getRun(runId).then(({ events, summary }) => {
+      if (!active) return;
+      setTimeline({
+        runId,
+        events: isTerminalRunStatus(summary.status) ? events : null,
+        incomplete: summary.traceIncomplete,
+      });
     }).catch(() => {
       if (active) setTimeline({ runId, events: null });
     });
     return () => { active = false; };
-  }, [runId]);
+  }, [runId, retry]);
 
-  const events = timeline && timeline.runId === runId ? timeline.events : undefined;
-  const summary = toolCallSummary(events, toolCalls.length, !sessionId && !run, run?.traceIncomplete);
+  const current = timeline?.runId === runId ? timeline : undefined;
+  const events = current?.events;
+  const summary = toolCallSummary(events, toolCalls.length, showcase, run?.traceIncomplete || current?.incomplete);
+
+  const retryTimeline = () => {
+    setTimeline(undefined);
+    setRetry((value) => value + 1);
+  };
 
   return (
     <details
@@ -454,10 +465,13 @@ const ProcessDisclosure: React.FC<{
         <span className="ml-auto shrink-0 font-medium text-accent">查看过程</span>
       </summary>
       <div className="flex flex-col gap-2.5 border-t border-slate-200 px-3.5 py-3">
-        {opened && run && (events ? <RunTimeline events={events} /> : (
-          <p className="text-slate-500">
-            {events === null ? "执行过程暂时无法读取。" : runId ? "正在读取执行过程…" : "运行结束后显示执行过程。"}
-          </p>
+        {opened && run && (events ? <RunTimeline events={events} /> : events === null ? (
+          <div className="flex flex-wrap items-center gap-2 text-slate-500" role="status">
+            执行过程暂时无法读取。
+            <Button size="small" icon={<ReloadOutlined />} onClick={retryTimeline}>重试读取执行过程</Button>
+          </div>
+        ) : (
+          <p className="text-slate-500">{runId ? "正在读取执行过程…" : "运行结束后显示执行过程。"}</p>
         ))}
         {opened && run && formatUsage(run) && <p className="font-mono text-[11px] text-slate-500">{formatUsage(run)}</p>}
         {opened && run?.errorCode && (
@@ -568,8 +582,7 @@ const ElapsedWait: React.FC<{ startedAt: number }> = ({ startedAt }) => {
 
 const AgentChatHistory: React.FC<AgentChatHistoryProps> = ({
   messages,
-  sessionId,
-  refreshVersion = 0,
+  runHistory,
   waitStartedAt = null,
   autoScroll = true,
   displayAgentStatus = false,
@@ -586,8 +599,6 @@ const AgentChatHistory: React.FC<AgentChatHistoryProps> = ({
   const seenAnswerIdsRef = useRef<Set<string>>(new Set());
   const seenQuestionIdsRef = useRef<Set<string>>(new Set());
   const didInitialPositionRef = useRef(false);
-  const requestSeqRef = useRef(0);
-  const hadSuccessfulReadRef = useRef(false);
 
   const [newAnswerId, setNewAnswerId] = useState<string | null>(null);
   const [citedSource, setCitedSource] = useState<AnswerCitation | null>(null);
@@ -616,62 +627,8 @@ const AgentChatHistory: React.FC<AgentChatHistoryProps> = ({
     if (focusRestoreTimerRef.current !== null) window.clearTimeout(focusRestoreTimerRef.current);
   }, []);
 
-  const [runs, setRuns] = useState<RunSummaryView[]>([]);
-  const [runLoad, setRunLoad] = useState<"idle" | "loading" | "ready" | "error">(sessionId ? "loading" : "idle");
-  const [runError, setRunError] = useState("");
-  const [runStale, setRunStale] = useState(false);
-
-  const loadRuns = useCallback(async () => {
-    if (!sessionId) return;
-    const seq = ++requestSeqRef.current;
-    const targetSession = sessionId;
-    try {
-      const response = await listSessionRuns(targetSession);
-      if (seq !== requestSeqRef.current || targetSession !== sessionId) return;
-      const nextRuns = Array.isArray(response?.runs) ? response.runs : [];
-      hadSuccessfulReadRef.current = true;
-      setRuns(nextRuns);
-      setRunLoad("ready");
-      setRunError("");
-      setRunStale(false);
-    } catch (error) {
-      if (seq !== requestSeqRef.current || targetSession !== sessionId) return;
-      const message = error instanceof Error && error.message ? error.message : "暂时无法读取执行记录";
-      setRunError(message);
-      if (hadSuccessfulReadRef.current) {
-        setRunLoad("ready");
-        setRunStale(true);
-      } else {
-        setRunLoad("error");
-      }
-    }
-  }, [sessionId]);
-
-  const retryRuns = useCallback(() => {
-    setRunLoad((previous) => (previous === "ready" ? previous : "loading"));
-    setRunError("");
-    void loadRuns();
-  }, [loadRuns]);
-
-  useEffect(() => {
-    if (!sessionId) return;
-    const timer = window.setTimeout(() => { void loadRuns(); }, 0);
-    return () => {
-      window.clearTimeout(timer);
-      requestSeqRef.current += 1;
-    };
-  }, [loadRuns, messages.length, sessionId, refreshVersion]);
-
-  const hasActiveRun = runs.some((run) => run.status === "QUEUED" || run.status === "RUNNING");
-  useEffect(() => {
-    if (!sessionId || !hasActiveRun) return;
-    const timer = window.setInterval(() => {
-      if (document.visibilityState === "visible") void loadRuns();
-    }, 5000);
-    return () => window.clearInterval(timer);
-  }, [sessionId, hasActiveRun, loadRuns]);
-
-  const turns = useMemo(() => buildTurns(messages, runs), [messages, runs]);
+  const runs = runHistory?.runs;
+  const turns = useMemo(() => buildTurns(messages, runs ?? []), [messages, runs]);
 
   const markProgrammaticScroll = useCallback(() => {
     suppressScrollRef.current = performance.now() + 400;
@@ -801,11 +758,8 @@ const AgentChatHistory: React.FC<AgentChatHistoryProps> = ({
         className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-4 py-5 sm:px-8 sm:py-6"
       >
         <div className="mx-auto w-full max-w-4xl">
-          {sessionId && runLoad === "error" && (
-            <RunLoadNotice message={runError || "暂时无法读取执行记录"} onRetry={retryRuns} />
-          )}
-          {sessionId && runLoad === "ready" && runStale && (
-            <RunLoadNotice message={runError || "网络或服务暂时不可用"} onRetry={retryRuns} stale />
+          {runHistory?.error && (
+            <RunLoadNotice message={runHistory.error} onRetry={runHistory.retry} stale={runs !== undefined} />
           )}
 
           {turns.map((turn, turnIndex) => {
@@ -819,8 +773,8 @@ const AgentChatHistory: React.FC<AgentChatHistoryProps> = ({
             const busyRunStatus: RunStatus | null =
               run && (run.status === "QUEUED" || run.status === "RUNNING") ? run.status : null;
             const showProcess = !!run || toolCalls.length > 0 || toolResponses.length > 0;
-            const runConfirmedMissing = !!sessionId && runLoad === "ready" && !runStale && !run;
-            const missingAssociatedRun = !!sessionId && runLoad === "ready" && !runStale && !run && !!declaredRunId;
+            const runConfirmedMissing = runs !== undefined && !runHistory?.error && !run;
+            const missingAssociatedRun = runConfirmedMissing && !!declaredRunId;
 
             return (
               <div key={turn.key} className="mb-6 min-w-0">
@@ -912,7 +866,7 @@ const AgentChatHistory: React.FC<AgentChatHistoryProps> = ({
 
                 {showProcess && (
                   <div className="w-full min-w-0">
-                    <ProcessDisclosure run={run} sessionId={sessionId} toolCalls={toolCalls} toolResponses={toolResponses} />
+                    <ProcessDisclosure run={run} showcase={!runHistory} toolCalls={toolCalls} toolResponses={toolResponses} />
                   </div>
                 )}
 
