@@ -229,7 +229,7 @@ class RetrievalRerankTest {
     @ValueSource(strings = {"http", "timeout", "ollama"})
     void httpTimeoutAndProtocolFailuresReachFallback(String scenario) {
         if (scenario.equals("ollama")) model = model("ollama");
-        settings.getRerank().setTimeoutMs(80);
+        if (scenario.equals("timeout")) settings.getRerank().setTimeoutMs(80);
         useRuntime(WebClient.builder().exchangeFunction(request -> scenario.equals("http")
                 ? Mono.just(ClientResponse.create(org.springframework.http.HttpStatus.INTERNAL_SERVER_ERROR).body("private").build())
                 : Mono.never()));
