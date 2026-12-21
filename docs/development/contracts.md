@@ -189,6 +189,8 @@ interface NewMessageMetadataFields {
 `QUEUED/RUNNING/RETRY_WAIT/SUCCEEDED/FAILED/CANCELLED`；`chunksTotal` 未知时为 `null`，此时界面只显示阶段，
 不生成百分比。公开演示视图（`/api/demo/documents/kb/{id}`）同样返回这些只读字段，不提供上传或重试。
 
+13-F4 起，状态接口和列表里 `SUCCEEDED` 文档的 `chunksDone`、`chunksTotal` 都取该文档在当前检索范围内的片段数。正文库只统计活动 revision，未重建的旧库只统计无版本行。若回滚使该文档不在当前索引中，计数为 0，界面显示“未索引”。其他状态仍展示该次导入的进度。任务状态与整库 revision 的总片段数分别记录。
+
 
 07 使用第 5 节运行状态，承诺先做到：
 

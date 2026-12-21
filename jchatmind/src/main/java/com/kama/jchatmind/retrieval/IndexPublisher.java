@@ -9,10 +9,12 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 
@@ -24,7 +26,7 @@ import java.util.UUID;
  * “插入新版本 chunk → 新版本标记 PUBLISHED → 旧版本 SUPERSEDED → 更新活动状态行”四步，
  * 因此检索要么看到旧版本、要么看到新版本，不会读到混合结果。</p>
  *
- * <p>删除与并发：文档在快照之后被删除/新增会让候选文档集合与线上不一致，发布被拒绝（任务 06 据此安全重建）；
+ * <p>删除与并发：整库发布核对完整文档集合。单篇导入在库锁内合并兼容的新增来源，原来源删改则拒绝发布。
  * chunk 对 document 的外键是级联，即使删除刚好发生在发布事务提交前后，也不会留下可检索的孤儿索引。</p>
  */
 @Service
@@ -43,6 +45,15 @@ public class IndexPublisher {
 
     @Transactional
     public PublishedIndex publish(IndexCandidate candidate) {
+        return publishLocked(candidate, null);
+    }
+
+    @Transactional
+    public PublishedIndex publishIngestion(IndexCandidate candidate, SourceRef document) {
+        return publishLocked(candidate, Objects.requireNonNull(document));
+    }
+
+    private PublishedIndex publishLocked(IndexCandidate candidate, SourceRef document) {
         String kbId = canonicalId(candidate.kbId(), "知识库 id 无效");
         if (!candidate.embeddingsAttached()) {
             throw new IndexingException("候选索引还没有向量，不能发布");
@@ -51,25 +62,35 @@ public class IndexPublisher {
             throw new IndexingException("知识库不存在，索引发布已取消");
         }
 
-        KbIndexState state = repository.findState(kbId).orElse(null);
-        List<String> liveDocuments = repository.listDocumentIds(kbId);
-        Set<String> expected = lowerCase(candidate.sourceDocumentIds());
-        Set<String> live = lowerCase(liveDocuments);
-        if (!expected.equals(live)) {
-            throw new IndexingException("候选构建之后文档清单已变化，本次发布已取消");
-        }
         if (candidate.sourceSetHash() != null
                 && !candidate.sourceSetHash().equals(SourceSets.hash(candidate.sources()))) {
             throw new IndexingException("候选索引的文档清单摘要与内容不一致，本次发布已取消");
+        }
+
+        KbIndexState state = repository.findState(kbId).orElse(null);
+        String baseRevisionId = candidate.baseRevisionId();
+        List<SourceRef> sources = candidate.sources();
+        if (document != null) {
+            sources = ingestionSources(candidate, document, state);
+            baseRevisionId = state == null ? null : state.activeRevisionId();
+        }
+        Set<String> expected = lowerCase(documentIds(sources));
+        Set<String> live = lowerCase(repository.listDocumentIds(kbId));
+        if (document != null && !live.equals(expected)) {
+            for (String pending : repository.unpublishedIngestionIds(kbId)) {
+                if (!expected.contains(pending)) live.remove(pending);
+            }
+        }
+        if (!expected.equals(live)) {
+            throw new IndexingException("候选构建之后文档清单已变化，本次发布已取消");
         }
 
         Set<String> freshDocuments = lowerCase(candidate.chunkDocumentIds());
         if (!expected.containsAll(freshDocuments)) {
             throw new IndexingException("候选索引包含不属于本次候选的文档 chunk，本次发布已取消");
         }
-        String baseRevisionId = candidate.baseRevisionId();
         boolean copiesBaseChunks = freshDocuments.size() < expected.size();
-        if (copiesBaseChunks) {
+        if (copiesBaseChunks && document == null) {
             if (baseRevisionId == null) {
                 throw new IndexingException("候选索引缺少基础版本，无法发布部分重建的索引");
             }
@@ -138,7 +159,7 @@ public class IndexPublisher {
                 && !state.activeRevisionId().equalsIgnoreCase(revisionId)) {
             repository.supersedeRevision(state.activeRevisionId());
         }
-        repository.publishRevision(revisionId, expected.size(), chunkCount, SourceSets.hash(candidate.sources()));
+        repository.publishRevision(revisionId, expected.size(), chunkCount, SourceSets.hash(sources));
         repository.upsertState(kbId, revisionId, candidate.indexVersion());
         IndexRevision revision = repository.findRevision(revisionId)
                 .orElseThrow(() -> new IndexingException("索引版本写入后不可读，本次发布已取消"));
@@ -146,6 +167,47 @@ public class IndexPublisher {
                 kbId, revisionId, candidate.indexVersion().wire(), expected.size(), chunkCount, copied);
         return new PublishedIndex(revision, new IndexScope(candidate.indexVersion(), revisionId),
                 expected.size(), chunkCount);
+    }
+
+    private List<SourceRef> ingestionSources(IndexCandidate candidate, SourceRef document, KbIndexState state) {
+        if (!candidate.sources().contains(document)
+                || !candidate.chunkDocumentIds().equals(List.of(document.documentId()))) {
+            throw new IndexingException("导入候选与任务文档不一致，本次发布已取消");
+        }
+        if (candidate.indexVersion() != IndexVersion.BODY_V1
+                || (state != null && state.activeIndexVersion() != candidate.indexVersion())) {
+            throw new IndexingException("知识库索引策略发生变化，本次发布已取消");
+        }
+        String currentId = state == null ? null : state.activeRevisionId();
+        List<SourceRef> current = List.of();
+        if (currentId != null) {
+            IndexRevision active = repository.findRevision(currentId)
+                    .orElseThrow(() -> new IndexingException("活动索引版本不可读，本次发布已取消"));
+            if (active.status() != IndexRevision.IndexStatus.PUBLISHED
+                    || !active.kbId().equalsIgnoreCase(candidate.kbId())
+                    || active.indexVersion() != candidate.indexVersion()
+                    || !Objects.equals(active.modelCatalogId(), candidate.modelCatalogId())
+                    || !active.modelName().equals(candidate.modelName())
+                    || active.dimensions() != candidate.dimensions()) {
+                throw new IndexingException("活动索引版本或向量模型不匹配，本次发布已取消");
+            }
+            current = repository.loadRevisionSourceSet(currentId);
+        } else if (state == null && repository.hasLegacyChunks(candidate.kbId())) {
+            throw new IndexingException("知识库已切换为旧版索引，本次发布已取消");
+        }
+        Set<SourceRef> previous = new HashSet<>(candidate.sources());
+        previous.remove(document);
+        Set<SourceRef> published = new HashSet<>(current);
+        boolean compatible = Objects.equals(currentId, candidate.baseRevisionId())
+                ? published.equals(previous)
+                : published.size() > previous.size() && published.containsAll(previous);
+        if (!compatible
+                || current.stream().anyMatch(ref -> ref.documentId().equalsIgnoreCase(document.documentId()))) {
+            throw new IndexingException("活动索引版本在候选构建期间已被改写，本次发布已取消");
+        }
+        List<SourceRef> combined = new ArrayList<>(current);
+        combined.add(document);
+        return combined;
     }
 
     /**

@@ -19,12 +19,16 @@ import com.kama.jchatmind.models.ModelDefinition;
 import com.kama.jchatmind.models.ModelException;
 import com.kama.jchatmind.models.ModelKind;
 import com.kama.jchatmind.models.ModelRuntimeService;
+import com.kama.jchatmind.retrieval.IndexCandidate;
+import com.kama.jchatmind.retrieval.IndexingException;
 import com.kama.jchatmind.retrieval.IndexPublisher;
 import com.kama.jchatmind.retrieval.LegacyTitleIndexer;
 import com.kama.jchatmind.retrieval.RetrievalIndexRepository;
 import com.kama.jchatmind.retrieval.RetrievalIndexService;
 import com.kama.jchatmind.retrieval.RetrievalIndexServiceImpl;
 import com.kama.jchatmind.retrieval.RetrievalSettings;
+import com.kama.jchatmind.retrieval.SourceDocument;
+import com.kama.jchatmind.retrieval.SourceSets;
 import com.kama.jchatmind.retrieval.SourceText;
 import com.kama.jchatmind.service.DocumentStorageService;
 import com.kama.jchatmind.service.MarkdownParserService;
@@ -127,6 +131,8 @@ class IngestionJobIntegrationTest {
     private IngestionWorker worker;
     private IngestionService ingestion;
     private RetrievalIndexRepository indexRepository;
+    private RetrievalIndexService indexService;
+    private IndexPublisher indexPublisher;
     private ModelCatalogService catalog;
     private ModelRuntimeService runtime;
     private DocumentStorageService storage;
@@ -282,8 +288,8 @@ class IngestionJobIntegrationTest {
         when(storage.getFilePath(anyString()))
                 .thenAnswer(invocation -> storageRoot.resolve(invocation.getArgument(0, String.class)));
 
-        IndexPublisher indexPublisher = transactional(new IndexPublisher(indexRepository, chunks, catalog), manager);
-        RetrievalIndexService indexService = new RetrievalIndexServiceImpl(indexRepository, indexPublisher, catalog,
+        indexPublisher = transactional(new IndexPublisher(indexRepository, chunks, catalog), manager);
+        indexService = new RetrievalIndexServiceImpl(indexRepository, indexPublisher, catalog,
                 runtime, new RetrievalSettings());
         jobs = new IngestionJobRepository(jdbc);
         IngestionAccessGuard guard = new IngestionAccessGuard(jdbc, new DemoAccessPolicy(new DemoProperties()));
@@ -468,6 +474,22 @@ class IngestionJobIntegrationTest {
                 + "WHERE id = CAST(? AS uuid)", jobId);
     }
 
+    private String enqueueSections(String kbId, String userId, int sections) throws IOException {
+        String markdown = "# 标题\n正文内容。\n".repeat(sections);
+        String documentId = insertDocument(kbId, "doc.md", markdown);
+        ingestion.submit(kbId, documentId, kbId + "/" + documentId + "/doc.md",
+                SourceText.normalize(markdown.getBytes(StandardCharsets.UTF_8)).sha256(), userId);
+        return documentId;
+    }
+
+    private void assertDocumentCount(String kbId, String documentId, int expected) {
+        IngestionJobView status = ingestion.status(documentId).orElseThrow();
+        assertEquals("SUCCEEDED", status.status());
+        assertEquals(expected, status.chunksDone());
+        assertEquals(expected, status.chunksTotal());
+        assertEquals(status, ingestion.statusesByKnowledgeBase(kbId).get(documentId));
+    }
+
     // ------------------------------------------------------------------ tests
 
     @Test
@@ -521,6 +543,81 @@ class IngestionJobIntegrationTest {
     }
 
     @Test
+    @DisplayName("a job records only its own chunks and old cumulative counts are read from the active revision")
+    void countsArePerDocumentEvenAfterRevisionCleanup() throws Exception {
+        String user = insertUser(true);
+        String kb = insertKnowledgeBase(user);
+        String first = enqueueSections(kb, user, 2);
+        assertTrue(worker.runOne());
+        String second = enqueueSections(kb, user, 3);
+        assertTrue(worker.runOne());
+        IngestionJob persisted = jobs.findById(ingestion.status(second).orElseThrow().jobId()).orElseThrow();
+        assertEquals(3, persisted.chunksDone());
+        assertEquals(3, persisted.chunksTotal());
+        String third = enqueueSections(kb, user, 1);
+        assertTrue(worker.runOne());
+        assertEquals(6, indexRepository.findRevision(activeRevision(kb)).orElseThrow().chunkCount());
+        assertDocumentCount(kb, first, 2);
+        assertDocumentCount(kb, second, 3);
+        assertDocumentCount(kb, third, 1);
+
+        jdbc.update("UPDATE exobrain_ingestion_job SET chunks_done = 5, chunks_total = 5 WHERE id = CAST(? AS uuid)",
+                persisted.id());
+        assertEquals(2, indexPublisher.cleanupSuperseded(kb, 0));
+        assertNull(jobs.findById(persisted.id()).orElseThrow().indexRevisionId());
+        assertDocumentCount(kb, first, 2);
+        assertDocumentCount(kb, second, 3);
+        assertDocumentCount(kb, third, 1);
+        assertEquals(5, jobs.findById(persisted.id()).orElseThrow().chunksTotal());
+    }
+
+    @Test
+    @DisplayName("rollback excludes superseded and legacy chunks while pending jobs keep live progress")
+    void statusFollowsTheActiveRevisionAndKeepsProgress() throws Exception {
+        String user = insertUser(true);
+        String kb = insertKnowledgeBase(user);
+        String first = enqueueSections(kb, user, 1);
+        assertTrue(worker.runOne());
+        String earlier = activeRevision(kb);
+        String second = enqueueSections(kb, user, 2);
+        assertTrue(worker.runOne());
+        String later = activeRevision(kb);
+        jdbc.update("INSERT INTO chunk_bge_m3 (kb_id, doc_id, content, embedding) "
+                        + "VALUES (CAST(? AS uuid), CAST(? AS uuid), 'legacy', CAST(? AS vector))",
+                kb, second, literal(stubVector("legacy")));
+        assertDocumentCount(kb, second, 2);
+        indexPublisher.rollback(kb, earlier);
+        assertDocumentCount(kb, first, 1);
+        assertDocumentCount(kb, second, 0);
+        indexPublisher.rollback(kb, later);
+        assertDocumentCount(kb, second, 2);
+
+        String pending = enqueueSections(kb, user, 3);
+        assertNull(ingestion.status(pending).orElseThrow().chunksTotal());
+        IngestionJob claim = jobs.claim("progress", settings.leaseSeconds()).orElseThrow();
+        assertTrue(jobs.renew(claim.id(), claim.fencingToken(), 1, 3, settings.leaseSeconds()));
+        IngestionJobView progress = ingestion.statusesByKnowledgeBase(kb).get(pending);
+        assertEquals("RUNNING", progress.status());
+        assertEquals(1, progress.chunksDone());
+        assertEquals(3, progress.chunksTotal());
+    }
+
+    @Test
+    @DisplayName("an unversioned library counts only the matching legacy document")
+    void legacyDocumentCountsStayScoped() throws Exception {
+        String user = insertUser(true);
+        String kb = insertKnowledgeBase(user);
+        String legacy = enqueueSections(kb, user, 1);
+        IngestionJob claim = jobs.claim("legacy", settings.leaseSeconds()).orElseThrow();
+        jdbc.update("INSERT INTO chunk_bge_m3 (kb_id, doc_id, content, embedding) "
+                        + "VALUES (CAST(? AS uuid), CAST(? AS uuid), 'legacy', CAST(? AS vector))",
+                kb, legacy, literal(stubVector("legacy")));
+        assertTrue(jobs.succeed(claim.id(), claim.fencingToken(), null, 7));
+        assertDocumentCount(kb, legacy, 1);
+        assertTrue(ingestion.statusesByKnowledgeBase(insertKnowledgeBase(user)).isEmpty());
+    }
+
+    @Test
     @DisplayName("a job committed but not started is reclaimed after a restart, and the old lease cannot write")
     void committedJobIsReclaimedAfterRestart() throws Exception {
         String userId = insertUser(true);
@@ -531,6 +628,7 @@ class IngestionJobIntegrationTest {
         IngestionJob first = jobs.claim("worker-a", settings.leaseSeconds()).orElseThrow();
         assertEquals(1, first.attempts());
         expireLease(jobId);
+        assertFalse(jobs.succeed(jobId, first.fencingToken(), null, 1));
 
         IngestionJob second = jobs.claim("worker-b", settings.leaseSeconds()).orElseThrow();
         assertEquals(jobId, second.id());
@@ -581,6 +679,118 @@ class IngestionJobIntegrationTest {
         } finally {
             pool.shutdownNow();
         }
+    }
+
+    @Test
+    @DisplayName("two workers publishing from the same empty snapshot retain both documents with one embedding per chunk")
+    void concurrentFirstImportsMergeWithoutReembedding() throws Exception {
+        String user = insertUser(true);
+        String kb = insertKnowledgeBase(user);
+        String first = enqueueSections(kb, user, 2);
+        String second = enqueueSections(kb, user, 3);
+        IngestionJob firstClaim = jobs.claim("worker-a", settings.leaseSeconds()).orElseThrow();
+        IngestionJob secondClaim = jobs.claim("worker-b", settings.leaseSeconds()).orElseThrow();
+        CountDownLatch preparing = new CountDownLatch(2);
+        AtomicInteger calls = new AtomicInteger();
+        when(runtime.embed(any(), anyString())).thenAnswer(invocation -> {
+            calls.incrementAndGet();
+            preparing.countDown();
+            assertTrue(preparing.await(10, TimeUnit.SECONDS));
+            return stubVector(invocation.getArgument(1, String.class));
+        });
+        ExecutorService pool = Executors.newFixedThreadPool(2);
+        try {
+            Future<?> firstRun = pool.submit(() -> runner.run(firstClaim));
+            Future<?> secondRun = pool.submit(() -> runner.run(secondClaim));
+            firstRun.get(30, TimeUnit.SECONDS);
+            secondRun.get(30, TimeUnit.SECONDS);
+        } finally {
+            pool.shutdownNow();
+        }
+        assertDocumentCount(kb, first, 2);
+        assertDocumentCount(kb, second, 3);
+        assertEquals(5, calls.get());
+        assertEquals(1, ingestion.status(first).orElseThrow().attempts());
+        assertEquals(1, ingestion.status(second).orElseThrow().attempts());
+        var active = indexRepository.findRevision(activeRevision(kb)).orElseThrow();
+        assertEquals(2, active.documentCount());
+        assertEquals(5, active.chunkCount());
+        assertEquals(SourceSets.hash(indexRepository.loadRevisionSourceSet(active.id())), active.sourceSetHash());
+        assertEquals(1, jdbc.queryForObject("SELECT count(*) FROM exobrain_index_revision "
+                + "WHERE kb_id = CAST(? AS uuid) AND status = 'PUBLISHED'", Integer.class, kb));
+        assertFalse(worker.runOne());
+    }
+
+    @Test
+    @DisplayName("a failed sibling does not block later documents and can still be retried")
+    void failedDocumentDoesNotBlockAnotherImport() throws Exception {
+        String user = insertUser(true);
+        String kb = insertKnowledgeBase(user);
+        String existing = enqueueSections(kb, user, 1);
+        assertTrue(worker.runOne());
+        String failed = enqueueSections(kb, user, 2);
+        embedFailure.set(new ModelException(400, "向量查询内容不能为空"));
+        assertTrue(worker.runOne());
+        assertEquals("FAILED", ingestion.status(failed).orElseThrow().status());
+        embedFailure.set(null);
+        String other = enqueueSections(kb, user, 3);
+        assertTrue(worker.runOne());
+        assertDocumentCount(kb, existing, 1);
+        assertDocumentCount(kb, other, 3);
+        assertEquals("0", chunkCount(kb, failed));
+        assertEquals("QUEUED", ingestion.retry(failed).status());
+        assertTrue(worker.runOne());
+        assertDocumentCount(kb, existing, 1);
+        assertDocumentCount(kb, other, 3);
+        assertDocumentCount(kb, failed, 2);
+    }
+
+    @Test
+    @DisplayName("only a single ingestion can defer pending siblings, and deleting one does not inflate active counts")
+    void fullRebuildStillRequiresEveryDocument() throws Exception {
+        String user = insertUser(true);
+        String kb = insertKnowledgeBase(user);
+        String first = enqueueSections(kb, user, 1);
+        IngestionJob claim = jobs.claim("worker", settings.leaseSeconds()).orElseThrow();
+        String queued = enqueueSections(kb, user, 2);
+        String pending = enqueueSections(kb, user, 3);
+        SourceDocument source = new SourceDocument(first, "doc.md",
+                SourceText.normalize("# 标题\n正文内容。\n".getBytes(StandardCharsets.UTF_8)));
+        IndexCandidate incomplete = indexService.embedCandidate(indexService.prepareRebuild(kb, List.of(source)));
+        assertThrows(IndexingException.class, () -> indexService.publish(incomplete));
+        assertNull(activeRevision(kb));
+        runner.run(claim);
+        assertDocumentCount(kb, first, 1);
+        assertEquals("QUEUED", ingestion.status(queued).orElseThrow().status());
+        assertEquals("QUEUED", ingestion.status(pending).orElseThrow().status());
+        assertEquals("0", chunkCount(kb, pending));
+        jdbc.update("DELETE FROM document WHERE id = CAST(? AS uuid)", queued);
+        indexService.refreshActiveRevision(kb);
+        assertEquals(1, indexRepository.findRevision(activeRevision(kb)).orElseThrow().documentCount());
+        assertTrue(worker.runOne());
+        assertDocumentCount(kb, pending, 3);
+    }
+
+    @Test
+    @DisplayName("a deleted base document cannot be copied into a concurrent import")
+    void deletingAnIndexedSiblingInvalidatesTheCandidate() throws Exception {
+        String user = insertUser(true);
+        String kb = insertKnowledgeBase(user);
+        String original = enqueueSections(kb, user, 1);
+        assertTrue(worker.runOne());
+        String previous = activeRevision(kb);
+        String incoming = enqueueSections(kb, user, 2);
+        embedHook.set(text -> jdbc.update("DELETE FROM document WHERE id = CAST(? AS uuid)", original));
+        assertTrue(worker.runOne());
+        IngestionJobView rejected = ingestion.status(incoming).orElseThrow();
+        assertEquals("RETRY_WAIT", rejected.status());
+        assertEquals("INDEX_CONFLICT", rejected.errorCode());
+        assertEquals(previous, activeRevision(kb));
+        assertEquals("0", chunkCount(kb, incoming));
+        forceDue(rejected.jobId());
+        assertTrue(worker.runOne());
+        assertDocumentCount(kb, incoming, 2);
+        assertEquals("0", chunkCount(kb, original));
     }
 
     @Test

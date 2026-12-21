@@ -96,6 +96,11 @@ public class RetrievalIndexServiceImpl implements RetrievalIndexService {
     }
 
     @Override
+    public PublishedIndex publishIngestion(IndexCandidate candidate, SourceRef document) {
+        return publisher.publishIngestion(candidate, document);
+    }
+
+    @Override
     public PublishedIndex rebuild(String kbId, List<SourceDocument> documents) {
         String canonicalKb = IndexPublisher.canonicalId(kbId, "知识库 id 无效");
         ModelDefinition model = null;

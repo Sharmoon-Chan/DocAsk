@@ -151,6 +151,15 @@ public class RetrievalIndexRepository {
                 (rs, row) -> rs.getString("id"), kbId);
     }
 
+    public List<String> unpublishedIngestionIds(String kbId) {
+        return jdbc.queryForList("""
+                SELECT document_id FROM exobrain_ingestion_job
+                WHERE kb_id = CAST(? AS uuid)
+                GROUP BY document_id
+                HAVING bool_and(status <> 'SUCCEEDED')
+                """, String.class, kbId);
+    }
+
     /** 文档显示名（检索时按命中片段一次性查询，避免每个 chunk 一次往返）。 */
     public Map<String, String> documentNames(Collection<String> documentIds) {
         Map<String, String> names = new HashMap<>();
@@ -179,7 +188,8 @@ public class RetrievalIndexRepository {
      */
     public int refreshActiveRevision(String kbId) {
         return jdbc.update("UPDATE exobrain_index_revision SET "
-                + "document_count = (SELECT count(*) FROM document d WHERE d.kb_id = exobrain_index_revision.kb_id), "
+                + "document_count = (SELECT count(DISTINCT c.doc_id) FROM chunk_bge_m3 c "
+                + "WHERE c.revision_id = exobrain_index_revision.id), "
                 + "chunk_count = (SELECT count(*) FROM chunk_bge_m3 c WHERE c.revision_id = exobrain_index_revision.id), "
                 + "source_set_hash = NULL "
                 + "WHERE id = (SELECT active_revision_id FROM exobrain_kb_index_state WHERE kb_id = CAST(? AS uuid)) "

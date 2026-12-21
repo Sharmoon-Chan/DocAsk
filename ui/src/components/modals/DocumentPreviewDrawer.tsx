@@ -403,14 +403,14 @@ function renderSource(
   const after = lines.slice(location.endLine).join("\n");
   return (
     <code>
-      {before && <>{before}{"\n"}</>}
+      {location.startLine > 1 && <>{before}{"\n"}</>}
       <mark
         ref={highlightRef}
         className="rounded border-l-2 border-accent bg-teal-100/75 px-1 text-ink [box-decoration-break:clone]"
       >
         {range}
       </mark>
-      {after && <>{"\n"}{after}</>}
+      {location.endLine < lines.length && <>{"\n"}{after}</>}
     </code>
   );
 }

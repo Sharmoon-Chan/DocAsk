@@ -47,7 +47,7 @@ lease_expires_at/fencing_token/chunks_done/chunks_total/error_code/error_message
   租约过期后被重新领取的旧 worker 即使晚收到模型响应，**一个状态也写不回去**。
 - 发布闸门（`IngestionPublisher`）在**短事务内**先 `SELECT ... FOR UPDATE` 锁定任务行，核对
   `status/fencing_token/lease_owner/租约未过期`，再重新检查账号状态、KB 归属、文档存在与文件 hash，
-  最后调用 03 的 `RetrievalIndexService.publish`。发布被拒绝时事务整体回滚，旧索引保持可用。
+  正文任务通过 `RetrievalIndexService.publishIngestion` 原子发布。写成功状态时以数据库的 `clock_timestamp()` 再次核验租约，覆盖等待库锁期间过期的情况。发布被拒绝时事务整体回滚，旧索引保持可用。
 - worker 每完成一个 chunk 续租一次并写入真实进度；续租失败即停止，不再尝试发布。
 
 ### 4. 外部调用不进入数据库事务
@@ -59,8 +59,7 @@ lease_expires_at/fencing_token/chunks_done/chunks_total/error_code/error_message
 
 ### 5. 有限重试与终态
 
-- 可重试：`EMBEDDING_UNAVAILABLE`（向量服务 502/网络）、`INDEX_CONFLICT`（候选文档集合或基础版本过期，
-  重建候选即可）、`FILE_UNREADABLE`、`PUBLISH_FAILED`。
+- 可重试的错误包括 `EMBEDDING_UNAVAILABLE`（向量服务 502/网络）、`INDEX_CONFLICT`（候选文档集合或基础版本过期）、`FILE_UNREADABLE`、`PUBLISH_FAILED`。冲突持续存在时，重建候选仍可能达到尝试上限。
 - 不重试（`FAILED`）：`EMBEDDING_REJECTED`（400/格式/维度）、`MODEL_UNAVAILABLE`/`MODEL_DISABLED`、
   `NOT_INDEXABLE`、`TOO_MANY_CHUNKS`、`FILE_CHANGED`、`FILE_TOO_LARGE`、`UNSUPPORTED_TYPE`、
   `ATTEMPTS_EXHAUSTED`。
@@ -85,10 +84,11 @@ lease_expires_at/fencing_token/chunks_done/chunks_total/error_code/error_message
 
 - `document`/`knowledge_base` 删除会级联删除任务行；worker 的续租、发布闸门与发布事务都重新检查资源存在，
   所以“构建中删除”不会发布任何结果，也不会复活已删资源。
-- 03 的发布事务再核对一次候选文档集合、基础版本、模型绑定，并在 `knowledge_base` 行上加锁；
-  新上传导致的候选过期会让本次发布被拒绝（`INDEX_CONFLICT`，重试后重建候选）。
+- 2026-12-11 同库两篇新文档都在首篇发布前入队，旧校验把尚未发布的另一篇也列为必需文档，两项任务各失败三次。仅靠重建候选无法解决这一相互依赖。
+- 13-F4 将单篇导入与整库重建分开。单篇任务在 `knowledge_base` 行锁内保留活动版本的全部来源，再加入本篇。其他已有导入任务、从未成功且不在活动索引中的文档由自己的任务负责。缺少任务的额外文档、被删除的来源、原有来源哈希变化仍使候选失效。整库重建继续要求完整文档集合。
+- 同库其他任务先完成时，仅在模型和版本策略一致、当前来源严格包含候选原有来源且哈希没有变化时，才从新的活动版本复制已有向量。只写本篇的新向量，按实际发布的来源重算摘要。发生回滚、内容替换或模型不兼容时拒绝不安全的合并。
 - chunk 对 `document` 的外键是级联删除：即使删除恰好发生在发布提交前后，也不会留下可检索的孤儿索引。
-- 文档列表 DTO 增量返回 `jobId/indexStatus/chunksDone/chunksTotal`，删除后的文档直接从列表消失。
+- 导入成功时，任务记录本篇新写入的片段数，revision 记录整库发布总数。单篇状态和文档列表在一次查询中按知识库、文档和活动版本统计成功文档，覆盖旧任务误存的累计值。已清理的旧 revision 不参与计数。非成功任务保留真实进度，删除后的文档直接从列表消失。
 
 ### 8. 登录、登出与账号状态
 

@@ -125,6 +125,10 @@
   overflow-wrap: anywhere;
 }
 
+.document-preview-source.is-wrapped code {
+  display: block;
+}
+
 .document-preview-source code {
   white-space: inherit;
   overflow-wrap: inherit;

@@ -203,7 +203,7 @@ const KnowledgeBaseContent: React.FC<{ knowledgeBaseId?: string }> = ({ knowledg
       key: "ingestion",
       width: 210,
       render: (_: unknown, record: DocumentWithIngestion) => {
-        const stage = describeIngestionStatus(record.indexStatus);
+        const stage = describeIngestionStatus(record.indexStatus, record.chunksTotal);
         if (!stage) {
           return <Text type="secondary" className="text-xs">未索引</Text>;
         }

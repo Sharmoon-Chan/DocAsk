@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { resolve } from 'node:path';
 import { test } from 'node:test';
 import { chromium } from 'playwright-core';
@@ -48,7 +49,8 @@ async function openChat(browser, state) {
       case '/api/demo/chat-sessions': return success({ chatSessions: [session] });
       case '/api/demo/chat-sessions/session': return success({ chatSession: session });
       case '/api/demo/chat-messages/session/session':
-        return success({ chatMessages: state.status === 'SUCCEEDED' ? [question, answer] : [question] });
+        return success({ chatMessages: state.status === 'SUCCEEDED' ? [question, state.answer ?? answer] : [question] });
+      case '/api/demo/documents/source/content': return success(state.document);
       case '/api/demo/chat-sessions/session/runs':
         state.lists++;
         return success({ runs: [summary] });
@@ -131,6 +133,42 @@ test('offline public chat: summary, composer and timeline stay in sync', async s
     await page.getByRole('button', { name: '重试读取执行过程' }).click();
     await summary.getByText('3 次工具调用', { exact: true }).waitFor();
     assert.equal(state.reads, 2);
+    assert.deepEqual(errors, []);
+    await page.close();
+  });
+
+  await suite.test('wrapped source fits the drawer without changing the highlighted lines', async () => {
+    const excerpt = 'JDK 8：'.repeat(48) + '\n' + 'very_long_token'.repeat(24);
+    const content = '\n' + excerpt + '\n';
+    const source = {
+      documentId: 'source', documentName: 'source.md', startLine: 2, endLine: 3,
+      sourceHash: createHash('sha256').update(content).digest('hex'),
+    };
+    const state = {
+      status: 'SUCCEEDED', reads: 0, lists: 0,
+      document: { documentId: source.documentId, filename: source.documentName, content: '\uFEFF' + content.replaceAll('\n', '\r\n') },
+      answer: { ...answer, metadata: { ...answer.metadata, citations: [{ label: 1, source, excerpt }] } },
+    };
+    const { page, errors } = await openChat(browser, state);
+    await page.locator('section[aria-label="回答来源"] button[aria-expanded]').click();
+    await page.getByRole('button', { name: '打开来源 1：source.md' }).click();
+    const pre = page.locator('pre[aria-label="Markdown 源码"]');
+    const mark = pre.locator('mark');
+    const toggle = page.getByRole('button', { name: '自动换行' });
+    await mark.waitFor();
+    for (const width of [1366, 390, 320, 412]) {
+      await page.setViewportSize({ width, height: 844 });
+      await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+      assert.equal(await toggle.getAttribute('aria-pressed'), 'true');
+      assert.equal(await pre.evaluate(node => node.scrollWidth - node.clientWidth), 0, String(width));
+      assert.equal(await mark.textContent(), excerpt);
+    }
+    await toggle.click();
+    assert.ok(await pre.evaluate(node => { node.scrollLeft = 60; return node.scrollLeft > 0; }));
+    await toggle.click();
+    assert.equal(await pre.evaluate(node => node.scrollLeft), 0);
+    assert.equal(await pre.textContent(), content);
+    assert.equal(await mark.textContent(), excerpt);
     assert.deepEqual(errors, []);
     await page.close();
   });

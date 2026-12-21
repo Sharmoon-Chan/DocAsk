@@ -30,10 +30,10 @@ import java.util.stream.Collectors;
 @Repository
 public class IngestionJobRepository {
 
-    private static final String COLUMNS = "id, kb_id, document_id, file_path, source_hash, actor_user_id, status, "
+    private static final String JOB_FIELDS = "id, kb_id, document_id, file_path, source_hash, actor_user_id, status, "
             + "attempts, max_attempts, next_attempt_at, lease_owner, lease_expires_at, fencing_token, "
-            + "index_revision_id, chunks_done, chunks_total, error_code, error_message, created_at, started_at, "
-            + "finished_at";
+            + "index_revision_id, error_code, error_message, created_at, started_at, finished_at";
+    private static final String COLUMNS = JOB_FIELDS + ", chunks_done, chunks_total";
 
     private static final RowMapper<IngestionJob> ROW = IngestionJobRepository::map;
 
@@ -74,21 +74,39 @@ public class IngestionJobRepository {
     }
 
     public Optional<IngestionJob> findLatestForDocument(String documentId) {
-        return jdbc.query("SELECT " + COLUMNS + " FROM exobrain_ingestion_job "
-                        + "WHERE document_id = CAST(? AS uuid) ORDER BY created_at DESC, id DESC LIMIT 1",
-                ROW, documentId).stream().findFirst();
+        return jdbc.query(latestBy("document_id"), ROW, documentId).stream().findFirst();
     }
 
     /** KB 下每个文档的最新任务（文档列表一次查询即可带上状态，避免每个文档各轮询一次）。 */
     public Map<String, IngestionJob> latestForKnowledgeBase(String kbId) {
-        List<IngestionJob> jobs = jdbc.query("SELECT DISTINCT ON (document_id) " + COLUMNS
-                        + " FROM exobrain_ingestion_job WHERE kb_id = CAST(? AS uuid) "
-                        + "ORDER BY document_id, created_at DESC, id DESC", ROW, kbId);
+        List<IngestionJob> jobs = jdbc.query(latestBy("kb_id"), ROW, kbId);
         return jobs.stream().collect(Collectors.toMap(job -> job.documentId().toLowerCase(Locale.ROOT),
                 job -> job, (first, second) -> first));
     }
 
-    /**
+    private static String latestBy(String column) {
+        return """
+                WITH latest AS (
+                    SELECT DISTINCT ON (document_id) %s
+                    FROM exobrain_ingestion_job WHERE %s = CAST(? AS uuid)
+                    ORDER BY document_id, created_at DESC, id DESC
+                ), active_counts AS (
+                    SELECT c.doc_id, count(*)::int AS total
+                    FROM latest j
+                    JOIN chunk_bge_m3 c ON c.kb_id = j.kb_id AND c.doc_id = j.document_id
+                    LEFT JOIN exobrain_kb_index_state s ON s.kb_id = j.kb_id
+                    WHERE j.status = 'SUCCEEDED'
+                      AND c.revision_id IS NOT DISTINCT FROM s.active_revision_id
+                      AND (s.active_index_version IS DISTINCT FROM 'body-v1' OR s.active_revision_id IS NOT NULL)
+                    GROUP BY c.doc_id
+                )
+                SELECT %s,
+                    CASE WHEN status = 'SUCCEEDED' THEN COALESCE(total, 0) ELSE chunks_done END AS chunks_done,
+                    CASE WHEN status = 'SUCCEEDED' THEN COALESCE(total, 0) ELSE chunks_total END AS chunks_total
+                FROM latest LEFT JOIN active_counts ON doc_id = document_id
+                """.formatted(COLUMNS, column, JOB_FIELDS);
+    }
+
     /**
      * 短事务领取：只取到期的 {@code QUEUED}/{@code RETRY_WAIT}，或租约已过期的 {@code RUNNING}
      * （重启/崩溃恢复）。尝试次数达到上限的任务不领取（由 {@link #failExhausted} 收尾）。
@@ -143,7 +161,8 @@ public class IngestionJobRepository {
         return jdbc.update("UPDATE exobrain_ingestion_job SET status = ?, chunks_done = ?, chunks_total = ?,"
                         + " index_revision_id = CAST(? AS uuid), error_code = NULL, error_message = NULL,"
                         + " lease_owner = NULL, lease_expires_at = NULL, finished_at = NOW(), updated_at = NOW()"
-                        + " WHERE id = CAST(? AS uuid) AND fencing_token = ? AND status = ?",
+                        + " WHERE id = CAST(? AS uuid) AND fencing_token = ? AND status = ?"
+                        + " AND lease_expires_at > clock_timestamp()",
                 IngestionStatus.SUCCEEDED.name(), chunkCount, chunkCount, revisionId, jobId, fencingToken,
                 IngestionStatus.RUNNING.name()) > 0;
     }

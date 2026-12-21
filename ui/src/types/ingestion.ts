@@ -61,6 +61,7 @@ export interface IngestionStatusLabel {
 
 export function describeIngestionStatus(
   status?: string | null,
+  chunksTotal?: number | null,
 ): IngestionStatusLabel | null {
   switch (status) {
     case "QUEUED":
@@ -70,6 +71,9 @@ export function describeIngestionStatus(
     case "RETRY_WAIT":
       return { label: "等待重试", color: "warning", active: true, retryable: false };
     case "SUCCEEDED":
+      if (chunksTotal === 0) {
+        return { label: "未索引", color: "default", active: false, retryable: false };
+      }
       return { label: "可检索", color: "success", active: false, retryable: false };
     case "FAILED":
       return { label: "处理失败", color: "error", active: false, retryable: true };
@@ -85,11 +89,12 @@ export function describeIngestionStatus(
  * 不知道总量时只显示阶段，绝不生成虚假百分比。
  */
 export function ingestionProgressText(document: DocumentIngestionFields): string {
-  const stage = describeIngestionStatus(document.indexStatus);
+  const stage = describeIngestionStatus(document.indexStatus, document.chunksTotal);
   if (!stage) {
     return "—";
   }
-  if (stage.label === "可检索") {
+  if (document.indexStatus === "SUCCEEDED") {
+    if (document.chunksTotal === 0) return "当前索引中没有本篇片段";
     return document.chunksTotal
       ? `已完成 ${document.chunksTotal} / ${document.chunksTotal} 个片段`
       : "已完成";

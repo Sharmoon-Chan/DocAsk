@@ -30,6 +30,8 @@ public interface RetrievalIndexService {
     /** 原子发布候选（短事务）。 */
     PublishedIndex publish(IndexCandidate candidate);
 
+    PublishedIndex publishIngestion(IndexCandidate candidate, SourceRef document);
+
     /** 重建整个 KB：准备 → Embedding → 发布，失败时登记一条 FAILED 版本并保持旧索引可用。 */
     PublishedIndex rebuild(String kbId, List<SourceDocument> documents);
 

@@ -7,9 +7,13 @@ import com.kama.jchatmind.models.ModelKind;
 import com.kama.jchatmind.models.ModelRuntimeService;
 import com.kama.jchatmind.retrieval.ChunkDraft;
 import com.kama.jchatmind.retrieval.IndexCandidate;
+import com.kama.jchatmind.retrieval.IndexRevision;
 import com.kama.jchatmind.retrieval.IndexScope;
 import com.kama.jchatmind.retrieval.IndexVersion;
+import com.kama.jchatmind.retrieval.LegacyTitleIndexer;
+import com.kama.jchatmind.retrieval.PublishedIndex;
 import com.kama.jchatmind.retrieval.RetrievalIndexService;
+import com.kama.jchatmind.retrieval.SourceDocument;
 import com.kama.jchatmind.retrieval.SourceRef;
 import com.kama.jchatmind.retrieval.SourceText;
 import com.kama.jchatmind.service.DocumentStorageService;
@@ -23,7 +27,10 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
@@ -83,6 +90,29 @@ class IngestionJobRunnerTest {
         when(runtime.embed(any(), anyString())).thenReturn(new float[1024]);
 
         runner = new IngestionJobRunner(jobs, guard, publisher, indexService, catalog, runtime, storage, settings);
+    }
+
+    @Test
+    void publicationRecordsOnlyTheNewDocumentAndChecksAccessAfterWaitingForTheIndex() {
+        IngestionJob claimed = job(1, 3);
+        IngestionPublisher gate = new IngestionPublisher(jobs, guard, indexService, mock(LegacyTitleIndexer.class));
+        SourceDocument document = new SourceDocument(DOC, "doc.md", SourceText.normalize(CONTENT));
+        IndexCandidate candidate = indexService.prepareDocument(KB, document).withEmbeddings(List.of(new float[1024]));
+        IndexRevision revision = mock(IndexRevision.class);
+        when(revision.id()).thenReturn("published");
+        when(jobs.lockById(JOB)).thenReturn(Optional.of(claimed));
+        when(indexService.publishIngestion(candidate, new SourceRef(DOC, hash())))
+                .thenReturn(new PublishedIndex(revision, new IndexScope(IndexVersion.BODY_V1, "published"), 4, 12));
+        when(jobs.succeed(JOB, 1L, "published", 1)).thenReturn(true);
+
+        assertEquals(12, gate.publish(claimed, document, candidate).chunkCount());
+        verify(jobs).succeed(JOB, 1L, "published", 1);
+        verify(jobs, never()).succeed(JOB, 1L, "published", 12);
+
+        when(guard.evaluate(claimed)).thenReturn(null, IngestionErrorCode.ACCOUNT_DISABLED);
+        IngestionFailure denied = assertThrows(IngestionFailure.class, () -> gate.publish(claimed, document, candidate));
+        assertEquals(IngestionErrorCode.ACCOUNT_DISABLED, denied.code());
+        verify(jobs).succeed(JOB, 1L, "published", 1);
     }
 
     @Test

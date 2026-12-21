@@ -6,13 +6,13 @@ import com.kama.jchatmind.retrieval.LegacyTitleIndexer;
 import com.kama.jchatmind.retrieval.PublishedIndex;
 import com.kama.jchatmind.retrieval.RetrievalIndexService;
 import com.kama.jchatmind.retrieval.SourceDocument;
+import com.kama.jchatmind.retrieval.SourceRef;
 import com.kama.jchatmind.retrieval.SourceText;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
-import java.util.Locale;
 
 /**
  * 发布闸门：只有当前有效租约持有者能在<b>短事务</b>内确认源 hash、索引版本与资源状态后发布。
@@ -22,7 +22,7 @@ import java.util.Locale;
  *   <li>{@code SELECT ... FOR UPDATE} 锁住任务行，核对 {@code status=RUNNING}、{@code fencing_token}、
  *       {@code lease_owner} 与租约未过期——过期租约的旧 worker 即使晚收到模型响应也写不回来；</li>
  *   <li>重新检查账号状态、KB 归属、文档存在与文件 hash（不是只在任务开始时检查一次）；</li>
- *   <li>调用 03 的 {@link RetrievalIndexService#publish}：它会在同一事务里再核一次文档清单、
+ *   <li>调用 {@link RetrievalIndexService#publishIngestion}，在同一事务里核对活动文档清单、
  *       基础版本与模型绑定，然后原子切换活动版本；任何一步失败都保持旧索引可用。</li>
  * </ol>
  *
@@ -53,7 +53,10 @@ public class IngestionPublisher {
         if (!locked.kbId().equalsIgnoreCase(candidate.kbId())) {
             throw new IngestionFailure(IngestionErrorCode.PUBLISH_REJECTED);
         }
-        if (!containsDocument(candidate, locked.documentId())) {
+        SourceRef target = new SourceRef(locked.documentId(), locked.sourceHash());
+        if (candidate.chunks().isEmpty() || candidate.chunks().stream().anyMatch(chunk ->
+                !target.documentId().equalsIgnoreCase(chunk.documentId())
+                        || !target.sourceHash().equalsIgnoreCase(chunk.sourceHash()))) {
             throw new IngestionFailure(IngestionErrorCode.PUBLISH_REJECTED);
         }
         if (!source.documentId().equalsIgnoreCase(locked.documentId())
@@ -62,16 +65,18 @@ public class IngestionPublisher {
         }
         PublishedIndex published;
         try {
-            published = indexService.publish(candidate);
+            published = indexService.publishIngestion(candidate, target);
         } catch (IndexingException rejected) {
             throw classify(rejected);
         }
-        if (!jobs.succeed(locked.id(), claimed.fencingToken(), published.revision().id(), published.chunkCount())) {
+        requireLiveResources(locked);
+        int documentChunks = candidate.chunks().size();
+        if (!jobs.succeed(locked.id(), claimed.fencingToken(), published.revision().id(), documentChunks)) {
             // 同一事务内被拒绝：任务已被别的 worker 接手或已被取消，索引切换一并回滚。
             throw new IngestionFailure(IngestionErrorCode.LEASE_LOST);
         }
         log.info("导入任务发布完成: jobId={}, documentId={}, revisionId={}, chunks={}",
-                locked.id(), locked.documentId(), published.revision().id(), published.chunkCount());
+                locked.id(), locked.documentId(), published.revision().id(), documentChunks);
         return published;
     }
 
@@ -114,11 +119,6 @@ public class IngestionPublisher {
         if (blocked != null) {
             throw new IngestionFailure(blocked);
         }
-    }
-
-    private static boolean containsDocument(IndexCandidate candidate, String documentId) {
-        return candidate.sourceDocumentIds().stream()
-                .anyMatch(id -> id != null && id.toLowerCase(Locale.ROOT).equals(documentId.toLowerCase(Locale.ROOT)));
     }
 
     /** 03 的拒绝原因映射成有限的错误分类；不把原始异常文本返回给用户。 */
