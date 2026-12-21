@@ -5,18 +5,15 @@ Both access modes remain available:
 - [Guest access / 游客免登录](https://docask.sharmoon.cc.cd/)
 - [Account and password / 账号登录](https://docask.sharmoon.cc.cd/admin/)
 
-The earlier knowledge-base privacy template was verified with application image
-`exobrain:20261016-kb-privacy` and frontend release `20261016-kb-privacy`. The current
-production release is `exobrain:20261111-6c3292da4de2`, with retained frontend
-`source-answer-20261111-223318-c2eee0126e90`. The image-only hot upgrade preserved
-all three frozen v10 documents and active indexes. Targeted live and HTTP checks
-completed on November 11; ten reviewed showcases were published on November 12.
-The obsolete-v7 database and three document files were retired after a verified
-full sixteen-document backup on November 12. Candidate containers, database, role
-and document volume were archived then removed without restarting production;
-images and local history remain. Final public reads verified all thirteen
-documents and nineteen citations. Writes from the original showcase owner return
-403; a foreign visitor receives 404, with complete public histories unchanged.
+The [December 10 release](../docs/development/deliveries/status.md#21-任务11按12-10版手册完成rag后端上线2026-12-10)
+deployed `exobrain:20261210-36ea67dceca7` with hybrid retrieval and reranking
+enabled. Both refusal thresholds were left unset. The
+[December 13 catalog change](../docs/development/deliveries/status.md#kb-v11-release)
+kept that backend, replaced the project corpus with v11 and published ten
+reviewed conversations with 22 citations. The December 21 public UI check matched
+eight asset hashes to the `a6636ab` build. See the
+[verification notes](../docs/development/deliveries/13.md) for the scope of later local tests.
+
 Java is 21 and timezone is
 `Asia/Shanghai`. The backend uses Spring Boot 3.5.8, Spring AI 1.1.0,
 MyBatis and PostgreSQL 17 with pgvector; the UI uses React 19, TypeScript and
@@ -87,8 +84,11 @@ the repository and do not place experience-account credentials in public docs.
 ## Account and model upgrade
 
 Back up the database, documents, Compose and gateway configuration, private
-runtime settings and persistent model encryption key before upgrading. Apply
-only the additive migrations to an existing database; do not run the seed SQL:
+runtime settings and persistent model encryption key before upgrading. Run the
+seed SQL only on an empty installation. Apply only outstanding migrations in the
+order below. Schedule a maintenance window for the index changes. Migration 09
+drops the IVFFlat index and migration 10 computes a stored column for existing
+rows and builds a GIN index.
 
 ```bash
 cd /opt/exobrain
@@ -99,21 +99,23 @@ docker compose exec -T postgres psql -U exobrain -d exobrain -v ON_ERROR_STOP=1 
 docker compose exec -T postgres psql -U exobrain -d exobrain -v ON_ERROR_STOP=1 < deploy/migrations/20261017-05-runs.sql
 docker compose exec -T postgres psql -U exobrain -d exobrain -v ON_ERROR_STOP=1 < deploy/migrations/20261017-06-ingestion.sql
 docker compose exec -T postgres psql -U exobrain -d exobrain -v ON_ERROR_STOP=1 < deploy/migrations/20261017-07-durable-runs.sql
+docker compose exec -T postgres psql -U exobrain -d exobrain -v ON_ERROR_STOP=1 < deploy/migrations/20261111-01-source-answer-events.sql
+docker compose exec -T postgres psql -U exobrain -d exobrain -v ON_ERROR_STOP=1 < deploy/migrations/20261129-09-drop-ivfflat.sql
+docker compose exec -T postgres psql -U exobrain -d exobrain -v ON_ERROR_STOP=1 < deploy/migrations/20261130-10-keyword-search.sql
 docker compose exec -T postgres psql -U exobrain -d exobrain -v ON_ERROR_STOP=1 -c \
   'GRANT SELECT, INSERT, UPDATE, DELETE ON exobrain_user, exobrain_login_session, exobrain_resource_acl, exobrain_model, exobrain_model_state, exobrain_kb_embedding, exobrain_storage_cleanup, exobrain_index_revision, exobrain_kb_index_state, exobrain_run, exobrain_run_event, exobrain_ingestion_job, exobrain_chat_run_job TO exobrain_app;'
 ```
 
 The migration files may be placed in a release staging directory instead; adjust
-the input paths accordingly. All migrations are additive and repeatable: they add
+the input paths accordingly. The October migrations add
 accounts, sessions, ownership, model definitions, knowledge-base bindings, the
 versioned body index (revision + per-knowledge-base active state + chunk source
 columns), execution records, the ingestion job table and the durable conversation run queue,
 without recreating business tables. `20261017-03-body-index.sql` must run before
 `20261017-06-ingestion.sql` because the ingestion worker publishes through the
 revision tables it creates; `20261017-07-durable-runs.sql` needs `20261017-05-runs.sql`
-(it references `exobrain_run`).
-revision tables it creates. Existing rows are untouched: chunks without a
-revision stay on the legacy title index, and knowledge bases without an active
+(it references `exobrain_run`). Chunks without a revision stay on the
+legacy title index, and knowledge bases without an active
 revision keep their previous retrieval behaviour until an explicit rebuild.
 Private knowledge bases require recorded ownership even for administrators;
 the explicit public catalog remains shared. Data is not reassigned between users
@@ -275,14 +277,18 @@ or enable those tools for visitors; unsafe database and file-system tools are al
 rejected in account runs. The repaired demo executor explicitly registers only
 `KnowledgeTool`, `getDate`, `sourceAnswer` and `terminate`; it does not register
 file, database, email, city or weather tools. `SourceAnswerTool` is not a shared
-component and does not replace account-side delivery policies. It accepts only
-real source selections, evidence anchors and optional full/partial coverage, or a
-boolean insufficient signal after actual retrieval. The server renders complete
-source chunks and numbers, with a fixed notice for partial coverage. A model's
-coverage declaration does not establish semantic correctness.
+component and does not replace account-side delivery policies. It accepts a generated
+Markdown answer with up to three source selections and verbatim anchors from
+this run. The server checks access, sources, anchors and citation markers before
+assigning display numbers. Partial coverage, insufficient evidence and supported
+non-knowledge notices have fixed labels. A failed validation allows one repair.
+Source references may be shown as an explicit fallback. Verification of an
+anchor alone does not establish the correctness of the generated claim.
 The application and JVM timezone are `Asia/Shanghai`, including the date tool.
 
-The deployed 6c artifact has 469 unit passes and four existing environment skips
+### Historical verification from November 2026
+
+The November 6c artifact had 469 unit passes and four existing environment skips
 (473 total, package-r7). The 70 real PostgreSQL checks belong to postgres-r6;
 the database and index-related runtime classes are byte-identical in r7. This is
 not a fresh r7 PostgreSQL execution. Paragraph packing strictly advances the atom
@@ -338,17 +344,15 @@ backed up and retired the three obsolete public knowledge bases, retained chat
 text, and replaced the curated examples so their citations use current documents.
 Historical source files remain in the repository for reproducibility.
 
-The deployed release uses the [v10 project corpus](../docs/public-demo/v10-2026-11-11/manifest.json)
-and its [sourceAnswer prompt](../docs/public-demo/v10-2026-11-11/agent-system-prompt.md).
-The three document bodies remain frozen. The current prompt adds generic relation
-and combined-guarantee guidance; use the current manifest's prompt hash rather
-than the archived ded1 template hash. The prior 50-run code/corpus regression and
-the current thirteen-run representative prompt follow-up are reported separately.
-Resolve both KB placeholders only from the actual import receipt. v8/v9 remain
-preparation history, and historical v7 counts are not current production counts.
-The ten newly published showcases have nineteen citations and nine cited source
-documents; they preserve the actual production answers. Frozen bodies and earlier
-failed attempts must not be rewritten to manufacture a later result.
+### Current public corpus and indexing
+
+The [v11 project manifest](../docs/public-demo/v11-2026-12-10/manifest.json)
+lists three documents with 48 active chunks. The study collection has ten
+documents with 110 active chunks. The old v10 database entries were retired
+after a backup. Preserve the frozen files and the earlier
+[v10 verification record](../docs/development/deliveries/20261111-source-answer-fixes.md).
+The 150-chunk offline evaluation used the earlier corpus. Check the actual
+import receipts and approved agent configuration when updating the catalog.
 
 Indexing behaviour depends on which policy the knowledge base is on, and the two
 must not be mixed:

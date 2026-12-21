@@ -1,10 +1,10 @@
 # 问档 DocAsk
 
-在开源 [JChatMind](https://github.com/youngyangyang04/JChatMind) 基础上持续开发的 Spring AI Java Agent 系统。继承 **Think-Execute 循环 + 状态机**，新增持久化执行、后台权限、正文检索评测及资料原文交付。
+在开源 [JChatMind](https://github.com/youngyangyang04/JChatMind) 基础上持续开发的 Spring AI Java Agent 系统。继承 **Think-Execute 循环 + 状态机**，新增持久化执行、后台权限、混合检索与重排、基于证据的回答生成和原文定位。
 
 技术栈：Java 21 · Spring Boot 3.5.8 · Spring AI 1.1.0 · PostgreSQL 17 + pgvector · MyBatis · React 19 + TypeScript + Ant Design
 
-> **当前验收回填（2026-11-12）**：已上线、具可靠执行和证据验收的工程MVP，6c与公开两库13篇/150片段保持。单元473=469通过+4既有跳过，PG70为r6且r7相关类等价；新9run独立8通过/1问题、来源8/8与HTTP14通过。10真实精选/19引用、最终13原文和6项桌面UI均已核对，旧v7与候选完成归档清理。B14超时参考噪声保留；检索仍单路向量，BM25混检/重排/校准阈值未完成，详见[修复记录](docs/development/deliveries/20261111-source-answer-fixes.md)。
+> **公开体验**已启用向量与关键词混合检索、重排和带引用的生成回答。两个公开知识库共 13 篇、158 个活动片段，10 条精选含 22 处引用。可从[精选实录](https://docask.sharmoon.cc.cd/showcase)直接打开原文核对。详见[上线和浏览器验收记录](docs/development/deliveries/status.md#kb-v11-release)。
 
 > **名称说明**：产品对外名称是 **问档 DocAsk**。仓库历史代号、数据库名、表前缀（`exobrain_*`）、
 > 环境变量（`EXOBRAIN_IT_*`）、Cookie、部署目录 `/opt/exobrain` 与镜像标签仍沿用 `exobrain`，
@@ -35,18 +35,18 @@
 
 ## 公开示例资料
 
-2026-11-11已完成v10索引切换及6c代码热升级；当前公开资料为v10项目库和100题学习库：
+2026-12-13 完成项目资料 v11 切换和精选替换。下表按公开目录顺序列出当次核对过的活动索引。
 
 | 知识库 | 内容 | 对应发布的有效片段 |
 | --- | --- | --- |
-| [问档项目资料 v10](docs/public-demo/v10-2026-11-11/manifest.json) | 产品导览、工程案例、能力归属；3篇，包含原文交付、调用期限与分块严格进展的实现和边界 | 40 |
 | [高频八股学习整理](docs/interview-kb/xiaolin-2026-11-11/README.md) | 基于小林 coding 公开资料独立整理；10 篇、100 题，逐题保留官方参考链接 | 110 |
+| [问档项目资料 v11](docs/public-demo/v11-2026-12-10/manifest.json) | 产品导览、工程案例与能力归属 3 篇，各有 12、23、13 个活动片段 | 48 |
 
 八股主题包括 Java 基础与集合、并发、JVM、Spring、MySQL 索引与事务、Redis 数据结构与缓存、计算机网络和操作系统。整理稿不是原站镜像或官方答案，“高频”表达备考优先级。
 
-只有两份manifest的documents正文用于索引，提示词、测试清单、验收报告、README与manifest不上传。11-11 v7发布时备份清理原三个过时项目库及9篇文档；11-12又经完整备份删除退役v7库及其3篇文档，并完成文件清理，当前两库和10条精选保持。历史对话正文、本地v1/v7及其他冻结原件保留；已删旧库的原文入口不再可读。
+每个库只索引清单中 `documents` 列出的正文。提示词、题集、验收报告和清单本身不上传。v10 项目库已备份并从线上删除，历史消息和本地冻结原件保留。旧会话里指向退役库的原文已无法打开。
 
-[只读示例](https://docask.sharmoon.cc.cd/showcase)已于11-12实际发布10条核对通过的真实回答：9条full、1条明确partial，19处引用对应9份可读原文，原回答没有手改。2026-11-11 15:34的v7曾有10条精选与31次抽查，其[v7历史验收](docs/interview-kb/verification-20261111/README.md)和原失败记录保留；旧v7库已于11-12完成备份与退役删除。v8/v9准备稿和触发原件保留。新增100道学习问答不等于100题检索基准，下面的历史50题指标不作为新库成绩。
+[10 条只读示例](https://docask.sharmoon.cc.cd/showcase)来自切换后重新提问的真实会话，回答未经手工改写。其中一条明确提示资料只能覆盖部分问题。2026-12-14 的浏览器验收核对了全部 22 处引用的文件、来源哈希、行号与高亮文本。[旧版验收](docs/development/deliveries/20261111-source-answer-fixes.md)单独保留。
 
 在知识库的文档列表点击 Markdown 文件名或“预览”入口，可以打开只读内容并切换“预览 / 源码”。支持 UTF-8 编码的 `.md`、`.markdown` 文件，扩展名不区分大小写，原文件最大 **2 MiB（2,097,152 字节）**。源码视图显示文件原文；索引方式见下一条。
 
@@ -56,6 +56,10 @@
 游客只能预览已列入公开名单的知识库文档。登录后可以预览自己有权访问的文档，接口为 `/api/` 或 `/admin/api/`，均校验服务端会话和知识库权限；文档原文接口不返回服务器存储路径。接口与部署要求见 [Markdown 预览说明](deploy/README.md#markdown-preview)。
 
 ## 检索评测
+
+公开站使用下文任务 10 的 D 组检索流程。**v2 离线评测使用当时的 13 篇、150 个片段**，此后项目资料更新到了 v11。以下数字只描述各自冻结集上的检索表现，不能直接推算当前公开站的回答准确率。
+
+### v1 历史基线
 
 自建 50 题冻结评测集：40 题有答案、10 题资料不足，按语义问题组切成 dev 30 题和保留测试集 20 题。语料是 4 份文档（正文切块后 23 个片段），其中 1 份是刻意写入错误数字的干扰文档。只测检索，不调用生成模型；两种策略使用同一语料、同一 `BAAI/bge-m3`，每题取前 3 个片段。
 
@@ -70,7 +74,7 @@
 - **下一步看什么**：这40道有答案题的Hit@3已达1.000，但完整证据仍为43/44，且干扰片段可能同样进入前三条。还需改善首位排序、证据完整性和无答案拒答（10题在检索阶段仍不拒）。原文交付不会自动改变这些检索指标，后续策略要用可区分的新样本继续比较。
 - 口径定义、逐题差异和复现命令见 [`evaluation/README.md`](evaluation/README.md)。上表数字由离线测试固定：`python -m pytest evaluation/tests`。
 
-### SiliconFlow 新基线、重排与拒答（2026-11-30，待发布）
+### SiliconFlow 基线、重排与拒答（任务 09，2026-11-30）
 
 任务09已实现重排和校准拒答，并以同一冻结集（50题：有答案40、无答案10；dev 23+7、test 17+3）完成评测。向量端点从历史 `emrank.tech` 换成 **SiliconFlow** 的 `BAAI/bge-m3`，经产品路径重建4份文档/23个片段；每题一次召回20个候选，向量与 `BAAI/bge-reranker-v2-m3` 重排各取前3。以下为同一批候选的新对比，不能与上面的2026-10历史结果直接比较端点或策略收益。
 
@@ -90,15 +94,13 @@
 | 重排分 `t*=0.341`（严格小于才拒） | **2/3** | **0/17** | 达到拒掉≥2/3且误拒≤1/17，min-score取0.341（该上线决定已由任务10复核撤回，见下节） |
 | 距离 `d*=0.930`（严格大于才拒） | **3/3** | **2/17** | 误拒超门槛，max-distance继续留空 |
 
-上线时决定开启排序并设置min-score=0.341；max-distance只在关闭重排或降级时生效，留空使降级沿用现有不按阈值拒答的行为。仓库 `application.yaml` 仍为enabled=false、两个阈值为空，尚未部署，生产取值在发布时配置。dev分数阈值两侧各约0.23，而距离阈值到有答案上界约0.005、到无答案分隔边界约0.004。无答案样本仅dev7题/test3题，数字只说明方向。
-
-更正（11-30主负责人决定，2026-12-01补录）：上段为09-S5历史。任务10的v2复核已推翻min-score=0.341的上线决定，当前为开启排序和混合、两阈值留空；冻结阈值不改，也不在v2定新阈值。理由与配对证据见下节。
+任务 09 曾建议启用 `min-score=0.341`，任务 10 复核后撤回。无答案样本仅 dev 7 题、test 3 题。dev 分数阈值两侧各约 0.23，距离阈值到有答案上界约 0.005、到无答案分隔边界约 0.004。原始冻结记录保持不变。
 
 阈值使用题集原文作为检索词校准；生产KnowledgeTool的query通常由模型生成，只有模型在检索前失败时的服务端参考回退才用用户原话，分数分布可能不同。min-score即使过门槛，上线后仍须观察NO_MATCH比例和有答案题被拒的情况。完整dev/test指标、名次变化、冻结记录和限制见[评测说明第10节](evaluation/README.md#10-siliconflow成对排序与冻结拒答阈值任务092026-11-30)及[任务09交付记录](docs/development/deliveries/09.md)。
 
-### v2四组对比与发布取值修订（任务10，待发布）
+### v2 四组对比与公开站取值（任务 10，2026-12-10 上线）
 
-冻结语料v2是生产两公开知识库的13篇原文，经产品路径建150个chunk；60题含有答案50/无答案10，dev30+6、test20+4。固定每题向量20、关键词20、RRF-k=60、最终前3，同一轮60次embedding，B/D各一次独立重排。语料/题集与上方v1不同，不能将跨题集数字差直接归因于策略。以下**frozen-v1与body-window-v2数值一致**，分母均为50道有答案题：
+v2 于 2026-11-30 冻结，包含 v10 项目资料与学习库的 13 篇原文、150 个片段。60 题中 50 题有答案、10 题无答案，dev 30+6、test 20+4。每题向量和关键词各取 20 个候选，RRF-k=60，最终取前 3。同一轮共 60 次 embedding，B 和 D 分别重排。下表的 `frozen-v1` 与 `body-window-v2` 两种口径数值一致，分母均为 50 道有答案题。
 
 | 组别 | Hit@1（题数） | Hit@3（题数） | MRR@3 |
 | --- | --- | --- | --- |
@@ -116,9 +118,9 @@
 
 混合主要增加gold候选池覆盖 **53/55→55/55**，q2-028、q2-041只靠关键词进入融合池；B/D的cross-chunk双证据前3覆盖都为3/5。关键词路 **60/60** 题撞满20条上限：OR查询平均31.55个词，包含「什么」「为什么」等二元词，在150块里筛选作用很弱。样本小、有同组题，不能将配对数字或门槛通过当作生产泛化保证。
 
-09固定阈值0.341的v2复核：B test拒掉 **4/4**、误拒 **8/20**；D拒掉 **4/4**、误拒 **7/20**（Wilson 95%区间约18%～57%）；dev两组均误拒 **6/30**，test口语改写题两组均误拒 **4/4**。生产语料相同且检索词多由模型改写，误拒风险真实，因此撤回分数阈值上线决定。冻结值和存档不改，v2无答案题仅10道，不定新阈值，排序仍纳入发布。
+用任务 09 的固定阈值 0.341 复核 v2，B 组在 test 拒掉 **4/4**、误拒 **8/20**，D 组拒掉 **4/4**、误拒 **7/20**（Wilson 95% 区间约 18%～57%）。dev 两组均误拒 **6/30**，test 口语改写题两组均误拒 **4/4**。线上检索词多由模型改写，存在误拒风险，因此撤回分数阈值上线决定。冻结值和存档不改，v2 无答案题仅 10 道，不定新阈值。
 
-**当前发布取值：rerank.enabled=true、hybrid.enabled=true、rerank.min-score留空、max-distance留空。** 仓库application.yaml仍两开关false、两阈值为空，本轮未部署。完整dev/test、分类、配对方法与限制见[评测说明第11节](evaluation/README.md#11-v2四组评测与上线决定修订任务1011-30决定2026-12-01补录待发布)、[ADR 0009](docs/adr/0009-keyword-and-hybrid-retrieval.md)及[任务10收尾](docs/development/deliveries/10.md#5-结论与收尾)。
+**公开站已启用 `rerank.enabled=true` 和 `hybrid.enabled=true`，`rerank.min-score` 与 `max-distance` 均留空。** 仓库 `application.yaml` 默认关闭两项开关。完整评测、配对方法与限制见[评测说明第 11 节](evaluation/README.md#11-v2四组评测与上线决定修订任务1011-30决定2026-12-01补录待发布)、[ADR 0009](docs/adr/0009-keyword-and-hybrid-retrieval.md)与[任务 10 收尾](docs/development/deliveries/10.md#5-结论与收尾)。实际迁移、配置和三题冒烟见[上线记录第 21 节](docs/development/deliveries/status.md#21-任务11按12-10版手册完成rag后端上线2026-12-10)。
 
 ---
 
@@ -126,20 +128,20 @@
 
 本项目的普通对话示例完成一次模型请求；Agent 运行时则循环执行“决策 → 工具执行 → 结果回填”。模型根据已获得的信息，决定继续取资料、使用工具，还是交付最终答复。
 
-### 修复版公开知识检索的流程示意
+### 公开知识检索与回答
 
 ```text
 用户询问项目实现
 → think：选择 KnowledgeTool，提供获准知识库 ID 与查询文本
-→ execute：检索并回填结构化片段（含文档、章节与行号范围），保存工具调用记录
-→ think：调用 sourceAnswer，选择来源ID、连续原文锚点及full/partial覆盖状态
-→ 服务端：核验本轮来源、锚点和权限，完整展示命中片段并生成编号；部分覆盖显示固定提示
-→ execute：完成交付确认；正文是资料原文，来源可打开核对
+→ execute 通过向量与关键词召回、RRF 融合和重排得到带文档、章节和行号的片段
+→ think 根据本轮证据生成 Markdown 答案，调用 sourceAnswer 提交正文、来源和连续原文锚点
+→ 服务端核验访问权限、来源、锚点与引用标记，生成编号
+→ 用户阅读回答，点击引用打开原文并核对高亮范围
 ```
 
-这是已部署公开运行时的流程示意。非法交付允许一次修正；已有检索时可给明确的原文参考，没有既有本轮来源时仅显示未确认服务提示。受限检索仍按权限执行，故障不能被当作已经证明资料不存在。原文交付保留片段内的条件和例外，partial只表明模型声明尚未覆盖部分，不证明语义正确。`CityTool`和`WeatherTool`只是非生产示例；getDate读取真实日期，复合日期与知识问题继续检索。
+交付校验失败时允许修正一次。仍未通过且有可用证据时，系统会明确标注“原文参考”。模型声明 `partial` 时，回答附带部分覆盖提示。来源和格式校验无法证明每句话都被原文支持。仅询问日期时使用 `getDate`，日期和知识复合问题还会继续检索。
 
-当前[v10提示词模板](docs/public-demo/v10-2026-11-11/agent-system-prompt.md)增加了通用的关系、组合保证与成立前提的检索规则，模板指纹见[清单的prompt字段](docs/public-demo/v10-2026-11-11/manifest.json)。三篇知识正文保持冻结；旧ded1模板和其完整50次候选回归保留，当前提示词的13次代表复验单独记录，不能将旧50次运行当作当前提示词成绩。
+公开助手于 2026-12-08 切换到[基于证据生成回答](docs/development/deliveries/20261208-generated-answer-hotfix.md)，12-13 更新知识库范围和检索说明。提示词变更、15 题验收和 10 条精选的替换过程见[项目资料 v11 发布记录](docs/development/deliveries/status.md#kb-v11-release)。
 
 ---
 
@@ -149,7 +151,7 @@
 
 | 路径 | 触发 | 代码位置 |
 |---|---|---|
-| **公开原文交付** | `sourceAnswer`选择本轮来源，服务端校验并交付完整原文 | `think()` / `execute()` |
+| **公开回答交付** | `sourceAnswer` 提交带证据的生成回答或固定提示，服务端校验后交付 | `think()` / `execute()` |
 | **兼容答复通道** | 账号/旧策略下按实际工具使用`directAnswer`或`groundedAnswer` | `think()` / `execute()` |
 | **自然终止** | 模型这一轮没调工具，且已经产出面向用户的答复 | `think()` / `step()` |
 | **主动终止** | 执行 `terminate`，并检查是否已经给出答复 | `execute()` |
@@ -213,7 +215,7 @@ Spring AI 的内部工具执行可以接管工具调用与结果回填。本项�
 
 `chunk_bge_m3` 保存正文片段和 1024 维向量。当前只对 Markdown（`.md` / `.markdown`）自动解析与索引。新库使用 `body-v1`：按章节与正文长度切块，以章节路径和正文生成向量，记录来源哈希、行号与索引 revision；查询只读取该库已发布的活动 revision。未重建的旧库保留标题向量策略。
 
-基线建表脚本配置 `ivfflat (embedding vector_l2_ops)`；任务09另有独立迁移删除该近似索引，避免扩大候选数时静默漏召回，生产尚未应用。入库和查询使用同一 Embedding 绑定与维度。检索返回结构化来源，答复工具只接受本轮真实检索产生的引用 ID。重排与校准拒答、关键词混合检索已实现，仓库默认关闭，结果及当前发布取值见「检索评测」和[status.md第19节](docs/development/deliveries/status.md#19-任务10混合检索决定与分数阈值撤回11-30主负责人决定2026-12-01补录待发布)；PDF/Word解析仍未实现。
+生产库于 2026-12-10 执行任务 09、10 迁移，删除基线的 IVFFlat 近似索引，增加正文 `search_tsv` 生成列和 GIN 索引。入库和查询使用同一 Embedding 绑定与维度。检索范围限定在获准的知识库和活动版本。策略与拒答阈值见[检索评测](#检索评测)。尚不支持 PDF 和 Word 解析。
 
 ---
 
@@ -223,7 +225,7 @@ Spring AI 的内部工具执行可以接管工具调用与结果回填。本项�
 
 ### 1. 区分决策输出与最终答复
 
-公开SOURCE_EXTRACTIVE策略不展示模型改写的正文，只接受来源选择或真实检索后的不足信号。服务端由同一来源生成完整片段与编号，固定不足提示不拼模型reason。旧directAnswer/content回退仅存在于相应兼容策略，不能作为公开旁路。
+公开策略沿用内部名称 `SOURCE_EXTRACTIVE`。生成回答须将正文中的引用标记与本轮一到三项来源及连续原文锚点对应。检索后资料不足时，服务端展示固定提示。澄清、超范围及不支持的操作也有单独的固定提示。公开策略禁止用旧的 `directAnswer` 或普通消息绕过交付校验。
 
 ### 2. SSE 推送中断与历史恢复
 
@@ -274,9 +276,16 @@ docker exec -i jchatmind-postgres psql -U postgres -d jchatmind -v ON_ERROR_STOP
 docker exec -i jchatmind-postgres psql -U postgres -d jchatmind -v ON_ERROR_STOP=1 < deploy/migrations/20261014-accounts.sql
 docker exec -i jchatmind-postgres psql -U postgres -d jchatmind -v ON_ERROR_STOP=1 < deploy/migrations/20261014-models.sql
 docker exec -i jchatmind-postgres psql -U postgres -d jchatmind -v ON_ERROR_STOP=1 < deploy/migrations/20261016-storage-cleanup.sql
+docker exec -i jchatmind-postgres psql -U postgres -d jchatmind -v ON_ERROR_STOP=1 < deploy/migrations/20261017-03-body-index.sql
+docker exec -i jchatmind-postgres psql -U postgres -d jchatmind -v ON_ERROR_STOP=1 < deploy/migrations/20261017-05-runs.sql
+docker exec -i jchatmind-postgres psql -U postgres -d jchatmind -v ON_ERROR_STOP=1 < deploy/migrations/20261017-06-ingestion.sql
+docker exec -i jchatmind-postgres psql -U postgres -d jchatmind -v ON_ERROR_STOP=1 < deploy/migrations/20261017-07-durable-runs.sql
+docker exec -i jchatmind-postgres psql -U postgres -d jchatmind -v ON_ERROR_STOP=1 < deploy/migrations/20261111-01-source-answer-events.sql
+docker exec -i jchatmind-postgres psql -U postgres -d jchatmind -v ON_ERROR_STOP=1 < deploy/migrations/20261129-09-drop-ivfflat.sql
+docker exec -i jchatmind-postgres psql -U postgres -d jchatmind -v ON_ERROR_STOP=1 < deploy/migrations/20261130-10-keyword-search.sql
 ```
 
-基础脚本创建业务表、`vector` 扩展、索引和默认 Agent；迁移补充账号、会话、资源归属、模型目录和文件清理队列。已有数据库升级时只执行尚未应用的迁移，不重复执行带默认数据的基础脚本。
+以上顺序用于新建的本地数据库。基础脚本写入默认数据。已有数据库升级时先备份，只执行尚未应用的迁移。任务 09 会删除 IVFFlat 索引，任务 10 会计算已有行的生成列并建立索引，需预留锁表时间和磁盘空间。
 
 ### 3. 配置并启动后端
 
