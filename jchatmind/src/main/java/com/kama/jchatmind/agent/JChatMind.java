@@ -2,8 +2,10 @@ package com.kama.jchatmind.agent;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.kama.jchatmind.citation.AnswerCitation;
 import com.kama.jchatmind.citation.CitationRegistry;
+import com.kama.jchatmind.citation.CitationRegistry.RegisteredCitation;
 import com.kama.jchatmind.converter.ChatMessageConverter;
 import com.kama.jchatmind.execution.RunEventStatus;
 import com.kama.jchatmind.execution.RunEventType;
@@ -42,6 +44,7 @@ import org.springframework.util.StringUtils;
 
 import java.util.ArrayList;
 import java.time.Instant;
+import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -937,7 +940,7 @@ public class JChatMind {
 
         while (true) {
             Prompt prompt = repairSourceIds.isEmpty()
-                    ? Prompt.builder().chatOptions(chatOptions).messages(chatMemory.get(chatSessionId)).build()
+                    ? Prompt.builder().chatOptions(chatOptions).messages(answerMessages()).build()
                     : selectedSourcePrompt();
             sendStatus(SseMessage.Type.AI_THINKING, "正在思考下一步动作…");
             try {
@@ -989,6 +992,70 @@ public class JChatMind {
                         + deliveryRepairContext()));
             }
         }
+    }
+
+    /** 只裁剪首次生成用的消息副本。补检、修正、追踪与回退仍可使用完整的已登记结果。 */
+    private List<Message> answerMessages() {
+        List<Message> history = chatMemory.get(chatSessionId);
+        if (retrievalRounds != 1 || deliveryRepairUsed || deliveryPolicy() != DeliveryPolicy.SOURCE_EXTRACTIVE
+                || history.isEmpty() || !(history.getLast() instanceof ToolResponseMessage batch)) {
+            return history;
+        }
+        var calls = batch.getResponses();
+        int limit = GroundedAnswerAssembler.MAX_EXTRACTIVE_SOURCES;
+        if (calls.size() < 2 || calls.size() > limit
+                || calls.stream().anyMatch(call -> !CitationRegistry.KNOWLEDGE_TOOL_NAME.equals(call.name()))) {
+            return history;
+        }
+
+        var ranked = citationRegistry.registered().stream()
+                .filter(hit -> isSourceAuthorized(hit.kbId()))
+                .sorted(Comparator.comparingInt(RegisteredCitation::rank)
+                        .thenComparingInt(RegisteredCitation::retrievalSequence))
+                .toList();
+        if (ranked.size() <= limit) return history;
+        var chosen = new ArrayList<RegisteredCitation>();
+        // 先让每次查询都有证据。同一片段在多个查询命中时，只保留一个完整 ID。
+        for (var call : calls) {
+            ranked.stream().filter(hit -> hit.toolCallId().equals(call.id()) && !alreadySelected(chosen, hit))
+                    .findFirst().ifPresent(chosen::add);
+        }
+        if (chosen.size() != calls.size()) return history;
+        while (chosen.size() < limit) {
+            var next = ranked.stream().filter(hit -> !alreadySelected(chosen, hit))
+                    .min(Comparator.comparing(hit -> sameSection(chosen, hit)));
+            if (next.isEmpty()) break;
+            chosen.add(next.get());
+        }
+
+        Set<String> visible = chosen.stream().map(RegisteredCitation::citationId).collect(Collectors.toSet());
+        List<ToolResponseMessage.ToolResponse> projected = new ArrayList<>();
+        for (var call : calls) {
+            try {
+                JsonNode result = JSON.readTree(call.responseData());
+                if (!(result.path("hits") instanceof ArrayNode hits)) return history;
+                for (int i = hits.size() - 1; i >= 0; i--) {
+                    if (!visible.contains(hits.get(i).path("citationId").asText())) hits.remove(i);
+                }
+                projected.add(new ToolResponseMessage.ToolResponse(call.id(), call.name(), result.toString()));
+            } catch (com.fasterxml.jackson.core.JsonProcessingException malformed) {
+                return history;
+            }
+        }
+        List<Message> messages = new ArrayList<>(history);
+        messages.set(messages.size() - 1, ToolResponseMessage.builder().responses(projected).build());
+        return messages;
+    }
+
+    private static boolean alreadySelected(List<RegisteredCitation> chosen, RegisteredCitation candidate) {
+        return chosen.stream().anyMatch(hit -> hit.kbId().equals(candidate.kbId())
+                && hit.chunkId().equals(candidate.chunkId()));
+    }
+
+    private static boolean sameSection(List<RegisteredCitation> chosen, RegisteredCitation candidate) {
+        return !candidate.source().headingPath().isEmpty() && chosen.stream().anyMatch(hit ->
+                hit.kbId().equals(candidate.kbId()) && hit.source().documentId().equals(candidate.source().documentId())
+                        && hit.source().headingPath().equals(candidate.source().headingPath()));
     }
 
     /** 原始检索历史及被拒草稿都含超出选择范围的 ID。仅为重写构造独立上下文。 */

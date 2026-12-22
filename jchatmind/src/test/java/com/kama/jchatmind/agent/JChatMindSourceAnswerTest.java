@@ -29,6 +29,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.messages.AssistantMessage;
+import org.springframework.ai.chat.messages.ToolResponseMessage;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.model.Generation;
 import org.springframework.ai.chat.prompt.Prompt;
@@ -82,13 +83,81 @@ class JChatMindSourceAnswerTest {
         return generatedRound("bad", UNTRUSTED + " {{cite:ret-1:1}} {{cite:ret-1:2}}", "ret-1:1", "前置条件");
     }
 
-    @Test
-    @DisplayName("两轮重复命中时只用三条已选原文重写，丢弃未选来源和被拒草稿")
-    void repairUsesOnlyVerifiedSelectionAcrossRetrievals() throws Exception {
-        String second = JSON.writeValueAsString(RetrievalEnvelope.ok("ret-2", List.of(
+    private static String secondHits() throws Exception {
+        return JSON.writeValueAsString(RetrievalEnvelope.ok("ret-2", List.of(
                 hit("ret-2:1", "chunk-d", NEW_TEXT, 1, 12, 12),
                 hit("ret-2:2", "chunk-b", EXCLUDED_TEXT, 2, 7, 7),
                 hit("ret-2:3", "chunk-e", "另一个未选片段", 3, 15, 15))));
+    }
+
+    private static List<String> visibleIds(Prompt prompt) throws Exception {
+        var ids = new ArrayList<String>();
+        for (var message : prompt.getInstructions()) {
+            if (message instanceof ToolResponseMessage batch) {
+                for (var response : batch.getResponses()) {
+                    var envelope = JSON.readValue(response.responseData(), RetrievalEnvelope.class);
+                    envelope.hits().forEach(hit -> ids.add(hit.citationId()));
+                }
+            }
+        }
+        return ids;
+    }
+
+    @Test
+    void firstAnswerKeepsTopHitsAndPrefersAnotherSectionWithoutRenumbering() throws Exception {
+        var inherited = new RetrievalHit("ret-1:3", "chunk-c", KB, 3, SELECTED_TEXT,
+                new SourceLocation(DOC, "合成资料", List.of("继承"), "hash-c", 9, 9),
+                "body-v1", "revision-1", RetrievalHit.METRIC_L2, 0.5);
+        String first = JSON.writeValueAsString(RetrievalEnvelope.ok("ret-1", List.of(
+                hit("ret-1:1", "chunk-a", SOURCE, 1, 3, 5),
+                hit("ret-1:2", "chunk-b", EXCLUDED_TEXT, 2, 7, 7), inherited)));
+        var draft = JSON.createObjectNode().put("answer", SELECTED_TEXT + " {{cite:ret-1:3}} "
+                + NEW_TEXT + " {{cite:ret-2:1}}");
+        var sources = draft.putArray("sources");
+        sources.addObject().put("citationId", "ret-2:1").put("evidenceQuote", "新增能力");
+        sources.addObject().put("citationId", "ret-1:3").put("evidenceQuote", "基础循环");
+        var scenario = scenario(first, response("", List.of(knowledgeCall("k1"), knowledgeCall("k2"))),
+                toolRound("direct", "sourceAnswer", draft.toString()));
+        scenario.knowledge.laterEnvelopes.add(secondHits());
+        scenario.runtime.run();
+
+        assertEquals(List.of("ret-1:1", "ret-1:3", "ret-2:1"), visibleIds(scenario.runtime.prompts.get(1)));
+        assertEquals(SELECTED_TEXT + " [1] " + NEW_TEXT + " [2]", onlyAnswer(scenario).getContent());
+        assertTrue(scenario.saved.stream().anyMatch(message -> first.equals(message.getContent())));
+        assertEquals(2, scenario.runtime.modelCalls.get());
+    }
+
+    @Test
+    void followUpRetrievalRetainsFullHistoryAndNewEvidence() throws Exception {
+        var scenario = scenario(firstHits(), response("", List.of(knowledgeCall("k1"), knowledgeCall("k2"))),
+                knowledgeRound("k3"), generatedRound("final", "补检 {{cite:ret-3:1}}", "ret-3:1", "补检证据"));
+        scenario.knowledge.laterEnvelopes.add(secondHits());
+        scenario.knowledge.laterEnvelopes.add(JSON.writeValueAsString(RetrievalEnvelope.ok("ret-3",
+                List.of(hit("ret-3:1", "chunk-f", "补检证据", 1, 20, 20)))));
+        scenario.runtime.run();
+
+        assertEquals(List.of("ret-1:1", "ret-1:2", "ret-2:1"), visibleIds(scenario.runtime.prompts.get(1)));
+        assertEquals(List.of("ret-1:1", "ret-1:2", "ret-1:3", "ret-2:1", "ret-2:2", "ret-2:3", "ret-3:1"),
+                visibleIds(scenario.runtime.prompts.get(2)));
+        assertEquals("补检 [1]", onlyAnswer(scenario).getContent());
+    }
+
+    @Test
+    void firstAnswerSkipsRepeatedChunkAcrossCallsAndKeepsTheNextDistinctHit() throws Exception {
+        var scenario = scenario(firstHits(), response("", List.of(knowledgeCall("k1"), knowledgeCall("k2"))),
+                sourceRound("final", "ret-1:1", "前置条件"));
+        scenario.knowledge.laterEnvelopes.add(JSON.writeValueAsString(RetrievalEnvelope.ok("ret-2", List.of(
+                hit("ret-2:1", "chunk-a", SOURCE, 1, 3, 5),
+                hit("ret-2:2", "chunk-d", NEW_TEXT, 2, 12, 12)))));
+        scenario.runtime.run();
+        assertEquals(List.of("ret-1:1", "ret-1:2", "ret-2:2"), visibleIds(scenario.runtime.prompts.get(1)));
+        assertEquals(1, onlyAnswer(scenario).getMetadata().getCitations().size());
+    }
+
+    @Test
+    @DisplayName("两轮重复命中时只用三条已选原文重写，丢弃未选来源和被拒草稿")
+    void repairUsesOnlyVerifiedSelectionAcrossRetrievals() throws Exception {
+        String second = secondHits();
         String sources = """
                 [{"citationId":"ret-2:1","evidenceQuote":"新增能力"},
                  {"citationId":"ret-1:3","evidenceQuote":"基础循环"},

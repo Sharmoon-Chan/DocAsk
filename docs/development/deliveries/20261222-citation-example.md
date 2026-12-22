@@ -1,5 +1,72 @@
 # 2026-12-22 原文引用示例校验修复
 
+## 首次回答的证据选择与集成复测
+
+本轮从 `codex/citation-example` 的 `d95ff2c` 开始，开工时工作区干净。原题固定检索复测共启动 8 次，7 次首答通过，另 1 次验收脚本中断。已完成的 7 次平均耗时 4.28 秒。上轮同题 5 次均需要修正，平均耗时 7.01 秒。两轮为不同时间的小样本，耗时包括模型请求，不能外推到总体流量。
+
+### 实施范围
+
+- 首轮有 2 或 3 次同批知识检索且已授权候选超过 3 条时，按每次查询的排名选择首个尚未选中的片段。按知识库和片段 ID 去重。剩余位置优先给其他章节，同等条件按排名、检索顺序取舍。章节按知识库、文档和非空标题路径区分。
+- 只修改首答请求中的工具消息副本。原始命中、排名、完整引用 ID、服务端登记和持久化记录保留。若无法给每个查询选出独立证据，则保留原始上下文。单次查询、混合工具、补检和修正继续沿用已有流程。
+- 选择依据是排名和章节覆盖。低排名的同章片段可能含有必要信息。模型可以补检，另有按已选证据重写的机会。测试验证了补检时能看见原来的 6 条命中和新增证据。此次未对其他题型进行召回评估。
+
+### 原题与真实模型
+
+沿用下节的原题、C 组命中、模型和调用参数。本地 JShell 适配器从 Spring AI Prompt 的实际工具响应中读取命中，沿用上轮首答系统提示和工具定义。调用 DeepSeek 生成答案，模拟检索与保存。每次自动选中片段 0、1、2，保留第一组第 1、3 名和第二组第 1 名的原 ID。前 6 次使用上一轮的固定 UUID，后 2 次分别生成新 UUID。
+
+| 轮次 | 请求毫秒 | 完整会话毫秒 | tokens | 结果 |
+| --- | ---: | ---: | ---: | --- |
+| 1 | 3819 | 4082 | 4314 | 首答通过 |
+| 2 | 3290 | 3328 | 4287 | 首答通过 |
+| 3 | 646 | — | 3306 | 返回的单个工具调用未匹配 sourceAnswer，脚本进入普通修正路径后中断 |
+| 4 | 3675 | 3941 | 4332 | 首答通过 |
+| 5 | 3584 | 3625 | 4375 | 首答通过 |
+| 6 | 6386 | 6424 | 4347 | 首答通过 |
+| 7 | 3926 | 4167 | 4417 | 新 UUID，首答通过 |
+| 8 | 4183 | 4415 | 4452 | 新 UUID，首答通过 |
+
+7 次首答均无越出所选列表的 ID，仅保存一条答复，3 张卡片均有可见编号，包含上游继承、新增能力、手动 Agent 循环、持久化队列及固定代码示例。第 3 次的临时适配器只识别受限重写的消息结构，无法判定该会话的最终交付结果。补上普通修正的消息处理后继续第 4 次，保留第 3 次中断记录。
+
+另做了两组仅在临时请求中生效的探索。调整字段顺序的 2 次仍各有 2 个未选标记，均经重写通过。位置标记实验的 2 次能完成格式映射，但存在把其他片段内容标到已选编号的风险。最终代码沿用完整 ID 协议。探索与复测共调用 14 次真实对话接口，返回用量合计 64,248 tokens，可能产生费用。
+
+### 检查记录
+
+定向用例、全量单测及 PostgreSQL 集成命令如下。实际顺序为定向、集成、全量单测。
+
+~~~powershell
+. .\scripts\load-env.ps1; Push-Location jchatmind
+try {
+    .\mvnw.cmd -o -Punit '-Dtest=GroundedAnswerAssemblerTest,JChatMindSourceAnswerTest,CitationRegistryTest,AnswerFormatGuardTest' test 2>&1 | Select-String '^\[ERROR\]|^\[WARNING\]|^WARNING:|VM warning|Tests run:|BUILD ' | ForEach-Object { $_.Line }
+    $testExit=$LASTEXITCODE
+} finally { Pop-Location }
+exit $testExit
+~~~
+
+~~~powershell
+. .\scripts\load-env.ps1; $env:EXOBRAIN_IT_REQUIRE_DATABASE='true'
+$env:EXOBRAIN_REAL_EMBEDDING_BASE_URL='https://api.siliconflow.cn/v1'
+$env:EXOBRAIN_REAL_EMBEDDING_API_KEY=$env:EXOBRAIN_EVAL_EMBEDDING_API_KEY
+if ($env:EXOBRAIN_IT_JDBC_URL -notmatch '^jdbc:postgresql://(127[.]0[.]0[.]1|localhost):15432/[a-zA-Z_0-9]+$') {throw 'Unexpected database target'}
+if (!$env:EXOBRAIN_REAL_EMBEDDING_API_KEY) {throw 'Missing embedding configuration'}
+powershell -ExecutionPolicy Bypass -File scripts\check.ps1 -PostgresIt -RequireDatabase 2>&1 | Select-String 'Tests run:|BUILD |^\[ERROR\]|^\[WARNING\]|WARNING:|VM warning|cleanup warning|^\[INFO\] Running|real embedding published|^PASS |^exit:' | ForEach-Object {$_.Line}
+exit $LASTEXITCODE
+~~~
+
+~~~powershell
+. .\scripts\load-env.ps1; powershell -ExecutionPolicy Bypass -File scripts\check.ps1 -Unit 2>&1 | Select-String '^\[WARNING\]|^\[ERROR\]|^WARNING:|VM warning|BUILD |^\[INFO\] Tests run:.*(GroundedAnswerAssemblerTest|JChatMindSourceAnswerTest|CitationRegistryTest|AnswerFormatGuardTest)|^PASS |^exit:' | ForEach-Object {$_.Line}
+exit $LASTEXITCODE
+~~~
+
+~~~text
+[INFO] Tests run: 154, Failures: 0, Errors: 0, Skipped: 0
+[INFO] Tests run: 90, Failures: 0, Errors: 0, Skipped: 0
+PASS  real PostgreSQL integration (-Ppostgres-it)
+[WARNING] Tests run: 698, Failures: 0, Errors: 0, Skipped: 4
+PASS  backend unit profile (-Punit)
+~~~
+
+三次构建均为 BUILD SUCCESS。全量单测 694 项通过，4 项为 Windows 符号链接限制，已核对 XML。集成测试 8 个类共 90 项通过，含真实 SiliconFlow 向量调用，6 份合成文档共 17 个片段，结束时本地 exobrain_it_ 隔离库残留 0 个。提示包括既有的 Mockito 自加载、Byte Buddy 动态加载、类共享及 Git 换行转换。查找工具源码时误用了 KnowledgeTool.java，实际文件为 KnowledgeTools.java。差异空白检查通过。未连接生产服务或生产数据库。
+
 ## 正文引用超出已选来源时的受限重写
 
 本轮从 `codex/citation-example` 的 `0d0b33d` 开始，开工时工作区干净。沿用分支上已有的 13-F7 候选镜像准备记录。工作范围为本地来源答复流程、单测和本文。
