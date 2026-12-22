@@ -1,5 +1,73 @@
 # 2026-12-22 原文引用示例校验修复
 
+## 2026-12-23 混合检索回归与候选包验收
+
+**结论：可推送功能分支供审查，不能据此切换生产。** 本轮在 `codex/citation-example` 上从 `66e0bf7` 开始，开工时工作区干净。只改回归测试和本记录，不改业务代码、生产配置或冻结资产。两组 HTTP 测试都由脚本决定检索和交付，只有第二组接入真实向量服务，不能当作真实对话模型自主检索通过。
+
+### 回归和集成
+
+[公开来源执行循环测试](../../../jchatmind/src/test/java/com/kama/jchatmind/agent/JChatMindSourceAnswerTest.java#L190) 增加 10 个执行项：同批 `OK / NO_MATCH / UNAVAILABLE` 全部 6 种排列、无命中与不可用两种次序、整批不可用且修正和兜底检索均失败、两次检索之间混入日期工具。核对模型上下文、调用与响应 ID、保存顺序、检索事件及错误分类、唯一用户答复和来源编号。整批不可用不得当成无命中成功交付。
+
+| 口径 | 通过 | 失败 / 错误 | 跳过 |
+| --- | ---: | ---: | ---: |
+| 引用专项（包含在单测中） | 172 | 0 / 0 | 0 |
+| 后端单测（73 份 XML，716 项） | 712 | 0 / 0 | 4 |
+| PostgreSQL 集成首次执行（60 项） | 46 | 4 / 10 | 0 |
+| PostgreSQL 集成原样重跑、收尾复测（8 份 XML） | 各 90 | 各 0 / 0 | 0 |
+
+- 最初 3 项新增测试均因把 `sourceAnswer` 回执也计入检索批次而失败。改为单独断言回执名称和调用 ID，再逐条核对其余工具消息，3/3 通过，随后扩展到 10 项。4 项跳过来自 Windows 不可创建符号链接；Mockito、Byte Buddy、JVM 类共享、Git 换行提示为已知情况。
+- 首次集成 10 个错误的底层异常均为 `java.net.BindException: Address already in use`。容器未重启，未确认端口持续耗尽，亦未证明另外 4 个断言失败均由此导致。未改系统网络配置。末轮真实向量服务处理 6 份合成文档，发布 17 个片段；检查 `exobrain_it_` 前缀临时库为 0。
+
+### 隔离候选与 HTTP 回读
+
+从 383 个跟踪文件复制到 Git 忽略的 `output/rc-citation-66e0bf7/`，含当前测试文件（Git blob `1a0f40e98ae46fd716b416cd53c4058fc7fdde1e`），不复制旧 target 或开发配置。JDK 21 离线构建通过。JAR 内 418 个应用条目（含 410 个 class）与隔离编译目录逐字节一致，含 149 个依赖 JAR。另核对 3 个关键 class 与本地测试编译目录一致、未带入开发配置。不要误用仓库原 target 旧包或基于 `a00fcd5` 的 F7 镜像。
+
+| 本机文件（未提交） | 字节 | SHA-256 |
+| --- | ---: | --- |
+| `app.jar` | 63,076,687 | `5610aab2f2b1dc93031c49379eab4fe62955b21a92f72a46c3fc4aedb64c5c05` |
+| `failover-spi.jar` | 23,417 | `1262cc628f1e24d242f92c127a9f541b7c9c67cc0f5aaac4a7ebb5471bb0b222` |
+| `verify_guest.py`（增加真实向量模式后） | 26,457 | `1db5208c8344dc9da8ac9219bc0e6a08c0a3f6b4132a79e8858cbf3c8eeb3459` |
+
+按[发布记录](release-rag-20261201.md#L545)提取 SPI，5 个 class 和服务声明的 CRC 与字节均匹配；仅挂载正确 SPI 时 `loader=null active=true`，未挂载、路径缺失均为 `CLASS_NOT_FOUND`。新包摘要与[历史完整记录](status.md#L579)一致；[F7 记录](13.md#L181)中仅 62 位的摘要不能作为旧包校验依据，本次未复核服务器原件。
+
+在 `127.0.0.1` 启动候选包，使用一次性 PostgreSQL 库、基线及 10 个迁移。经管理 API 导入 2 库 3 份合成 Markdown，重启后由游客提交问题。检查运行状态、消息 ID、工具顺序、回读一致性、卡片与本轮真实命中、文档和原文行号。原题沿用用户问法，不是原线上语料。两组各 5/5 通过，均停止 JVM 并删除各自临时库。
+
+| 每组场景 | 脚本对话次数 | 检索次数 | 卡片数 | 验收结果 |
+| --- | ---: | ---: | ---: | --- |
+| 能力归属原题 | 2 | 2 | 2 | 行内代码示例保留，真实编号可回读 |
+| 跨库正序、反序 | 各 2 | 各 2 | 各 2 | 两序正文一致，卡片与原文对应 |
+| 首答引用未选来源 | 3 | 2 | 1 | 仅已选证据进入修正，交付 partial |
+| 连续两次错误短引 | 3 | 2 | 2 | 首答和修正各被拒一次，按预期仅回退一次，错误草稿未交付 |
+
+每组 12 次脚本对话、10 次检索、9 张卡片。第一组使用模拟向量；第二组通过本地适配器请求 SiliconFlow `BAAI/bge-m3`，13 次向量请求成功（3 次入库和 10 次查询，可能计费）。应用、持久队列、检索和原文回读均走实际实现。两组都没有让真实大模型做工具选择或生成正文。
+
+**过程与限制。** 首次 HTTP 可访问时管理员及模型目录可能尚未初始化（观察到 `0|f`），过早登录返回 401。脚本改为等待初始化完成。模型替身最初假定有 `Content-Length`，分块请求导致 `TypeError`，异常诊断还触发过 `UnboundLocalError`，已修正。一次跨库场景在 120 秒内仍为 RUNNING；改为持续消费 JVM 输出后在相同超时下通过，未独立证明根因。排查期间命令转义、输出分页、PowerShell 参数与工具调用错误均在复核时更正，不计作成功用例。
+
+未配置验收对话模型的环境变量，未用其他服务密钥代替。下文 15 题正反序是真实对话模型配固定检索快照，与本次对照互补，不能合并视为全链路通过。D5 缺少 E77 的既有检索缺口仍保留。生产切换前需补真实对话模型驱动的候选 HTTP 原题和跨库验收，确认最终发布提交、镜像与恢复条件。未合并、推送、部署或访问生产。
+
+### 复核命令
+
+在仓库根目录执行；以下列出实际子命令，省略输出筛选和退出码转发。隔离目录、脚本与探针仅在本机留存，单独拉取分支不能直接复跑这两组 HTTP。集成仅针对本地 Docker 的 `127.0.0.1:15432`；真实向量模式和集成可能产生服务费用。
+
+~~~powershell
+git status; git branch --show-current; git log -1 --oneline
+. .\scripts\load-env.ps1; powershell -ExecutionPolicy Bypass -File scripts\check.ps1 -Unit
+. .\scripts\load-env.ps1; $env:EXOBRAIN_IT_REQUIRE_DATABASE='true'
+if ($env:EXOBRAIN_IT_JDBC_URL -notmatch '^jdbc:postgresql://(127[.]0[.]0[.]1|localhost):15432/[a-zA-Z_0-9]+$') {throw 'Unexpected database target'}
+if (!$env:EXOBRAIN_EVAL_EMBEDDING_API_KEY) {throw 'Missing embedding configuration'}
+$env:EXOBRAIN_REAL_EMBEDDING_BASE_URL='https://api.siliconflow.cn/v1'
+$env:EXOBRAIN_REAL_EMBEDDING_API_KEY=$env:EXOBRAIN_EVAL_EMBEDDING_API_KEY
+powershell -ExecutionPolicy Bypass -File scripts\check.ps1 -PostgresIt -RequireDatabase
+. .\scripts\load-env.ps1; $rc='output/rc-citation-66e0bf7'; Push-Location (Join-Path $rc 'jchatmind')
+try {
+    .\mvnw.cmd -o -Punit '-Dtest=GroundedAnswerAssemblerTest,JChatMindSourceAnswerTest,CitationRegistryTest,AnswerFormatGuardTest' test
+    if ($LASTEXITCODE) {throw 'focused tests failed'}
+    .\mvnw.cmd -o -Punit package
+} finally { Pop-Location }
+. .\scripts\load-env.ps1; & 'D:\Soft\Python\Anaconda5.3.0\python.exe' -B 'output/rc-citation-66e0bf7/verify_guest.py'
+. .\scripts\load-env.ps1; & 'D:\Soft\Python\Anaconda5.3.0\python.exe' -B 'output/rc-citation-66e0bf7/verify_guest.py' --real-vector
+~~~
+
 ## 恢复首答证据覆盖并稳定同批查询顺序
 
 分支 `codex/citation-example`，开工时 `git status` 显示工作区干净，`git branch --show-current` 和 `git log -1 --oneline` 确认起点为 `b777cdb Restore full retrieval context for first answers`。下文的旧版实测指 `4ff12d4` 首答裁剪版。此次在 b777cdb 的完整上下文基础上补齐同批排序、修正限制和正反序验证。

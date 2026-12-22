@@ -8,6 +8,7 @@ import com.kama.jchatmind.agent.tools.TerminateTool;
 import com.kama.jchatmind.converter.ChatMessageConverter;
 import com.kama.jchatmind.execution.RunEventRecord;
 import com.kama.jchatmind.execution.RunEventSink;
+import com.kama.jchatmind.execution.RunEventStatus;
 import com.kama.jchatmind.execution.RunEventType;
 import com.kama.jchatmind.execution.RunRecorder;
 import com.kama.jchatmind.model.dto.ChatMessageDTO;
@@ -16,7 +17,9 @@ import com.kama.jchatmind.model.response.CreateChatMessageResponse;
 import com.kama.jchatmind.models.ModelCallException;
 import com.kama.jchatmind.models.ModelCallFailure;
 import com.kama.jchatmind.retrieval.RetrievalEnvelope;
+import com.kama.jchatmind.retrieval.RetrievalErrorCode;
 import com.kama.jchatmind.retrieval.RetrievalHit;
+import com.kama.jchatmind.retrieval.RetrievalStatus;
 import com.kama.jchatmind.retrieval.SourceLocation;
 import com.kama.jchatmind.runs.RunCancelledException;
 import com.kama.jchatmind.runs.RunLeaseLostException;
@@ -182,6 +185,162 @@ class JChatMindSourceAnswerTest {
         assertEquals(2, scenario.runtime.modelCalls.get());
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"012", "021", "102", "120", "201", "210"})
+    void mixedRetrievalOutcomesKeepEvidenceAndExecutionTrace(String order) throws Exception {
+        var missing = searchCall("empty", KB, "a-no-match");
+        var success = searchCall("found", KB, "b-hit");
+        var unavailable = searchCall("offline", KB, "c-unavailable");
+        var calls = List.of(missing, success, unavailable);
+        var results = List.of(JSON.writeValueAsString(RetrievalEnvelope.noMatch("ret-2", RetrievalErrorCode.NO_MATCH)),
+                firstHits(), unavailableResult("ret-3"));
+        var executed = order.chars().mapToObj(digit -> calls.get(digit - '0')).toList();
+        var returned = order.chars().mapToObj(digit -> results.get(digit - '0')).toList();
+        var scenario = scenario(returned.getFirst(), response("", executed),
+                generatedRound("done", "上游保留基础循环。 {{cite:ret-1:3}}", "ret-1:3", "基础循环"));
+        scenario.knowledge.laterEnvelopes.addAll(returned.subList(1, returned.size()));
+        var events = recordEvents(scenario);
+
+        scenario.runtime.run();
+
+        var prompt = scenario.runtime.prompts.get(1);
+        assertBatch(prompt, calls, results);
+        assertEquals(List.of("ret-1:1", "ret-1:2", "ret-1:3"), visibleIds(prompt));
+        assertEquals(returned, savedBatchBeforeDelivery(scenario, executed));
+        var retrievals = events.stream().filter(event -> event.type() == RunEventType.RETRIEVAL).toList();
+        assertEquals(executed.stream().map(AssistantMessage.ToolCall::id).toList(),
+                retrievals.stream().map(RunEventRecord::toolCallId).toList());
+        for (int index = 0; index < returned.size(); index++) {
+            var envelope = JSON.readValue(returned.get(index), RetrievalEnvelope.class);
+            assertEquals(envelope.retrievalId(), retrievals.get(index).retrievalId());
+            assertEquals(envelope.status().name(), retrievals.get(index).detail());
+            boolean failed = envelope.status() == RetrievalStatus.UNAVAILABLE;
+            assertEquals(failed ? RunEventStatus.FAILED : RunEventStatus.SUCCEEDED, retrievals.get(index).status());
+            assertEquals(failed ? RetrievalErrorCode.RETRIEVAL_UNAVAILABLE : null, retrievals.get(index).errorCode());
+        }
+        assertEquals(List.of(3), scenario.retrievalCountsAtAnswer);
+        assertEquals(2, scenario.runtime.modelCalls.get());
+        var answer = onlyAnswer(scenario);
+        assertEquals("上游保留基础循环。 [1]", answer.getContent());
+        assertEquals(List.of("ret-1:3"), answer.getMetadata().getCitations().stream().map(card -> card.citationId()).toList());
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void emptyAndUnavailableResultsAllowOnlyTheFixedNotice(boolean emptyFirst) throws Exception {
+        var calls = List.of(searchCall("empty", KB, "a-empty"), searchCall("offline", KB, "b-offline"));
+        var results = List.of(JSON.writeValueAsString(RetrievalEnvelope.noMatch("ret-1", RetrievalErrorCode.NO_MATCH)),
+                unavailableResult("ret-2"));
+        var executed = emptyFirst ? calls : calls.reversed();
+        var returned = emptyFirst ? results : results.reversed();
+        var scenario = scenario(returned.getFirst(), response("", executed),
+                toolRound("done", "sourceAnswer", "{\"insufficient\":true}"));
+        scenario.knowledge.laterEnvelopes.add(returned.getLast());
+
+        scenario.runtime.run();
+
+        assertBatch(scenario.runtime.prompts.get(1), calls, results);
+        assertTrue(visibleIds(scenario.runtime.prompts.get(1)).isEmpty());
+        assertEquals(returned, savedBatchBeforeDelivery(scenario, executed));
+        assertEquals(List.of(2), scenario.retrievalCountsAtAnswer);
+        assertEquals(2, scenario.runtime.modelCalls.get());
+        var answer = onlyAnswer(scenario);
+        assertEquals(GroundedAnswerAssembler.INSUFFICIENT_PREFIX, answer.getContent());
+        assertTrue(answer.getMetadata().getCitations() == null || answer.getMetadata().getCitations().isEmpty());
+    }
+
+    @Test
+    void unavailableBatchCannotBeReportedAsNoMatchEvenAfterRepair() throws Exception {
+        var calls = List.of(searchCall("second", KB, "b"), searchCall("first", KB, "a"));
+        var scenario = scenario(unavailableResult("ret-2"), response("", calls),
+                toolRound("initial", "sourceAnswer", "{\"insufficient\":true}"),
+                toolRound("retry", "sourceAnswer", "{\"insufficient\":true}"));
+        scenario.knowledge.laterEnvelopes.add(unavailableResult("ret-1"));
+        scenario.knowledge.laterEnvelopes.add(unavailableResult("ret-3"));
+        var events = recordEvents(scenario);
+
+        runAllowingFailure(scenario);
+
+        assertEquals(AgentState.ERROR, scenario.runtime.state());
+        assertTrue(answerMessages(scenario.saved).isEmpty());
+        assertEquals(3, scenario.runtime.modelCalls.get());
+        assertEquals(3, scenario.knowledge.calls.get());
+        assertEquals(List.of("RETRIEVAL_REQUIRED", "RETRIEVAL_REQUIRED"), events.stream()
+                .filter(event -> event.type() == RunEventType.DELIVERY_REPAIR).map(RunEventRecord::errorCode).toList());
+        assertEquals(List.of("ret-2", "ret-1", "ret-3"), events.stream()
+                .filter(event -> event.type() == RunEventType.RETRIEVAL && event.status() == RunEventStatus.FAILED)
+                .map(RunEventRecord::retrievalId).toList());
+        assertTrue(events.stream().noneMatch(event -> event.type() == RunEventType.ANSWER_FALLBACK));
+    }
+
+    private static String unavailableResult(String retrievalId) throws Exception {
+        return JSON.writeValueAsString(RetrievalEnvelope.unavailable(retrievalId, RetrievalErrorCode.RETRIEVAL_UNAVAILABLE));
+    }
+
+    @Test
+    void dateBetweenSearchesPreservesMixedBatchAndUsesOnlyKnowledgeCitations() throws Exception {
+        var calls = List.of(searchCall("first", KB, "z-first"),
+                new AssistantMessage.ToolCall("date", "function", "getDate", "{}"),
+                searchCall("last", KB, "a-last"));
+        var scenario = scripted(firstHits(), List.of(step(response("", calls)),
+                step(generatedRound("done", "新增能力 {{cite:ret-2:1}}", "ret-2:1", "新增能力"))),
+                () -> { }, null, "今天几号，并说明新增能力？");
+        scenario.knowledge.laterEnvelopes.add(secondHits());
+
+        scenario.runtime.run();
+
+        var saved = savedBatchBeforeDelivery(scenario, calls);
+        assertEquals(firstHits(), saved.getFirst());
+        assertTrue(saved.get(1).contains("2026-11-11"));
+        assertEquals(secondHits(), saved.getLast());
+        assertBatch(scenario.runtime.prompts.get(1), calls, saved);
+        assertEquals(1, scenario.date.calls.get());
+        assertEquals(List.of(2), scenario.retrievalCountsAtAnswer);
+        assertEquals(2, scenario.runtime.modelCalls.get());
+        var answer = onlyAnswer(scenario);
+        assertEquals("查询时日期：2026-11-11。\n\n新增能力 [1]", answer.getContent());
+        assertEquals(List.of("ret-2:1"), answer.getMetadata().getCitations().stream().map(card -> card.citationId()).toList());
+    }
+
+    private static void assertBatch(Prompt prompt, List<AssistantMessage.ToolCall> calls, List<String> data) {
+        var history = prompt.getInstructions();
+        var request = assertInstanceOf(AssistantMessage.class, history.get(history.size() - 2));
+        assertEquals(calls, request.getToolCalls());
+        var responses = assertInstanceOf(ToolResponseMessage.class, history.getLast()).getResponses();
+        assertEquals(calls.size(), responses.size());
+        for (int index = 0; index < calls.size(); index++) {
+            assertEquals(calls.get(index).id(), responses.get(index).id());
+            assertEquals(calls.get(index).name(), responses.get(index).name());
+            assertEquals(data.get(index), responses.get(index).responseData());
+        }
+    }
+
+    private static List<String> savedBatchBeforeDelivery(Scenario scenario, List<AssistantMessage.ToolCall> executed) {
+        var tools = scenario.saved.stream().filter(message -> message.getRole() == ChatMessageDTO.RoleType.TOOL).toList();
+        assertEquals(executed.size() + 1, tools.size());
+        var delivery = tools.getLast().getMetadata().getToolResponse();
+        assertEquals("sourceAnswer", delivery.name());
+        assertEquals("done", delivery.id());
+        var batch = tools.subList(0, executed.size());
+        for (int index = 0; index < executed.size(); index++) {
+            var response = batch.get(index).getMetadata().getToolResponse();
+            assertEquals(executed.get(index).id(), response.id());
+            assertEquals(executed.get(index).name(), response.name());
+            assertEquals(response.responseData(), batch.get(index).getContent());
+        }
+        return batch.stream().map(ChatMessageDTO::getContent).toList();
+    }
+
+    private static List<RunEventRecord> recordEvents(Scenario scenario) {
+        List<RunEventRecord> events = new ArrayList<>();
+        scenario.runtime.attachRun(new RunRecorder("run-test", new RunEventSink() {
+            public void append(RunEventRecord event) { events.add(event); }
+            public void touch(String runId) { }
+            public void setAnswerMessageId(String runId, String answerId) { }
+        }, System.nanoTime()));
+        return events;
+    }
+
     @Test
     void firstAnswerKeepsAllRetrievedEvidenceBeforeSourceSelection() throws Exception {
         var inherited = new RetrievalHit("ret-1:3", "chunk-c", KB, 3, SELECTED_TEXT,
@@ -253,12 +412,7 @@ class JChatMindSourceAnswerTest {
         Scenario scenario = scenario(firstHits(),
                 response("", List.of(knowledgeCall("k1"), knowledgeCall("k2"))), initial, repaired);
         scenario.knowledge.laterEnvelopes.add(second);
-        List<RunEventRecord> events = new ArrayList<>();
-        scenario.runtime.attachRun(new RunRecorder("run-test", new RunEventSink() {
-            public void append(RunEventRecord event) { events.add(event); }
-            public void touch(String runId) { }
-            public void setAnswerMessageId(String runId, String answerId) { }
-        }, System.nanoTime()));
+        var events = recordEvents(scenario);
 
         scenario.runtime.run();
 
@@ -378,12 +532,7 @@ class JChatMindSourceAnswerTest {
         Scenario scenario = scenario(envelope(), knowledgeRound("knowledge"),
                 generatedRound("bad-1", "SENSITIVE_DRAFT [1]", "ret-1:1", "前置条件"),
                 generatedRound("bad-2", "SENSITIVE_DRAFT {{cite:ret-1:1}}", "ret-1:1", "不存在的锚点"));
-        List<RunEventRecord> events = new ArrayList<>();
-        scenario.runtime.attachRun(new RunRecorder("run-test", new RunEventSink() {
-            public void append(RunEventRecord event) { events.add(event); }
-            public void touch(String runId) { }
-            public void setAnswerMessageId(String runId, String answerId) { }
-        }, System.nanoTime()));
+        var events = recordEvents(scenario);
         scenario.runtime.run();
         var failures = events.stream().filter(e -> e.type() == RunEventType.DELIVERY_REPAIR).toList();
         assertEquals(List.of("RAW_CITATION", "QUOTE_MISMATCH"), failures.stream().map(RunEventRecord::errorCode).toList());
