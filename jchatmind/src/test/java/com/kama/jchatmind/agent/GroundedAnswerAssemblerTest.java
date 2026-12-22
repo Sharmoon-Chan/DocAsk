@@ -18,6 +18,65 @@ class GroundedAnswerAssemblerTest {
     private static final String KB = "10000000-0000-0000-0000-000000000001";
     private static final String DOC = "20000000-0000-0000-0000-000000000001";
 
+    private static final String ORIGINAL = "模型根据本轮检索证据生成Markdown答案，并用`{{cite:…}}`标记关联来源。";
+
+    @Test
+    void preservesVerbatimCitationExampleWithoutNumberingIt() throws Exception {
+        var registry = registry(hit("ret-1:1", "chunk-a", ORIGINAL, 1, 23, 23));
+        var result = GroundedAnswerAssembler.assembleGenerated(
+                ORIGINAL + " {{cite:ret-1:1}} " + ORIGINAL,
+                List.of(statement(null, "ret-1:1", "模型根据本轮检索证据生成Markdown答案")),
+                registry, KB::equals, false);
+        assertEquals(ORIGINAL + " [1] " + ORIGINAL, result.body());
+        assertEquals(List.of("ret-1:1"), result.citations().stream().map(c -> c.citationId()).toList());
+    }
+
+    @Test
+    void exampleRequiresAVisibleCitationToTheSourceContainingIt() throws Exception {
+        var registry = registry(hit("ret-1:1", "chunk-a", ORIGINAL, 1, 23, 23),
+                hit("ret-1:2", "chunk-b", "另一段资料", 2, 24, 24));
+        var sources = List.of(statement(null, "ret-1:1", ORIGINAL), statement(null, "ret-1:2", "另一段资料"));
+        var missing = assertThrows(InvalidAnswerFormatException.class, () ->
+                GroundedAnswerAssembler.assembleGenerated(ORIGINAL, sources, registry, KB::equals, false));
+        assertEquals(InvalidAnswerFormatException.Reason.MISSING_CITATION, missing.reason());
+        var unused = assertThrows(InvalidAnswerFormatException.class, () ->
+                GroundedAnswerAssembler.assembleGenerated(ORIGINAL + " {{cite:ret-1:2}}", sources, registry, KB::equals, false));
+        assertEquals(InvalidAnswerFormatException.Reason.INVALID_CITATION, unused.reason());
+    }
+
+    @Test
+    void exampleDoesNotExemptOtherMarkersFromValidation() throws Exception {
+        var registry = registry(hit("ret-1:1", "chunk-a", ORIGINAL, 1, 23, 23));
+        var sources = List.of(statement(null, "ret-1:1", ORIGINAL));
+        String answer = ORIGINAL + " {{cite:ret-1:1}} ";
+        for (String extra : List.of("{{cite:…}}", "`{{cite:unknown}}`", "{{cite:ret-1:2}}", "{{cite: }}")) {
+            var invalid = assertThrows(InvalidAnswerFormatException.class, () ->
+                    GroundedAnswerAssembler.assembleGenerated(answer + extra, sources, registry, KB::equals, false));
+            assertEquals(InvalidAnswerFormatException.Reason.INVALID_CITATION, invalid.reason(), extra);
+        }
+        var hidden = assertThrows(InvalidAnswerFormatException.class, () ->
+                GroundedAnswerAssembler.assembleGenerated(answer + "`{{cite:ret-1:1}}`", sources, registry, KB::equals, false));
+        assertEquals(InvalidAnswerFormatException.Reason.HIDDEN_CITATION, hidden.reason());
+    }
+
+    @Test
+    void exampleStillRequiresRegisteredAuthorizedEvidenceAndExactQuote() throws Exception {
+        var registry = registry(hit("ret-1:1", "chunk-a", ORIGINAL, 1, 23, 23));
+        String answer = ORIGINAL + " {{cite:ret-1:1}}";
+        var valid = statement(null, "ret-1:1", ORIGINAL);
+        var revoked = assertThrows(InvalidAnswerFormatException.class, () ->
+                GroundedAnswerAssembler.assembleGenerated(answer, List.of(valid), registry, ignored -> false, false));
+        assertEquals(InvalidAnswerFormatException.Reason.UNKNOWN_SOURCE, revoked.reason());
+        var unknown = assertThrows(InvalidAnswerFormatException.class, () ->
+                GroundedAnswerAssembler.assembleGenerated(answer, List.of(valid, statement(null, "fake", ORIGINAL)),
+                        registry, KB::equals, false));
+        assertEquals(InvalidAnswerFormatException.Reason.UNKNOWN_SOURCE, unknown.reason());
+        var mismatch = assertThrows(InvalidAnswerFormatException.class, () ->
+                GroundedAnswerAssembler.assembleGenerated(answer, List.of(statement(null, "ret-1:1", "伪造原文")),
+                        registry, KB::equals, false));
+        assertEquals(InvalidAnswerFormatException.Reason.QUOTE_MISMATCH, mismatch.reason());
+    }
+
     @Test
     @DisplayName("生成答案按真实来源排序编号，模型选择顺序不能错配正文")
     void generatedAnswerBindsEachClaimToItsActualSource() throws Exception {

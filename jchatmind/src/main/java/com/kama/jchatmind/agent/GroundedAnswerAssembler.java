@@ -38,6 +38,8 @@ final class GroundedAnswerAssembler {
     static final int MAX_EXTRACTIVE_SOURCES = 3;
     private static final Pattern SOURCE_MARKER = Pattern.compile("\\{\\{cite:([^{}\\s]+)}}");
 
+    private static final String CITATION_EXAMPLE = "`{{cite:…}}`";
+
     /** 模型交付的一条陈述：一句话 + 一个来源 ID + 一段原文短引。 */
     record Statement(String text, String citationId, String evidenceQuote) {
     }
@@ -69,9 +71,16 @@ final class GroundedAnswerAssembler {
             throw new InvalidAnswerFormatException(InvalidAnswerFormatException.Reason.RAW_CITATION);
         }
         boolean[] protectedCharacters = MarkdownRegions.protectedCharacters(answer);
+        boolean[] code = answer.contains(CITATION_EXAMPLE) ? MarkdownRegions.codeCharacters(answer) : null;
+        Set<Integer> examples = new HashSet<>();
         Matcher marker = SOURCE_MARKER.matcher(answer);
         Set<String> used = new HashSet<>();
         while (marker.find()) {
+            // 仅保留原文中的固定代码示例。任何实际 ID 仍须经过下方的身份和可见性校验。
+            if (code != null && code[marker.start()] && answer.startsWith(CITATION_EXAMPLE, marker.start() - 1)) {
+                examples.add(marker.start());
+                continue;
+            }
             String id = marker.group(1);
             if (!ids.contains(id)) {
                 throw new InvalidAnswerFormatException(InvalidAnswerFormatException.Reason.INVALID_CITATION);
@@ -89,6 +98,10 @@ final class GroundedAnswerAssembler {
         }
         // All candidates were validated above. Drop only valid unused sources, then relabel the used set.
         ids = ids.stream().filter(used::contains).toList();
+        if (!examples.isEmpty() && ids.stream().noneMatch(id ->
+                registered(registry, id).content().contains(CITATION_EXAMPLE))) {
+            throw new InvalidAnswerFormatException(InvalidAnswerFormatException.Reason.INVALID_CITATION);
+        }
         CitationRegistry.Resolution resolution = registry.resolve(ids, isSourceAuthorized);
         Map<String, Integer> labels = new LinkedHashMap<>();
         for (int index = 0; index < ids.size(); index++) {
@@ -100,6 +113,7 @@ final class GroundedAnswerAssembler {
         StringBuilder body = new StringBuilder();
         List<Integer> citationOffsets = new ArrayList<>();
         while (marker.find()) {
+            if (examples.contains(marker.start())) continue;
             Integer label = labels.get(marker.group(1));
             String numbered = "[" + label + "]";
             marker.appendReplacement(body, Matcher.quoteReplacement(numbered));
