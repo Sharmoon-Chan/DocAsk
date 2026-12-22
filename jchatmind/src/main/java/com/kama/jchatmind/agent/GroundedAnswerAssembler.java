@@ -120,11 +120,23 @@ final class GroundedAnswerAssembler {
             citationOffsets.add(body.length() - numbered.length());
         }
         marker.appendTail(body);
-        boolean[] renderedProtected = MarkdownRegions.protectedCharacters(body.toString());
-        if (citationOffsets.stream().anyMatch(offset -> renderedProtected[offset])) {
+        String prefix = partial ? PARTIAL_PREFIX + "\n\n" : "";
+        String strippedLeading = body.toString().stripLeading();
+        int removed = body.length() - strippedLeading.length();
+        String rendered = prefix + strippedLeading.stripTrailing();
+        boolean[] renderedProtected = MarkdownRegions.protectedCharacters(rendered);
+        if (citationOffsets.stream().anyMatch(offset -> renderedProtected[prefix.length() + offset - removed])) {
             throw new InvalidAnswerFormatException(InvalidAnswerFormatException.Reason.HIDDEN_CITATION);
         }
-        String rendered = (partial ? PARTIAL_PREFIX + "\n\n" : "") + body.toString().strip();
+        if (!examples.isEmpty()) {
+            boolean[] renderedCode = MarkdownRegions.codeCharacters(rendered);
+            Matcher remaining = SOURCE_MARKER.matcher(rendered);
+            while (remaining.find()) {
+                if (!renderedCode[remaining.start()]) {
+                    throw new InvalidAnswerFormatException(InvalidAnswerFormatException.Reason.INVALID_CITATION);
+                }
+            }
+        }
         AnswerFormatGuard.verify(rendered, resolution.citations().size());
         return new Assembled(rendered, resolution.citations(), verified.notices(), false);
     }

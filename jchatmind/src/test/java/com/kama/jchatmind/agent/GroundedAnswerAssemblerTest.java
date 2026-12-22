@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -19,6 +20,55 @@ class GroundedAnswerAssemblerTest {
     private static final String DOC = "20000000-0000-0000-0000-000000000001";
 
     private static final String ORIGINAL = "模型根据本轮检索证据生成Markdown答案，并用`{{cite:…}}`标记关联来源。";
+
+    @Test
+    void rejectsExampleThatLeavesCodeAfterTrimmingIndentation() throws Exception {
+        var registry = registry(hit("ret-1:1", "chunk-a", ORIGINAL, 1, 23, 23));
+        var sources = List.of(statement(null, "ret-1:1", ORIGINAL));
+        String answer = "    \\`{{cite:…}}`\n\n结论 {{cite:ret-1:1}}";
+        var invalid = assertThrows(InvalidAnswerFormatException.class, () ->
+                GroundedAnswerAssembler.assembleGenerated(answer, sources, registry, KB::equals, false));
+        assertEquals(InvalidAnswerFormatException.Reason.INVALID_CITATION, invalid.reason());
+    }
+
+    @Test
+    void rejectsCitationsHiddenBeforeOrAfterRendering() throws Exception {
+        var registry = registry(hit("ret-1:1", "chunk-a", ORIGINAL, 1, 23, 23));
+        var sources = List.of(statement(null, "ret-1:1", ORIGINAL));
+        for (String answer : List.of("    ~~~\n\n结论 {{cite:ret-1:1}}",
+                "    ~~~\n\n" + ORIGINAL + " {{cite:ret-1:1}}",
+                "    结论 {{cite:ret-1:1}}", ORIGINAL + " {{cite:ret-1:1}}(doc)")) {
+            for (boolean partial : List.of(false, true)) {
+                var hidden = assertThrows(InvalidAnswerFormatException.class, () ->
+                        GroundedAnswerAssembler.assembleGenerated(answer, sources, registry, KB::equals, partial));
+                assertEquals(InvalidAnswerFormatException.Reason.HIDDEN_CITATION, hidden.reason(), answer);
+            }
+        }
+    }
+
+    @Test
+    void retainsVisibleLabelsAroundExamplesWithPartialPrefixAndWhitespace() throws Exception {
+        var registry = registry(hit("ret-1:1", "chunk-a", ORIGINAL, 1, 23, 23),
+                hit("ret-1:2", "chunk-b", "另一段资料", 2, 24, 24));
+        var sources = List.of(statement(null, "ret-1:2", "另一段资料"), statement(null, "ret-1:1", ORIGINAL));
+        String example = "`{{cite:…}}`";
+        var answer = GroundedAnswerAssembler.assembleGenerated(
+                "\n  {{cite:ret-1:2}}" + example + "{{cite:ret-1:1}}" + example + "{{cite:ret-1:2}} \n",
+                sources, registry, KB::equals, true);
+        assertEquals(GroundedAnswerAssembler.PARTIAL_PREFIX + "\n\n[2]" + example + "[1]" + example + "[2]", answer.body());
+        assertEquals(List.of("ret-1:1", "ret-1:2"), answer.citations().stream().map(c -> c.citationId()).toList());
+    }
+
+    @Test
+    void rejectsExampleWhenSourceAuthorizationChangesDuringAssembly() throws Exception {
+        var registry = registry(hit("ret-1:1", "chunk-a", ORIGINAL, 1, 23, 23));
+        var checks = new AtomicInteger();
+        var revoked = assertThrows(InvalidAnswerFormatException.class, () ->
+                GroundedAnswerAssembler.assembleGenerated(ORIGINAL + " {{cite:ret-1:1}}",
+                        List.of(statement(null, "ret-1:1", ORIGINAL)), registry,
+                        kb -> KB.equals(kb) && checks.incrementAndGet() == 1, false));
+        assertEquals(InvalidAnswerFormatException.Reason.SOURCE_UNAUTHORIZED, revoked.reason());
+    }
 
     @Test
     void preservesVerbatimCitationExampleWithoutNumberingIt() throws Exception {
@@ -49,7 +99,8 @@ class GroundedAnswerAssemblerTest {
         var registry = registry(hit("ret-1:1", "chunk-a", ORIGINAL, 1, 23, 23));
         var sources = List.of(statement(null, "ret-1:1", ORIGINAL));
         String answer = ORIGINAL + " {{cite:ret-1:1}} ";
-        for (String extra : List.of("{{cite:…}}", "`{{cite:unknown}}`", "{{cite:ret-1:2}}", "{{cite: }}")) {
+        for (String extra : List.of("{{cite:…}}", "`{{cite:unknown}}`", "{{cite:ret-1:2}}", "{{cite: }}",
+                "`{{cite:...}}`", "`{{cite:．．．}}`", "\\`{{cite:…}}`")) {
             var invalid = assertThrows(InvalidAnswerFormatException.class, () ->
                     GroundedAnswerAssembler.assembleGenerated(answer + extra, sources, registry, KB::equals, false));
             assertEquals(InvalidAnswerFormatException.Reason.INVALID_CITATION, invalid.reason(), extra);
