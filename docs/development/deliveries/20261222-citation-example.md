@@ -1,5 +1,61 @@
 # 2026-12-22 原文引用示例校验修复
 
+## 正文引用超出已选来源时的受限重写
+
+本轮从 `codex/citation-example` 的 `0d0b33d` 开始，开工时工作区干净。沿用分支上已有的 13-F7 候选镜像准备记录。工作范围为本地来源答复流程、单测和本文。
+
+### 实施计划与结果
+
+1. 保留完整检索供首次回答选择证据。装配器先校验候选来源登记、权限与短引。正文标记指向本轮另一个已授权但未选中的命中时，记录 `UNSELECTED_CITATION`，事件只含受控错误码和修正状态。
+2. 复用一次交付修正预算。仅从已校验的 `sources` 取得 ID，按登记顺序从服务端读取相应原文。使用系统提示、原始问题和已选证据 JSON 重新生成。排除被拒草稿和历次检索记录，工具只提供 `sourceAnswer`。
+3. 服务端检查修正响应。拒绝换源、混用工具、重做检索及用无关通知结束。允许仅引用已选来源的子集、标明部分覆盖或按原协议声明资料不足。再次校验授权、逐片段短引、覆盖要求及 Markdown 可见性。修正仍无效时按原流程回退，直接交付成功的会话不增加模型请求。
+4. 用双检索回归测试、完整后端单测和下述 5 次真实模型试验核对。此次仅针对已登记、已授权却未选中的来源。伪造 ID、标记语法错误及短引错误沿用原有校验路径。
+
+### 原题真实模型复测
+
+复用下文 C 组检索顺序 `0,3,1 / 2,3,7`，相同问题及 v11 分块、固定两组 UUID、`deepseek-flash`、温度 0.2、最多 4096 tokens、关闭思考。每轮新建会话。通过 JDK 21 JShell 临时适配本地 ChatModel，检索和保存使用测试替身。首答使用此前测试的系统协议、工具历史和 `sourceAnswer` 定义，修正请求直接取本次代码经 Spring AI ChatClient 构建的消息和工具。两个回答阶段均实际请求 DeepSeek。模型名沿用上次已验证的可用名称，开发配置文件保持原值。
+
+| 会话 | 首答未选标记数 | 首答 / 修正耗时（毫秒） | 修正未选标记数 | 总耗时（毫秒） | 首答 / 修正 tokens |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 1 | 3 | 4057 / 2692 | 0 | 6998 | 5515 / 3666 |
+| 2 | 2 | 4497 / 2681 | 0 | 7222 | 5649 / 3618 |
+| 3 | 2 | 4039 / 2532 | 0 | 6819 | 5542 / 3617 |
+| 4 | 2 | 3686 / 3568 | 0 | 7293 | 5545 / 3911 |
+| 5 | 1 | 3581 / 3087 | 0 | 6705 | 5463 / 3813 |
+
+10 次请求均为 HTTP 200，用量合计 46,339 tokens，可能产生接口费用。首答 0/5 通过，修正 5/5 通过，回退 0/5。平均总耗时 7007.4 毫秒。修正时逐次检查原题、工具数量和 6 个候选 ID 的可见范围。结果均只保存一条正式答案，编号和卡片对应 0、1、2，保留固定示例、上游继承与本仓库新增两部分，正文含“手动 Agent 循环”和“持久化队列”。本轮验证来源绑定和关键内容，未逐句判定全文语义。这里采用固定命中和真实回答，结果限于该题及该检索组合。生产应用、数据库和部署配置均未访问。未重跑 PostgreSQL 集成，先前 90 项通过的记录属于早前版本。
+
+### 回归验证
+
+新增 13 个来源答复测试用例。覆盖同批重复命中、修正请求隔离、来源越界、工具调用、重复错配、隐藏引用、伪造锚点、普通错误修正、部分覆盖、资料不足、撤权、取消和租约失效。定向运行先覆盖 9 个新增用例，随后 4 个随全量运行验证。
+
+~~~powershell
+. .\scripts\load-env.ps1; Push-Location jchatmind
+try {
+    .\mvnw.cmd -o -Punit '-Dtest=GroundedAnswerAssemblerTest,JChatMindSourceAnswerTest,CitationRegistryTest,AnswerFormatGuardTest' test 2>&1 | Select-String '^\[ERROR\]|^\[WARNING\]|^WARNING:|VM warning|Tests run:|BUILD ' | ForEach-Object { $_.Line }
+    $testExit=$LASTEXITCODE
+} finally { Pop-Location }
+exit $testExit
+~~~
+
+~~~powershell
+. .\scripts\load-env.ps1; powershell -ExecutionPolicy Bypass -File scripts\check.ps1 -Unit 2>&1 | Select-String '^\[WARNING\]|^\[ERROR\]|^WARNING:|VM warning|BUILD |^\[INFO\] Tests run:.*(GroundedAnswerAssemblerTest|JChatMindSourceAnswerTest|CitationRegistryTest|AnswerFormatGuardTest)|^PASS |^exit:' | ForEach-Object {$_.Line}
+exit $LASTEXITCODE
+~~~
+
+~~~text
+[INFO] Tests run: 147, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+[WARNING] Tests run: 695, Failures: 0, Errors: 0, Skipped: 4
+[INFO] BUILD SUCCESS
+PASS  backend unit profile (-Punit)
+exit: 0 failing step(s) of 1
+~~~
+
+全量 691 项通过。来源回答流程 97 项、装配器 31 项、引用登记 11 项、格式守卫 12 项全部通过。已核对 XML，跳过项仍是下文所列 4 个符号链接用例。Mockito、Byte Buddy 动态加载及类共享提示与基线一致。Git 提示工作区 LF 将转换为 CRLF，差异空白检查通过。
+
+以下保留修复前的基线、原题和逐轮记录。
+
 ## 优化记录与真实对话模型验收
 
 原题为“请检索问档的能力归属资料，展示区分上游继承与本仓库新增能力的原文。”历史运行连续两次返回 `INVALID_CITATION` 后展示原文参考。被拒草稿未保存，能够确认的是本地逐字复制资料中协议示例会触发相同错误。

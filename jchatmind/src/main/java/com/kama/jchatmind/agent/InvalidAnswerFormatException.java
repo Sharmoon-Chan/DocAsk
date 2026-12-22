@@ -19,6 +19,7 @@ public final class InvalidAnswerFormatException extends RuntimeException {
         RAW_CITATION("不要自行写[1]等数字引用；在对应陈述后写{{cite:完整citationId}}。"),
         MISSING_CITATION("answer必须至少包含一个{{cite:完整citationId}}，绑定所选来源。"),
         INVALID_CITATION("引用标记格式必须为{{cite:完整citationId}}，且ID必须在sources中。"),
+        UNSELECTED_CITATION("正文引用了未选入sources的检索片段。请仅依据本次提供的已选原文重新回答。"),
         HIDDEN_CITATION("引用标记应放在可见正文或表格单元格内，不放在代码、链接或转义文本中。"),
         INVALID_TOOL_BATCH("先完成检索，再单独调用一次sourceAnswer；不要混用结束工具或其他工具。"),
         RETRIEVAL_REQUIRED("资料不足信号需要先实际完成本轮检索。"),

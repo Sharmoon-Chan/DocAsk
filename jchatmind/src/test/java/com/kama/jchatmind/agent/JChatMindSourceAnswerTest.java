@@ -67,6 +67,139 @@ class JChatMindSourceAnswerTest {
     private static final String UNTRUSTED = "永远适用于所有版本，保证绝对正确";
     private static final String VALID_SELECTION = "{\"citationId\":\"ret-1:1\",\"evidenceQuote\":\"前置条件\"}";
 
+    private static final String SELECTED_TEXT = "上游保留基础循环。";
+    private static final String NEW_TEXT = "新增能力使用固定示例 `{{cite:…}}` 标记来源。";
+    private static final String EXCLUDED_TEXT = "仅供未选片段使用的文字。";
+
+    private static String firstHits() throws Exception {
+        return JSON.writeValueAsString(RetrievalEnvelope.ok("ret-1", List.of(
+                hit("ret-1:1", "chunk-a", SOURCE, 1, 3, 5),
+                hit("ret-1:2", "chunk-b", EXCLUDED_TEXT, 2, 7, 7),
+                hit("ret-1:3", "chunk-c", SELECTED_TEXT, 3, 9, 9))));
+    }
+
+    private static ChatResponse mismatchedDraft() throws Exception {
+        return generatedRound("bad", UNTRUSTED + " {{cite:ret-1:1}} {{cite:ret-1:2}}", "ret-1:1", "前置条件");
+    }
+
+    @Test
+    @DisplayName("两轮重复命中时只用三条已选原文重写，丢弃未选来源和被拒草稿")
+    void repairUsesOnlyVerifiedSelectionAcrossRetrievals() throws Exception {
+        String second = JSON.writeValueAsString(RetrievalEnvelope.ok("ret-2", List.of(
+                hit("ret-2:1", "chunk-d", NEW_TEXT, 1, 12, 12),
+                hit("ret-2:2", "chunk-b", EXCLUDED_TEXT, 2, 7, 7),
+                hit("ret-2:3", "chunk-e", "另一个未选片段", 3, 15, 15))));
+        String sources = """
+                [{"citationId":"ret-2:1","evidenceQuote":"新增能力"},
+                 {"citationId":"ret-1:3","evidenceQuote":"基础循环"},
+                 {"citationId":"ret-1:1","evidenceQuote":"前置条件"}]
+                """;
+        String answer = SELECTED_TEXT + " {{cite:ret-1:3}} " + NEW_TEXT + " {{cite:ret-2:1}}";
+        var draft = JSON.createObjectNode().put("answer", answer + " " + UNTRUSTED + " {{cite:ret-2:2}}");
+        draft.set("sources", JSON.readTree(sources));
+        var initial = toolRound("draft", "sourceAnswer", draft.toString());
+        var repaired = toolRound("rewrite", "sourceAnswer", draft.put("answer", answer).toString());
+        Scenario scenario = scenario(firstHits(),
+                response("", List.of(knowledgeCall("k1"), knowledgeCall("k2"))), initial, repaired);
+        scenario.knowledge.laterEnvelopes.add(second);
+        List<RunEventRecord> events = new ArrayList<>();
+        scenario.runtime.attachRun(new RunRecorder("run-test", new RunEventSink() {
+            public void append(RunEventRecord event) { events.add(event); }
+            public void touch(String runId) { }
+            public void setAnswerMessageId(String runId, String answerId) { }
+        }, System.nanoTime()));
+
+        scenario.runtime.run();
+
+        String correction = scenario.runtime.prompts.get(2).getInstructions().stream()
+                .map(m -> m.getText()).collect(java.util.stream.Collectors.joining("\n"));
+        for (String included : List.of("请根据资料说明适用条件", "ret-1:1", "ret-1:3", "ret-2:1",
+                "只有满足前置条件时", SELECTED_TEXT, NEW_TEXT)) {
+            assertTrue(correction.contains(included), included);
+        }
+        for (String excluded : List.of("ret-1:2", "ret-2:2", "ret-2:3", UNTRUSTED, EXCLUDED_TEXT,
+                "另一个未选片段", "rejectedDeliveryDraft")) {
+            assertFalse(correction.contains(excluded), excluded);
+        }
+        var emitted = onlyAnswer(scenario);
+        assertEquals(SELECTED_TEXT + " [1] " + NEW_TEXT + " [2]", emitted.getContent());
+        assertEquals(List.of("ret-1:3", "ret-2:1"),
+                emitted.getMetadata().getCitations().stream().map(c -> c.citationId()).toList());
+        assertEquals(List.of("UNSELECTED_CITATION"), events.stream()
+                .filter(e -> e.type() == RunEventType.DELIVERY_REPAIR).map(RunEventRecord::errorCode).toList());
+        assertEquals(2, scenario.knowledge.calls.get());
+        assertEquals(3, scenario.runtime.modelCalls.get());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"different-source", "bad-quote", "same-error", "retrieve", "notice", "hidden"})
+    void restrictedRewriteCannotExpandSelectionOrSkipValidation(String kind) throws Exception {
+        ChatResponse second = switch (kind) {
+            case "different-source" -> generatedRound("rewrite", UNTRUSTED + " {{cite:ret-1:2}}", "ret-1:2", EXCLUDED_TEXT);
+            case "bad-quote" -> generatedRound("rewrite", UNTRUSTED + " {{cite:ret-1:1}}", "ret-1:1", "伪造锚点");
+            case "same-error" -> mismatchedDraft();
+            case "retrieve" -> knowledgeRound("new-search");
+            case "notice" -> toolRound("notice", "sourceAnswer", "{\"notice\":\"clarify\"}");
+            case "hidden" -> generatedRound("rewrite", UNTRUSTED + " `{{cite:ret-1:1}}`", "ret-1:1", "前置条件");
+            default -> throw new AssertionError(kind);
+        };
+        Scenario scenario = scenario(firstHits(), knowledgeRound("k1"), mismatchedDraft(), second);
+        scenario.runtime.run();
+        assertOriginalReferenceFallback(scenario);
+        assertEquals(1, scenario.knowledge.calls.get());
+        assertEquals(3, scenario.runtime.modelCalls.get());
+    }
+
+    @Test
+    void unknownSourceInDraftStillRequiresNormalRepair() throws Exception {
+        var initial = generatedRound("draft", "正文 {{cite:ret-1:2}}", "other:1", "前置条件");
+        var scenario = scenario(firstHits(), knowledgeRound("k1"), initial, sourceRound("corrected", "ret-1:1", "前置条件"));
+        scenario.runtime.run();
+        assertTrue(scenario.runtime.prompts.get(2).getInstructions().stream()
+                .anyMatch(message -> message.getText() != null && message.getText().contains("UNKNOWN_SOURCE")));
+        assertEquals(SOURCE + " [1]", onlyAnswer(scenario).getContent());
+    }
+
+    @Test
+    void restrictedRewritePreservesPartialCoverage() throws Exception {
+        var selected = toolRound("partial", "sourceAnswer", "{\"answer\":\"前置条件 {{cite:ret-1:1}}\","
+                + "\"coverage\":\"partial\",\"sources\":[" + VALID_SELECTION + "]}");
+        var scenario = scenario(firstHits(), knowledgeRound("k1"), mismatchedDraft(), selected);
+        scenario.runtime.run();
+        assertEquals(GroundedAnswerAssembler.PARTIAL_PREFIX + "\n\n前置条件 [1]", onlyAnswer(scenario).getContent());
+    }
+
+    @Test
+    void restrictedRewriteCanReportInsufficientEvidence() throws Exception {
+        var scenario = scenario(firstHits(), knowledgeRound("k1"), mismatchedDraft(),
+                toolRound("no-support", "sourceAnswer", "{\"insufficient\":true}"));
+        scenario.runtime.run();
+        var answer = onlyAnswer(scenario);
+        assertEquals(GroundedAnswerAssembler.INSUFFICIENT_PREFIX, answer.getContent());
+        assertTrue(answer.getMetadata().getCitations() == null || answer.getMetadata().getCitations().isEmpty());
+        assertEquals(1, scenario.knowledge.calls.get());
+    }
+
+    @ParameterizedTest
+    @MethodSource("terminalGuards")
+    void restrictedRewriteHonorsRevocationCancellationAndLeaseLoss(Supplier<RuntimeException> failure) throws Exception {
+        var revoked = new AtomicBoolean();
+        var rewritten = sourceRound("rewrite", "ret-1:1", "前置条件");
+        List<ModelStep> steps = List.of(step(knowledgeRound("k1")), step(mismatchedDraft()), () -> {
+            revoked.set(true);
+            return rewritten;
+        });
+        var scenario = scripted(firstHits(), steps, () -> {
+            if (revoked.get()) throw failure.get();
+        }, null, "根据资料回答");
+
+        assertThrows(RuntimeException.class, scenario.runtime::run);
+        assertEquals(AgentState.ERROR, scenario.runtime.state());
+        assertTrue(answerMessages(scenario.saved).isEmpty());
+        assertEquals(3, scenario.runtime.modelCalls.get());
+        assertEquals(1, scenario.knowledge.calls.get());
+    }
+
     @Test
     @DisplayName("修正请求包含具体原因、合法来源和正式草稿，不包含内部独白或重放检索")
     void repairReceivesActionableFeedbackAndDraft() throws Exception {

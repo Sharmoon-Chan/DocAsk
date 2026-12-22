@@ -83,6 +83,10 @@ final class GroundedAnswerAssembler {
             }
             String id = marker.group(1);
             if (!ids.contains(id)) {
+                var other = registered(registry, id);
+                if (other != null && isSourceAuthorized.test(other.kbId())) {
+                    throw new InvalidAnswerFormatException(InvalidAnswerFormatException.Reason.UNSELECTED_CITATION);
+                }
                 throw new InvalidAnswerFormatException(InvalidAnswerFormatException.Reason.INVALID_CITATION);
             }
             if (protectedCharacters[marker.start()] || MarkdownRegions.escaped(answer, marker.start())) {
