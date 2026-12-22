@@ -104,7 +104,7 @@ class JChatMindSourceAnswerTest {
     }
 
     @Test
-    void firstAnswerKeepsTopHitsAndPrefersAnotherSectionWithoutRenumbering() throws Exception {
+    void firstAnswerKeepsAllRetrievedEvidenceBeforeSourceSelection() throws Exception {
         var inherited = new RetrievalHit("ret-1:3", "chunk-c", KB, 3, SELECTED_TEXT,
                 new SourceLocation(DOC, "合成资料", List.of("继承"), "hash-c", 9, 9),
                 "body-v1", "revision-1", RetrievalHit.METRIC_L2, 0.5);
@@ -121,7 +121,8 @@ class JChatMindSourceAnswerTest {
         scenario.knowledge.laterEnvelopes.add(secondHits());
         scenario.runtime.run();
 
-        assertEquals(List.of("ret-1:1", "ret-1:3", "ret-2:1"), visibleIds(scenario.runtime.prompts.get(1)));
+        assertEquals(List.of("ret-1:1", "ret-1:2", "ret-1:3", "ret-2:1", "ret-2:2", "ret-2:3"),
+                visibleIds(scenario.runtime.prompts.get(1)));
         assertEquals(SELECTED_TEXT + " [1] " + NEW_TEXT + " [2]", onlyAnswer(scenario).getContent());
         assertTrue(scenario.saved.stream().anyMatch(message -> first.equals(message.getContent())));
         assertEquals(2, scenario.runtime.modelCalls.get());
@@ -136,21 +137,23 @@ class JChatMindSourceAnswerTest {
                 List.of(hit("ret-3:1", "chunk-f", "补检证据", 1, 20, 20)))));
         scenario.runtime.run();
 
-        assertEquals(List.of("ret-1:1", "ret-1:2", "ret-2:1"), visibleIds(scenario.runtime.prompts.get(1)));
+        assertEquals(List.of("ret-1:1", "ret-1:2", "ret-1:3", "ret-2:1", "ret-2:2", "ret-2:3"),
+                visibleIds(scenario.runtime.prompts.get(1)));
         assertEquals(List.of("ret-1:1", "ret-1:2", "ret-1:3", "ret-2:1", "ret-2:2", "ret-2:3", "ret-3:1"),
                 visibleIds(scenario.runtime.prompts.get(2)));
         assertEquals("补检 [1]", onlyAnswer(scenario).getContent());
     }
 
     @Test
-    void firstAnswerSkipsRepeatedChunkAcrossCallsAndKeepsTheNextDistinctHit() throws Exception {
+    void firstAnswerKeepsRepeatedChunksAvailableForTheModel() throws Exception {
         var scenario = scenario(firstHits(), response("", List.of(knowledgeCall("k1"), knowledgeCall("k2"))),
                 sourceRound("final", "ret-1:1", "前置条件"));
         scenario.knowledge.laterEnvelopes.add(JSON.writeValueAsString(RetrievalEnvelope.ok("ret-2", List.of(
                 hit("ret-2:1", "chunk-a", SOURCE, 1, 3, 5),
                 hit("ret-2:2", "chunk-d", NEW_TEXT, 2, 12, 12)))));
         scenario.runtime.run();
-        assertEquals(List.of("ret-1:1", "ret-1:2", "ret-2:2"), visibleIds(scenario.runtime.prompts.get(1)));
+        assertEquals(List.of("ret-1:1", "ret-1:2", "ret-1:3", "ret-2:1", "ret-2:2"),
+                visibleIds(scenario.runtime.prompts.get(1)));
         assertEquals(1, onlyAnswer(scenario).getMetadata().getCitations().size());
     }
 
@@ -165,9 +168,14 @@ class JChatMindSourceAnswerTest {
                 """;
         String answer = SELECTED_TEXT + " {{cite:ret-1:3}} " + NEW_TEXT + " {{cite:ret-2:1}}";
         var draft = JSON.createObjectNode().put("answer", answer + " " + UNTRUSTED + " {{cite:ret-2:2}}");
-        draft.set("sources", JSON.readTree(sources));
+        draft.set("sources", JSON.readTree("""
+                [{"citationId":"ret-1:3","evidenceQuote":"基础循环"},
+                 {"citationId":"ret-1:1","evidenceQuote":"前置条件"}]
+                """));
         var initial = toolRound("draft", "sourceAnswer", draft.toString());
-        var repaired = toolRound("rewrite", "sourceAnswer", draft.put("answer", answer).toString());
+        var repairedDraft = JSON.createObjectNode().put("answer", answer);
+        repairedDraft.set("sources", JSON.readTree(sources));
+        var repaired = toolRound("rewrite", "sourceAnswer", repairedDraft.toString());
         Scenario scenario = scenario(firstHits(),
                 response("", List.of(knowledgeCall("k1"), knowledgeCall("k2"))), initial, repaired);
         scenario.knowledge.laterEnvelopes.add(second);
@@ -186,9 +194,11 @@ class JChatMindSourceAnswerTest {
                 "只有满足前置条件时", SELECTED_TEXT, NEW_TEXT)) {
             assertTrue(correction.contains(included), included);
         }
-        for (String excluded : List.of("ret-1:2", "ret-2:2", "ret-2:3", UNTRUSTED, EXCLUDED_TEXT,
-                "另一个未选片段", "rejectedDeliveryDraft")) {
+        for (String excluded : List.of(UNTRUSTED, "rejectedDeliveryDraft")) {
             assertFalse(correction.contains(excluded), excluded);
+        }
+        for (String included : List.of("ret-1:2", "ret-2:2", "ret-2:3", EXCLUDED_TEXT, "另一个未选片段")) {
+            assertTrue(correction.contains(included), included);
         }
         var emitted = onlyAnswer(scenario);
         assertEquals(SELECTED_TEXT + " [1] " + NEW_TEXT + " [2]", emitted.getContent());
@@ -201,10 +211,10 @@ class JChatMindSourceAnswerTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"different-source", "bad-quote", "same-error", "retrieve", "notice", "hidden"})
+    @ValueSource(strings = {"unknown-source", "bad-quote", "same-error", "retrieve", "notice", "hidden"})
     void restrictedRewriteCannotExpandSelectionOrSkipValidation(String kind) throws Exception {
         ChatResponse second = switch (kind) {
-            case "different-source" -> generatedRound("rewrite", UNTRUSTED + " {{cite:ret-1:2}}", "ret-1:2", EXCLUDED_TEXT);
+            case "unknown-source" -> generatedRound("rewrite", UNTRUSTED + " {{cite:other-run:1}}", "other-run:1", EXCLUDED_TEXT);
             case "bad-quote" -> generatedRound("rewrite", UNTRUSTED + " {{cite:ret-1:1}}", "ret-1:1", "伪造锚点");
             case "same-error" -> mismatchedDraft();
             case "retrieve" -> knowledgeRound("new-search");
