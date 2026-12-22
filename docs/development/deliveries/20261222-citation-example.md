@@ -90,3 +90,54 @@ PASS  backend unit profile (-Punit)
 全量通过 678 项。对比 `a00fcd5` 的 Surefire XML，跳过方法及原因差异为 0，仍为上文列出的 4 项。JDK 21 动态加载 Byte Buddy 和类共享提示与基线一致。Git 提示工作区 LF 将转为 CRLF，`git diff --check` 通过。
 
 单独记录的既有问题涉及 `CitationRegistry.sourceKey`。默认分块预算下，一行中连续 640 个汉字后再接含示例的文字会产生两个行号相同的片段。两段同时引用时均标为 `[1]`，卡片只保留第一段。本轮范围为最终 Markdown 校验，来源去重规则留待独立验收。验证限于本地单测及模拟交付，PostgreSQL 集成和真实模型端到端测试未执行。
+
+## 75e3252 补充验证
+
+在本地分支 codex/citation-example 上核对引文、编号和保存时的卡片。JShell 调用当前编译的装配器及 JChatMindSourceAnswerTest 的模拟交付流程，模型回复和检索顺序由测试指定。以下两组为临时验证，独立于 Maven 测试数。
+
+| 场景 | 实测结果 |
+| --- | --- |
+| 三个 UUID 格式来源 ID 的 6 种顺序、6 种 Markdown 排版、4 种前导空白、完整和部分覆盖 | 288 组均满足正文、编号可见性、示例代码区和来源卡片断言 |
+| 用 BodyChunker 切分 v11 能力归属资料，按两组各 3 个命中、共享 1 个片段模拟检索 | 同轮调用两次工具、分两轮各调用一次工具，每种流程各 5 个场景，10/10 符合预期 |
+
+两种流程都能直接交付带示例的原文。来源 ID 错配、示例脱离代码区、编号进入代码围栏均在一次修正后交付。连续两次无效时返回 3 张原文卡片，保存的正文不含被拒草稿标识。首次回放缺少两个 JShell 导入，补齐后按逐项输出计数。
+
+### PostgreSQL 与向量检索
+
+连接本机 Docker 容器 exobrain-dev-pg。先筛选本地 89 项，随后运行包含真实向量用例的完整 90 项。两轮均为 0 失败、0 错误、0 跳过，第二轮包含第一轮全部用例。核对 8 份 Surefire XML，并在结束后只读确认前缀 exobrain_it_ 的残留数据库为 0。
+
+真实向量用例 realEmbeddingAnswersBodyOnlyFacts 调用 SiliconFlow 的 BAAI/bge-m3，处理 6 份合成测试文档生成的 17 个片段和 4 条测试查询。确认工具不可用，在收到外部调用确认前已执行，可能产生接口费用。线上应用与生产数据库均未访问。真实对话模型的同题成功率未评测。
+
+本地筛选命令
+
+~~~powershell
+. .\scripts\load-env.ps1; $env:EXOBRAIN_IT_REQUIRE_DATABASE='true'
+if ($env:EXOBRAIN_IT_JDBC_URL -notmatch '^jdbc:postgresql://(127[.]0[.]0[.]1|localhost):15432/[a-zA-Z_0-9]+$') {throw 'Unexpected database target'}
+Push-Location jchatmind
+try {
+  .\mvnw.cmd -o -Ppostgres-it '-Dtest=IngestionJobIntegrationTest,KeywordSearchIntegrationTest,PostgresBaselineIntegrationTest,RerankMigrationIntegrationTest,RunQueueIntegrationTest,RunResultGuardIntegrationTest,RunTracingIntegrationTest,RetrievalIndexIntegrationTest#migrationAddsVersionedStructures+migrationIsIdempotentAndKeepsLegacyRowsReadable+metadataRoundTripsAndDimensionsAreEnforced+failedPublishKeepsTheOldIndex+deletionBlocksPublishing+publishingWaitsForTheKnowledgeBaseLock+legacyAndBodyRowsDoNotMix+documentDeletionLeavesNoRetrievableIndex+rollbackRefusesCleanedRevisions+knowledgeBaseDeletionRemovesIndexes+retrievalFiltersByKnowledgeBaseAndRevision+rebuildRecordsFailureAndKeepsPreviousRevision' test 2>&1 | Select-String 'Tests run:|BUILD |^\[ERROR\]|^\[WARNING\]|WARNING:|VM warning|cleanup warning|^\[INFO\] Running' | ForEach-Object {$_.Line}
+  $code=$LASTEXITCODE
+} finally {Pop-Location}
+exit $code
+~~~
+
+完整集成命令
+
+~~~powershell
+. .\scripts\load-env.ps1; $env:EXOBRAIN_IT_REQUIRE_DATABASE='true'; $env:EXOBRAIN_REAL_EMBEDDING_BASE_URL='https://api.siliconflow.cn/v1'; $env:EXOBRAIN_REAL_EMBEDDING_API_KEY=$env:EXOBRAIN_EVAL_EMBEDDING_API_KEY
+if ($env:EXOBRAIN_IT_JDBC_URL -notmatch '^jdbc:postgresql://(127[.]0[.]0[.]1|localhost):15432/[a-zA-Z_0-9]+$') {throw 'Unexpected database target'}
+if (!$env:EXOBRAIN_REAL_EMBEDDING_API_KEY) {throw 'Missing embedding configuration'}
+powershell -ExecutionPolicy Bypass -File scripts\check.ps1 -PostgresIt -RequireDatabase
+exit $LASTEXITCODE
+~~~
+
+~~~text
+[INFO] Tests run: 89, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+[INFO] Tests run: 90, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+PASS  real PostgreSQL integration (-Ppostgres-it)
+exit: 0 failing step(s) of 1
+~~~
+
+本地测试仍出现既有的 Mockito 自加载、Byte Buddy 动态加载和类共享提示。辅助检索正则及首次文档补丁的引号转义错误均已修正。
