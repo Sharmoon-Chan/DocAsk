@@ -1,20 +1,112 @@
 # 2026-12-22 原文引用示例校验修复
 
-## 保留完整首答证据与回归验证
+## 恢复首答证据覆盖并稳定同批查询顺序
 
-从提交 4ff12d4 继续验证发现，按查询顺序裁剪首答证据会降低多问题、跨文档和跨知识库场景的覆盖率。代码已移除首答阶段的片段裁剪，首答收到本轮全部已完成检索结果。来源 ID、权限、短引、引用格式和最多三条 sources 的服务端校验继续生效。修正阶段仍使用受限的已授权证据上下文。
+分支 `codex/citation-example`，开工时 `git status` 显示工作区干净，`git branch --show-current` 和 `git log -1 --oneline` 确认起点为 `b777cdb Restore full retrieval context for first answers`。下文的旧版实测指 `4ff12d4` 首答裁剪版。此次在 b777cdb 的完整上下文基础上补齐同批排序、修正限制和正反序验证。
 
-已新增或调整来源回答回归用例，覆盖完整多查询结果可见、重复片段、补检保留完整历史、错误引用、越权、资料不足、取消、租约失效和权限撤销。
+### 计划与实现
 
-本地验证结果如下。
+1. 固定原 15 题、32 组查询、96 条命中和 39 个目标行，检查证据从检索到首答的传递。复用同一快照，避免重新检索引入变量。
+2. 首答保留完整检索结果。对于公开来源回答的同批多次 KnowledgeTool，先按调用 ID 配对请求与响应，按工具参数字符串排序，参数相同时以响应内容打破并列。只调整提供给模型的历史及引用登记顺序，保留组内排名、每个引用 ID、原始保存记录及工具事件的执行顺序。单工具、混合工具和无法配对的记录沿用原流程。
+3. 恢复来源错配时的修正限制。b777cdb 曾把修正候选扩大到全部授权命中。该做法会重新引入未选 ID，也无法补上检索缺失的 E77。本轮仅允许首次已核验来源的子集，禁止换源、伪造短引及额外工具。证据不足仍可明确声明。
+4. 回归测试交换跨库同名手册的查询顺序及调用 ID，检查编号、原文、请求与响应配对、实际保存顺序。另测三组查询的全部 6 种排列、重复命中与第三名证据，同时覆盖检索过但未选的来源和伪造 ID。相对 b777cdb 共增加 8 个单测执行项。
 
-定向来源与引用测试 154/154 通过
-后端全量单元测试 694 通过，4 项跳过，0 失败
-PostgreSQL 集成测试 90/90 通过，0 失败，0 跳过
+### 真实模型与顺序复验
 
-4 项跳过仍是 Windows 符号链接不可用的既有测试。PostgreSQL 集成测试使用本机隔离数据库，包含真实 BGE-M3 向量、关键词融合和重排，测试结束后隔离库残留为 0。
+| 口径 | 4ff12d4 正序（历史） | 本轮正序 | 本轮反序 |
+| --- | ---: | ---: | ---: |
+| 原始检索命中目标 | 38/39 | 38/39 | 38/39 |
+| 首答可见目标 | 35/39 | 38/39 | 38/39 |
+| 全部必需证据可见 | 11/15 | 14/15 | 14/15 |
+| 最终卡片覆盖目标 | 37/39 | 38/39 | 38/39 |
+| 首答协议通过 | 11/15 | 12/15 | 13/15 |
+| 修正后交付 / 尝试修正 | 2/4 | 3/3 | 2/2 |
+| 原文回退 | 2 | 0 | 0 |
+| 人工核对答全 | 13/15 | 14/15 | 14/15 |
+| 对话请求 | 19 | 18 | 17 |
+| 服务商返回 tokens | 77,306 | 88,975 | 85,301 |
+| 平均每题耗时（秒） | 2.23 | 2.37 | 2.13 |
 
-真实模型复测的独立重跑尚未形成可信结果。临时适配器曾复用旧 JSONL，随后又遇到 Windows 命令转义和开发密钥加载问题。已产生的旧日志不计入本次结论，避免混淆首答裁剪前后的版本。下一次真实复测必须使用全新输出文件，并在启动前检查结果行数为 15。
+正反序都完整保留了原始返回中的 96 条命中。先前 6/15 题会随查询组顺序改变可见目标，本轮降至 0/15。两轮逐题核对了首答有序 ID、消息和工具定义的 SHA-256，15 对全部一致。原次序与反转次序共 30 个会话，35 次有效请求，174,276 tokens，可能产生费用。固定 ID 和查询仅用于控制变量。模型输出仍有波动，M5 仅正序发生修正，D1 的补充出处和 D4 的卡片排列存在差异。两次来源顺序不同的 D4 均按实际来源编号正确关联。
+
+单文档、跨文档、跨库的首答可见证据分别为 12/12、12/13、14/14。原先首答遗漏的 M4 传输槽、K3 南区正常发车、K5 南区退货凭证均恢复。D5 缺少[旧轮工具结果隔离的原文](../../public-demo/v11-2026-12-10/02_engineering_cases.md#L77)。两次模型都用迟到写回保护解释旧工具处理，虽标记为 full，按未答全计。覆盖结果限定在这些固定命中及本轮用例。保留完整上下文增加了首答输入用量。
+
+| 题号 | 首答可见 / 所需（两序相同） | 正序 / 反序 | 毫秒（正 / 反） | 逐题事实核对 |
+| --- | ---: | --- | ---: | --- |
+| M1 | 2/2 | 首答 / 首答 | 2147 / 2178 | 身份、会话、幂等键；20 秒与约 22.1 秒。 |
+| M2 | 2/2 | 首答 / 首答 | 2862 / 3137 | 事务起始时间与实时钟；独立心跳、续租连接及短事务。 |
+| M3 | 3/3 | 首答 / 首答 | 1756 / 1895 | partial、私有库和他人会话限制、7.2～7.9 秒。 |
+| M4 | 3/3 | 首答 / 首答 | 2380 / 2191 | 旧轮丢弃工具结果、排队中变更拒绝、4 个执行槽且无等待队列。 |
+| M5 | 2/2 | 修正 / 首答 | 5413 / 2293 | 上游循环和工具、持久化队列与权限复核均有出处。 |
+| D1 | 2/2 | 首答 / 首答 | 2209 / 2363 | 7.2～7.9 秒及 0.650、0.875；补充引用位置不同。 |
+| D2 | 2/2 | 首答 / 首答 | 2074 / 1986 | 保留日期并继续检索；丢弃未完成旧轮的工具结果。 |
+| D3 | 3/3 | 首答 / 首答 | 2044 / 2166 | 640/80、k=60 和 first + 1。 |
+| D4 | 3/3 | 首答 / 首答 | 2007 / 1743 | 4 个工具、120 秒、并非全部账号装配；来源顺序有差异。 |
+| D5 | 2/3 | 修正 / 修正 | 3918 / 4113 | 仅答对 20 步和 20 秒。旧工具结果隔离被误答为迟到写回保护，缺 E77。 |
+| K1 | 2/2 | 首答 / 首答 | 1121 / 1227 | 11 天白色验收单、19 天蓝色签收单。 |
+| K2 | 3/3 | 首答 / 首答 | 1190 / 1285 | 4600 元、7200 元和北区 36 小时。 |
+| K3 | 3/3 | 修正 / 修正 | 2657 / 2821 | 北区 17:20、南区 16:40、南区暴雨 14:35。 |
+| K4 | 3/3 | 首答 / 首答 | 1914 / 1204 | 36 小时、54 小时、120 秒。 |
+| K5 | 3/3 | 首答 / 首答 | 1792 / 1367 | 白色验收单、蓝色签收单及南区 7200 元。 |
+
+### 证据与复现
+
+使用上轮公开 v11 和两区合成手册的快照，校验 SHA-256 为 `278CF16E1FDAF620F530CC0793E38C8D6DA63FC7D54BC69017A912E775FBBC71`。仅反转组顺序，查询与对应调用 ID 一起移动。使用 DeepSeek 的 `deepseek-flash`，采样温度 0.2，最多 4096 tokens，关闭思考。固定检索和工具调用由本地适配器提供，首答请求使用运行时排好序的工具请求和结果，交付和一次修正由真实模型完成，保存使用测试替身。适配器仅接受单个 sourceAnswer，未验证自主补检或线上 HTTP 流程。线上应用与生产数据库均未访问。
+
+本地压缩包 `output/coverage-order-b777cdb-recheck.zip`（Git 忽略）包含 15 题 CSV 对照表、快照、真实回答、两份离线输入验证记录和 RunAudit.java。SHA-256 为 `23F8EF26B94CC34109F74E0B140B6A2600CD148799119AD1061F3EE37C498BE2`。解压后已按 README 重新编译并核对 4 份记录，每份 15 个唯一题号。适配器检查载入路径及文件独占，按固定 15 题执行。候选 JChatMind.java Git blob 为 `86450a0f1c24bfbf53e44c2fdbc01b0b1ea02f48`，独立编译 class SHA-256 为 `ACF6BC4506C2F9D22C6B4ABDED4D6717FC8D35FDC5EFAA05F11C9C9B2397FCB7`。
+
+在仓库根执行。下列模型复核命令使用包内 README 说明的目录和类路径，真实请求通过进程环境传入密钥。每轮分别执行，输出过滤仅保留诊断和状态行。
+
+~~~powershell
+. .\scripts\load-env.ps1;
+javac -parameters -proc:full -encoding UTF-8 -cp $testPath -d "$trialRoot/classes" jchatmind/src/main/java/com/kama/jchatmind/agent/JChatMind.java "$trialRoot/RunAudit.java"
+if($LASTEXITCODE){exit $LASTEXITCODE}
+Get-FileHash -LiteralPath "$trialRoot/classes/com/kama/jchatmind/agent/JChatMind.class", "$trialRoot/input/retrieved.json" | Select-Object -ExpandProperty Hash
+java '-Dfile.encoding=UTF-8' -cp "$trialRoot/classes;$testPath" com.kama.jchatmind.integration.RunAudit $trialRoot candidate dry
+java '-Dfile.encoding=UTF-8' -cp "$trialRoot/classes;$testPath" com.kama.jchatmind.integration.RunAudit $trialRoot candidate reverse-dry
+java '-Dfile.encoding=UTF-8' -cp "$trialRoot/classes;$testPath" com.kama.jchatmind.integration.RunAudit $trialRoot candidate live
+java '-Dfile.encoding=UTF-8' -cp "$trialRoot/classes;$testPath" com.kama.jchatmind.integration.RunAudit $trialRoot candidate reverse-live
+~~~
+
+### 本地测试
+
+~~~powershell
+. .\scripts\load-env.ps1; Push-Location jchatmind
+try {
+    .\mvnw.cmd -o -Punit '-Dtest=GroundedAnswerAssemblerTest,JChatMindSourceAnswerTest,CitationRegistryTest,AnswerFormatGuardTest' test 2>&1 | Select-String '^\[ERROR\]|^\[WARNING\]|Tests run:|BUILD ' | ForEach-Object {$_.Line}
+    $testExit=$LASTEXITCODE
+} finally {Pop-Location}
+exit $testExit
+~~~
+
+~~~powershell
+. .\scripts\load-env.ps1; powershell -ExecutionPolicy Bypass -File scripts\check.ps1 -Unit 2>&1 | Select-String '^\[WARNING\]|^\[ERROR\]|^WARNING:|VM warning|BUILD |^\[INFO\] Tests run:.*(GroundedAnswerAssemblerTest|JChatMindSourceAnswerTest|CitationRegistryTest|AnswerFormatGuardTest)|^PASS |^exit:' | ForEach-Object {$_.Line}
+exit $LASTEXITCODE
+~~~
+
+~~~powershell
+. .\scripts\load-env.ps1; $env:EXOBRAIN_IT_REQUIRE_DATABASE='true'
+$env:EXOBRAIN_REAL_EMBEDDING_BASE_URL='https://api.siliconflow.cn/v1'
+$env:EXOBRAIN_REAL_EMBEDDING_API_KEY=$env:EXOBRAIN_EVAL_EMBEDDING_API_KEY
+if ($env:EXOBRAIN_IT_JDBC_URL -notmatch '^jdbc:postgresql://(127[.]0[.]0[.]1|localhost):15432/[a-zA-Z_0-9]+$') {throw 'Unexpected database target'}
+if (!$env:EXOBRAIN_REAL_EMBEDDING_API_KEY) {throw 'Missing embedding configuration'}
+powershell -ExecutionPolicy Bypass -File scripts\check.ps1 -PostgresIt -RequireDatabase 2>&1 | Select-String 'Tests run:|BUILD |^\[ERROR\]|^\[WARNING\]|WARNING:|VM warning|cleanup warning|^\[INFO\] Running|real embedding published|^PASS |^exit:' | ForEach-Object {$_.Line}
+exit $LASTEXITCODE
+~~~
+
+~~~text
+[INFO] Tests run: 162, Failures: 0, Errors: 0, Skipped: 0
+[WARNING] Tests run: 706, Failures: 0, Errors: 0, Skipped: 4
+PASS  backend unit profile (-Punit)
+[INFO] Tests run: 90, Failures: 0, Errors: 0, Skipped: 0
+PASS  real PostgreSQL integration (-Ppostgres-it)
+~~~
+
+三次构建均为 BUILD SUCCESS。定向 162 项属于全量单测，合计通过 702 项。已核对 4 项 Windows 符号链接跳过。仍有 Mockito、Byte Buddy 动态加载、类共享和 Git 换行提示。集成测试包含真实向量服务对 6 份合成文档生成的 17 个片段，测试结束后本机 exobrain_it_ 库剩余 0 个。
+
+### 过程记录
+
+此前尝试中，旧裁剪断言及换源用例分别出现一次定向失败。旧脚本曾匹配 0 题、误读历史 JSONL，另遇到错误的类判定、JDK 版本、命令转义、缺失进程密钥导致的 401，以及自动审批策略拦截临时文件清理。早期正反序输出属于中间实现，独立保留，排除在上表之外。上一阶段同时启动过单元和集成检查，最终复核按定向、全量单测和集成依次完成。此次重建使用新目录、原快照哈希、独立文件和逐题校验。首次源码补丁上下文失配，按实际代码重新应用成功。
 
 ## 15 题配对覆盖率测试（d95ff2c 与 4ff12d4）
 

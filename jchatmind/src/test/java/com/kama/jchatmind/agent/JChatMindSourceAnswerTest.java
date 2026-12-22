@@ -104,6 +104,85 @@ class JChatMindSourceAnswerTest {
     }
 
     @Test
+    void oppositeQueryOrdersKeepTheSameCrossLibraryEvidenceAndLabels() throws Exception {
+        String southKb = "55555555-5555-4555-8555-555555555555";
+        String north = deliveryHits("north", KB, "北区", "17:20", "15:25");
+        String south = deliveryHits("south", southKb, "南区", "16:40", "14:35");
+        String draft = """
+                {"answer":"北区17:20 {{cite:north:1}}，南区16:40 {{cite:south:2}}，暴雨14:35 {{cite:south:1}}",
+                 "sources":[{"citationId":"south:1","evidenceQuote":"14:35"},
+                            {"citationId":"north:1","evidenceQuote":"17:20"},
+                            {"citationId":"south:2","evidenceQuote":"16:40"}]}
+                """;
+        for (boolean reverse : List.of(false, true)) {
+            var northCall = searchCall(reverse ? "second" : "first", KB, "北区标准件");
+            var southCall = searchCall(reverse ? "first" : "second", southKb, "南区标准件及暴雨");
+            var calls = reverse ? List.of(southCall, northCall) : List.of(northCall, southCall);
+            var scenario = scenario(reverse ? south : north, response("", calls), toolRound("done", "sourceAnswer", draft));
+            scenario.knowledge.laterEnvelopes.add(reverse ? north : south);
+            ReflectionTestUtils.setField(scenario.runtime, "availableKbs", List.of(
+                    KnowledgeBaseDTO.builder().id(KB).name("北区").build(),
+                    KnowledgeBaseDTO.builder().id(southKb).name("南区").build()));
+            scenario.runtime.run();
+
+            var prompt = scenario.runtime.prompts.get(1);
+            assertEquals(List.of("north:1", "north:2", "south:1", "south:2"), visibleIds(prompt));
+            var request = (AssistantMessage) prompt.getInstructions().get(prompt.getInstructions().size() - 2);
+            assertEquals(List.of(northCall, southCall), request.getToolCalls());
+            var batch = (ToolResponseMessage) prompt.getInstructions().getLast();
+            assertEquals(List.of(northCall.id(), southCall.id()), batch.getResponses().stream()
+                    .map(ToolResponseMessage.ToolResponse::id).toList());
+            assertEquals(List.of(north, south), batch.getResponses().stream()
+                    .map(ToolResponseMessage.ToolResponse::responseData).toList());
+            assertEquals(reverse ? List.of(south, north) : List.of(north, south), scenario.saved.stream()
+                    .filter(message -> message.getRole() == ChatMessageDTO.RoleType.TOOL)
+                    .map(ChatMessageDTO::getContent).limit(2).toList());
+            var emitted = onlyAnswer(scenario);
+            assertEquals("北区17:20 [1]，南区16:40 [3]，暴雨14:35 [2]", emitted.getContent());
+            assertEquals(List.of("north:1", "south:1", "south:2"), emitted.getMetadata().getCitations().stream()
+                    .map(card -> card.citationId()).toList());
+        }
+    }
+
+    private static String deliveryHits(String id, String kb, String region, String regular, String rain) throws Exception {
+        var standard = new RetrievalHit(id + ":" + (kb.equals(KB) ? 1 : 2), "regular", kb, kb.equals(KB) ? 1 : 2,
+                region + "标准件" + regular, new SourceLocation(DOC, "业务手册", List.of("标准件"), id, 12, 12),
+                "body-v1", "revision-1", RetrievalHit.METRIC_L2, 0.5);
+        var storm = new RetrievalHit(id + ":" + (kb.equals(KB) ? 2 : 1), "storm", kb, kb.equals(KB) ? 2 : 1,
+                region + "暴雨" + rain, new SourceLocation(DOC, "业务手册", List.of("暴雨"), id, 15, 15),
+                "body-v1", "revision-1", RetrievalHit.METRIC_L2, 0.5);
+        return JSON.writeValueAsString(RetrievalEnvelope.ok(id, kb.equals(KB) ? List.of(standard, storm) : List.of(storm, standard)));
+    }
+
+    private static AssistantMessage.ToolCall searchCall(String id, String kb, String query) {
+        var args = JSON.createObjectNode().put("kbsId", kb).put("query", query);
+        return new AssistantMessage.ToolCall(id, "function", "KnowledgeTool", args.toString());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"123", "132", "213", "231", "312", "321"})
+    void threeQueriesRetainAllRanksRegardlessOfExecutionOrder(String order) throws Exception {
+        var calls = new ArrayList<AssistantMessage.ToolCall>();
+        var envelopes = new ArrayList<String>();
+        for (int position = 0; position < order.length(); position++) {
+            String key = "ret-" + order.charAt(position);
+            calls.add(searchCall("call-" + position, KB, key));
+            envelopes.add(JSON.writeValueAsString(RetrievalEnvelope.ok(key, List.of(
+                    hit(key + ":1", "shared", SOURCE, 1, 3, 5),
+                    hit(key + ":2", key + "-second", "第二片", 2, 6, 6),
+                    hit(key + ":3", key + "-third", "第三片", 3, 7, 7)))));
+        }
+        var scenario = scenario(envelopes.getFirst(), response("", calls),
+                generatedRound("final", "第三片 {{cite:ret-3:3}}", "ret-3:3", "第三片"));
+        scenario.knowledge.laterEnvelopes.addAll(envelopes.subList(1, 3));
+        scenario.runtime.run();
+        assertEquals(List.of("ret-1:1", "ret-1:2", "ret-1:3", "ret-2:1", "ret-2:2", "ret-2:3",
+                "ret-3:1", "ret-3:2", "ret-3:3"), visibleIds(scenario.runtime.prompts.get(1)));
+        assertEquals("第三片 [1]", onlyAnswer(scenario).getContent());
+        assertEquals(2, scenario.runtime.modelCalls.get());
+    }
+
+    @Test
     void firstAnswerKeepsAllRetrievedEvidenceBeforeSourceSelection() throws Exception {
         var inherited = new RetrievalHit("ret-1:3", "chunk-c", KB, 3, SELECTED_TEXT,
                 new SourceLocation(DOC, "合成资料", List.of("继承"), "hash-c", 9, 9),
@@ -168,14 +247,9 @@ class JChatMindSourceAnswerTest {
                 """;
         String answer = SELECTED_TEXT + " {{cite:ret-1:3}} " + NEW_TEXT + " {{cite:ret-2:1}}";
         var draft = JSON.createObjectNode().put("answer", answer + " " + UNTRUSTED + " {{cite:ret-2:2}}");
-        draft.set("sources", JSON.readTree("""
-                [{"citationId":"ret-1:3","evidenceQuote":"基础循环"},
-                 {"citationId":"ret-1:1","evidenceQuote":"前置条件"}]
-                """));
+        draft.set("sources", JSON.readTree(sources));
         var initial = toolRound("draft", "sourceAnswer", draft.toString());
-        var repairedDraft = JSON.createObjectNode().put("answer", answer);
-        repairedDraft.set("sources", JSON.readTree(sources));
-        var repaired = toolRound("rewrite", "sourceAnswer", repairedDraft.toString());
+        var repaired = toolRound("rewrite", "sourceAnswer", draft.put("answer", answer).toString());
         Scenario scenario = scenario(firstHits(),
                 response("", List.of(knowledgeCall("k1"), knowledgeCall("k2"))), initial, repaired);
         scenario.knowledge.laterEnvelopes.add(second);
@@ -194,11 +268,9 @@ class JChatMindSourceAnswerTest {
                 "只有满足前置条件时", SELECTED_TEXT, NEW_TEXT)) {
             assertTrue(correction.contains(included), included);
         }
-        for (String excluded : List.of(UNTRUSTED, "rejectedDeliveryDraft")) {
+        for (String excluded : List.of("ret-1:2", "ret-2:2", "ret-2:3", UNTRUSTED, EXCLUDED_TEXT,
+                "另一个未选片段", "rejectedDeliveryDraft")) {
             assertFalse(correction.contains(excluded), excluded);
-        }
-        for (String included : List.of("ret-1:2", "ret-2:2", "ret-2:3", EXCLUDED_TEXT, "另一个未选片段")) {
-            assertTrue(correction.contains(included), included);
         }
         var emitted = onlyAnswer(scenario);
         assertEquals(SELECTED_TEXT + " [1] " + NEW_TEXT + " [2]", emitted.getContent());
@@ -211,9 +283,10 @@ class JChatMindSourceAnswerTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"unknown-source", "bad-quote", "same-error", "retrieve", "notice", "hidden"})
+    @ValueSource(strings = {"different-source", "unknown-source", "bad-quote", "same-error", "retrieve", "notice", "hidden"})
     void restrictedRewriteCannotExpandSelectionOrSkipValidation(String kind) throws Exception {
         ChatResponse second = switch (kind) {
+            case "different-source" -> generatedRound("rewrite", UNTRUSTED + " {{cite:ret-1:2}}", "ret-1:2", EXCLUDED_TEXT);
             case "unknown-source" -> generatedRound("rewrite", UNTRUSTED + " {{cite:other-run:1}}", "other-run:1", EXCLUDED_TEXT);
             case "bad-quote" -> generatedRound("rewrite", UNTRUSTED + " {{cite:ret-1:1}}", "ret-1:1", "伪造锚点");
             case "same-error" -> mismatchedDraft();

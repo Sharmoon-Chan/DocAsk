@@ -2,7 +2,6 @@ package com.kama.jchatmind.agent;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.kama.jchatmind.citation.AnswerCitation;
 import com.kama.jchatmind.citation.CitationRegistry;
 import com.kama.jchatmind.converter.ChatMessageConverter;
@@ -43,6 +42,8 @@ import org.springframework.util.StringUtils;
 
 import java.util.ArrayList;
 import java.time.Instant;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -938,7 +939,7 @@ public class JChatMind {
 
         while (true) {
             Prompt prompt = repairSourceIds.isEmpty()
-                    ? Prompt.builder().chatOptions(chatOptions).messages(answerMessages()).build()
+                    ? Prompt.builder().chatOptions(chatOptions).messages(chatMemory.get(chatSessionId)).build()
                     : selectedSourcePrompt();
             sendStatus(SseMessage.Type.AI_THINKING, "正在思考下一步动作…");
             try {
@@ -965,11 +966,8 @@ public class JChatMind {
                 if (deliveryRepairUsed) return sourceFallback("DELIVERY_INVALID");
                 deliveryRepairUsed = true;
                 if (invalid.reason() == InvalidAnswerFormatException.Reason.UNSELECTED_CITATION) {
-                    // 这个错误表示模型在正文里需要了本轮另一个真实命中。修正时重新开放
-                    // 本轮所有已登记且仍获授权的命中，让模型重新选择最多三条证据。
-                    repairSourceIds = citationRegistry.registered().stream()
-                            .filter(source -> isSourceAuthorized(source.kbId()))
-                            .map(CitationRegistry.RegisteredCitation::citationId)
+                    var rejected = readSourceAnswer(lastChatResponse.getResult().getOutput().getToolCalls());
+                    repairSourceIds = rejected.sources().stream().map(GroundedAnswerAssembler.Statement::citationId)
                             .collect(Collectors.toUnmodifiableSet());
                     thinkPrompt = """
                             检索和来源选择已完成。只调用一次 sourceAnswer，用已选证据重新作答。
@@ -992,16 +990,6 @@ public class JChatMind {
                         + deliveryRepairContext()));
             }
         }
-    }
-
-    /** 只裁剪首次生成用的消息副本。补检、修正、追踪与回退仍可使用完整的已登记结果。 */
-    private List<Message> answerMessages() {
-        List<Message> history = chatMemory.get(chatSessionId);
-        // Keep all completed retrieval results in the first answer context. The server
-        // validates the model's selected sources and the bounded repair path handles any
-        // citation outside that selection. Trimming here can remove evidence for a
-        // sub-question before the model has a chance to choose it.
-        return history;
     }
 
     /** 原始检索历史及被拒草稿都含超出选择范围的 ID。仅为重写构造独立上下文。 */
@@ -1367,14 +1355,13 @@ public class JChatMind {
         ToolExecutionResult toolExecutionResult = toolCallingManager.executeToolCalls(prompt, this.lastChatResponse);
         runtimeGuard.run();
 
+        List<Message> history = toolExecutionResult.conversationHistory();
+        ToolResponseMessage toolResponseMessage = (ToolResponseMessage) history.getLast();
+        List<Message> answerHistory = orderedRetrievalHistory(history, toolResponseMessage);
         this.chatMemory.clear(this.chatSessionId);
-        this.chatMemory.add(this.chatSessionId, toolExecutionResult.conversationHistory());
+        this.chatMemory.add(this.chatSessionId, answerHistory);
 
-        ToolResponseMessage toolResponseMessage = (ToolResponseMessage) toolExecutionResult
-                .conversationHistory()
-                .get(toolExecutionResult.conversationHistory().size() - 1);
-
-        registerCompletedRetrievals(toolResponseMessage);
+        registerCompletedRetrievals((ToolResponseMessage) answerHistory.getLast());
         // 逐工具事件：样本来自每个 ToolCallback 的真实调用，和本次模型请求的 toolCallId 一一对齐；
         // 模型“计划”但没真正执行的调用不会产生 TOOL_CALL 事件。
         recordToolEvents(toolResponseMessage.getResponses());
@@ -1416,6 +1403,35 @@ public class JChatMind {
                 forceFinalizeRound("模型调用 terminate 结束，但从未给出面向用户的答复");
             }
         }
+    }
+
+    private List<Message> orderedRetrievalHistory(List<Message> history, ToolResponseMessage batch) {
+        int requestIndex = history.size() - 2;
+        if (deliveryPolicy() != DeliveryPolicy.SOURCE_EXTRACTIVE || batch.getResponses().size() < 2
+                || requestIndex < 0 || !(history.get(requestIndex) instanceof AssistantMessage request)) {
+            return history;
+        }
+        var calls = request.getToolCalls();
+        if (calls.size() != batch.getResponses().size() || calls.stream().anyMatch(call ->
+                !CitationRegistry.KNOWLEDGE_TOOL_NAME.equals(call.name()) || call.arguments() == null)) {
+            return history;
+        }
+        var responses = new HashMap<String, ToolResponseMessage.ToolResponse>();
+        for (var response : batch.getResponses()) {
+            if (!CitationRegistry.KNOWLEDGE_TOOL_NAME.equals(response.name())
+                    || responses.put(response.id(), response) != null) return history;
+        }
+        if (calls.stream().anyMatch(call -> !responses.containsKey(call.id()))) return history;
+
+        var ordered = calls.stream().sorted(Comparator.comparing(AssistantMessage.ToolCall::arguments)
+                .thenComparing(call -> responses.get(call.id()).responseData(), Comparator.nullsLast(String::compareTo)))
+                .toList();
+        var messages = new ArrayList<>(history);
+        messages.set(requestIndex, AssistantMessage.builder().content(request.getText())
+                .properties(request.getMetadata()).media(request.getMedia()).toolCalls(ordered).build());
+        messages.set(requestIndex + 1, ToolResponseMessage.builder().metadata(batch.getMetadata())
+                .responses(ordered.stream().map(call -> responses.get(call.id())).toList()).build());
+        return messages;
     }
 
     // 把本轮真实完成的工具调用结果登记为本次运行的来源。
